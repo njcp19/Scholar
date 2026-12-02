@@ -19,16 +19,23 @@ void main() {
       await tester.pumpWidget(_app(textScale));
       await tester.pumpAndSettle();
 
+      final manualHeading = find.text('Enter code').first;
+      expect(manualHeading, findsOneWidget);
+      await tester.tap(manualHeading);
+      await tester.pumpAndSettle();
+
       final title = find.text('Device biometrics confirm the payout');
       final description = find.text("You'll be asked right after scanning");
-      final manualLabel = find.text('Enter code');
       expect(title, findsOneWidget);
       expect(description, findsOneWidget);
       expect(find.text('From gallery'), findsNothing);
-      expect(manualLabel, findsOneWidget);
+      expect(find.text('Enter code'), findsNWidgets(2));
 
+      final manualLabel = find.text('Enter code');
       expect(
-        tester.renderObject<RenderParagraph>(manualLabel).didExceedMaxLines,
+        tester
+            .renderObject<RenderParagraph>(manualLabel.first)
+            .didExceedMaxLines,
         isFalse,
       );
       expect(
@@ -39,7 +46,10 @@ void main() {
       final infoRow =
           find.ancestor(of: title, matching: find.byType(Row)).first;
       final manualButton = find
-          .ancestor(of: manualLabel, matching: find.byType(ElevatedButton))
+          .ancestor(
+            of: manualLabel.last,
+            matching: find.byType(ElevatedButton),
+          )
           .first;
       expect(
         tester.getBottomLeft(infoRow).dy,
@@ -54,6 +64,7 @@ void main() {
         greaterThanOrEqualTo(48),
       );
       expect(tester.takeException(), isNull);
+      await tester.pumpWidget(const SizedBox.shrink());
     }
   });
 }

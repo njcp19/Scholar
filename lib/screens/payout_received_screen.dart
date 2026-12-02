@@ -1,13 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:provider/provider.dart';
 
 import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/app_icons.dart';
-import '../widgets/receipt_layout.dart';
-import '../widgets/success_animation.dart';
-import '../widgets/widgets.dart';
+import '../providers/app_state.dart';
 import '../widgets/shell_tab_controller.dart';
+import '../widgets/widgets.dart';
 import 'history_screen.dart';
 
 class PayoutReceivedScreen extends StatefulWidget {
@@ -67,232 +65,59 @@ class _PayoutReceivedScreenState extends State<PayoutReceivedScreen> {
     );
   }
 
-  Widget _detailRow(
-    BuildContext context, {
-    required String label,
-    required Widget value,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          SizedBox(
-            width: 76,
-            child: Text(
-              label,
-              style: TextStyle(
-                color: context.colors.textBody,
-                fontSize: 14,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: value,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _detailText(BuildContext context, String text) {
-    return Text(
-      text,
-      textAlign: TextAlign.right,
-      maxLines: 2,
-      overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        color: context.colors.textPrimary,
-        fontWeight: FontWeight.w800,
-      ),
-    );
-  }
-
-  Widget _detailsCard(BuildContext context) {
-    final claimedAt = widget.claim.claimedAt;
-    final friendlyDate = claimedAt == null
-        ? null
-        : DateFormat('MMM d, yyyy · h:mm a').format(claimedAt.toLocal());
-
-    return AppCard(
-      radius: 22,
-      shadow: true,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 4),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _detailRow(
-            context,
-            label: 'Payout',
-            value: _detailText(context, widget.claim.batchTitle),
-          ),
-          if (friendlyDate != null) ...[
-            Divider(height: 1, color: context.colors.borderSoft),
-            _detailRow(
-              context,
-              label: 'Date',
-              value: _detailText(context, friendlyDate),
-            ),
-          ],
-          Divider(height: 1, color: context.colors.borderSoft),
-          _detailRow(
-            context,
-            label: 'Scholar',
-            value: _detailText(context, widget.claim.scholarName),
-          ),
-          Divider(height: 1, color: context.colors.borderSoft),
-          _detailRow(
-            context,
-            label: 'Status',
-            value: StatusChip(
-              'Received',
-              color: context.colors.successText,
-              bg: context.colors.successBg,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _hero(BuildContext context) {
-    final colors = context.colors;
-    return ReceiptHeroCard(
-      heading: 'Payout received',
-      amount: widget.receivedAmount,
-      leading: Container(
-        width: 80,
-        height: 80,
-        decoration: BoxDecoration(
-          color: colors.success.withValues(alpha: .18),
-          shape: BoxShape.circle,
-        ),
-        alignment: Alignment.center,
-        child: Container(
-          width: 64,
-          height: 64,
-          decoration: BoxDecoration(
-            color: colors.success,
-            shape: BoxShape.circle,
-          ),
-          alignment: Alignment.center,
-          child: SuccessAnimation(
-            size: 56,
-            fallbackIcon: AppIcons.check,
-            fallbackColor: colors.onHeader,
-          ),
-        ),
-      ),
-      supportingContent: Container(
-        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
-        decoration: BoxDecoration(
-          color: colors.onHeader.withValues(alpha: .14),
-          borderRadius: BorderRadius.circular(24),
-        ),
-        child: Wrap(
-          alignment: WrapAlignment.center,
-          crossAxisAlignment: WrapCrossAlignment.center,
-          spacing: 8,
-          children: [
-            Container(
-              width: 8,
-              height: 8,
-              decoration: BoxDecoration(
-                color: colors.success,
-                shape: BoxShape.circle,
-              ),
-            ),
-            Text(
-              'Verified by QR and device biometrics',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.onHeader,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _bottomActions() {
-    return SafeArea(
-      top: false,
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            PrimaryButton(
-              label: 'Back to Home',
-              onPressed: _backToHome,
-              minHeight: 56,
-              borderRadius: 18,
-            ),
-            const SizedBox(height: 12),
-            SecondaryButton(
-              label: 'View transactions',
-              onPressed: _viewTransactions,
-              minHeight: 56,
-              borderRadius: 18,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
+    final user = context.watch<AppState?>()?.user;
+    final program = user?.program?.trim();
+    final claimedAt = widget.claim.claimedAt?.toLocal();
+    final receivedDate = claimedAt == null
+        ? null
+        : DateFormat('MMM d, yyyy · h:mm a').format(claimedAt);
+
     return PopScope<Object?>(
       canPop: _allowPop,
       onPopInvokedWithResult: (didPop, result) {
         if (!didPop) _backToHome();
       },
-      child: Scaffold(
-        backgroundColor: context.colors.background,
-        body: SafeArea(
-          bottom: false,
-          child: Column(
-            children: [
-              Expanded(
-                child: SingleChildScrollView(
-                  padding: const EdgeInsets.only(bottom: 16),
-                  child: Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: _hero(context),
-                      ),
-                      const SizedBox(height: 16),
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: _detailsCard(context),
-                      ),
-                      const SizedBox(height: 16),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        child: InfoBanner(
-                          icon: AppIcons.creditCard,
-                          message:
-                              'Added to your balance. You can withdraw your allowance to a linked account anytime.',
-                          maxLines: 3,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-              _bottomActions(),
-            ],
+      child: ReceiptScaffold(
+        title: 'Allowance received',
+        subtitle: 'It is now in your wallet balance.',
+        amount: widget.receivedAmount,
+        amountColor: const Color(0xFF0F7B4F),
+        statusChip: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+          decoration: BoxDecoration(
+            color: const Color(0xFFE3F6EC),
+            borderRadius: BorderRadius.circular(10),
+          ),
+          child: const Text(
+            'Received',
+            style: TextStyle(
+              color: Color(0xFF0F6B45),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
+        rows: [
+          if (program != null && program.isNotEmpty)
+            ReceiptRow(label: 'Program', value: program),
+          if (widget.claim.batchTitle.trim().isNotEmpty)
+            ReceiptRow(label: 'Payout', value: widget.claim.batchTitle.trim()),
+          if (receivedDate != null)
+            ReceiptRow(label: 'Date and time', value: receivedDate),
+          const ReceiptRow(label: 'Confirmed with', value: 'Biometrics'),
+          if (widget.claim.id.trim().isNotEmpty)
+            ReceiptRow(label: 'Reference', value: widget.claim.id.trim()),
+        ],
+        footnote:
+            'This receipt confirms the allowance was added to your wallet.',
+        circleColor: const Color(0xFFE3F6EC),
+        iconColor: const Color(0xFF0F7B4F),
+        onClose: _backToHome,
+        onDone: _backToHome,
+        secondaryActionLabel: 'View transactions',
+        onSecondaryAction: _viewTransactions,
       ),
     );
   }

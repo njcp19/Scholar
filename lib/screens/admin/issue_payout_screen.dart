@@ -214,13 +214,16 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
         selectedCount: selectedCount,
         total: total,
         amountPerScholar: allowance,
-        batchTitle: _batchTitle.text.trim(),
         confirmationMessage: confirmationMessage,
+        programName: program.name,
+        programBudgetLeft: _programBudgets[program.name]?.programBudget == null
+            ? null
+            : _programBudgets[program.name]?.budgetRemaining,
+        fundAfter:
+            _fundSummary == null ? null : _fundSummary!.available - total,
       );
-      if (!confirmed || !mounted) return;
-      final verified = await state.verifyFingerprint(confirmationMessage);
-      if (!mounted) return;
-      if (!verified) {
+      if (!mounted || confirmed == null) return;
+      if (!confirmed) {
         showMsg(context, 'Biometrics not verified. No payout was issued.',
             error: true);
         return;
@@ -272,150 +275,63 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
     }
   }
 
-  Future<bool> _confirmDisbursement({
+  Future<bool?> _confirmDisbursement({
     required int selectedCount,
     required double total,
     required double amountPerScholar,
-    required String batchTitle,
     required String confirmationMessage,
+    required String programName,
+    required double? programBudgetLeft,
+    required double? fundAfter,
   }) async {
-    final colors = context.colors;
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    Object? confirmationError;
+    StackTrace? confirmationStackTrace;
+    var hasConfirmationError = false;
     final confirmed = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
-      backgroundColor: colors.surface.withValues(alpha: 0),
-      barrierColor: colors.modalScrim.withValues(alpha: .55),
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x8C0E1A2E),
       sheetAnimationStyle: AnimationStyle(
         duration:
             reduceMotion ? Duration.zero : const Duration(milliseconds: 250),
         reverseDuration:
             reduceMotion ? Duration.zero : const Duration(milliseconds: 200),
       ),
-      builder: (sheetContext) => AppBottomSheet(
-        title: 'Confirm disbursement',
-        radius: 28,
-        contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 30),
-        showDragHandle: true,
-        dragHandleSize: const Size(44, 5),
-        dragHandleColor: colors.sheetHandle,
-        dragHandleRadius: 3,
-        header: Column(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 92,
-              height: 92,
-              decoration: BoxDecoration(
-                color: colors.brandTint,
-                shape: BoxShape.circle,
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                AppIcons.fingerprint,
-                size: 46,
-                color: colors.brand,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Confirm disbursement',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontSize: 20,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              confirmationMessage,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.textBody,
-                fontSize: 14,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 18),
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-              decoration: BoxDecoration(
-                color: colors.background,
-                borderRadius: BorderRadius.circular(18),
-              ),
-              child: Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      batchTitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colors.textBody,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Flexible(
-                    child: FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerRight,
-                      child: Text(
-                        '$selectedCount x PHP ${fmtPhp(amountPerScholar)}',
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: colors.brand,
-                          fontSize: 13,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 18),
-            Text(
-              'Confirm with your device biometrics',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.textBody,
-                fontSize: 13,
-              ),
-            ),
-          ],
-        ),
-        child: Row(
-          children: [
-            Expanded(
-              child: SecondaryButton(
-                label: 'Cancel',
-                onPressed: () => Navigator.pop(sheetContext, false),
-                minHeight: 52,
-                borderRadius: 18,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: PrimaryButton(
-                label: 'Continue',
-                onPressed: () => Navigator.pop(sheetContext, true),
-                icon: AppIcons.fingerprint,
-                minHeight: 52,
-                borderRadius: 18,
-                iconSize: 20,
-                iconSpacing: 8,
-              ),
-            ),
-          ],
+      builder: (sheetContext) => FractionallySizedBox(
+        heightFactor: 1,
+        child: ProgramPayoutConfirmationView(
+          programName: programName,
+          selectedCount: selectedCount,
+          amountPerScholar: amountPerScholar,
+          total: total,
+          programBudgetLeft: programBudgetLeft,
+          fundAfter: fundAfter,
+          onBack: () => Navigator.pop(sheetContext),
+          onConfirm: () async {
+            try {
+              return await context.read<AppState>().verifyFingerprint(
+                    confirmationMessage,
+                  );
+            } catch (error, stackTrace) {
+              hasConfirmationError = true;
+              confirmationError = error;
+              confirmationStackTrace = stackTrace;
+              return false;
+            }
+          },
         ),
       ),
     );
-    return confirmed == true;
+    if (hasConfirmationError) {
+      Error.throwWithStackTrace(
+        confirmationError!,
+        confirmationStackTrace!,
+      );
+    }
+    return confirmed;
   }
 
   InputDecoration _fieldDecoration(
@@ -551,89 +467,94 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
     required ScholarshipProgramBudget? budget,
     required bool overBudget,
   }) {
-    final colors = context.colors;
     final enoughFunds = summary.available >= total;
-    final finalLabel =
-        enoughFunds ? 'Remaining fund after payout' : 'Shortfall';
-    final finalAmount = enoughFunds
-        ? 'PHP ${fmtPhp(summary.available - total)}'
-        : 'PHP ${fmtPhp(total - summary.available)}';
+    final allowanceSet = _selectedProgram?.allowanceAmount != null &&
+        _selectedProgram!.allowanceAmount! > 0;
+    final budgetAfter = (budget?.budgetRemaining ?? 0) - total;
+    final fundAfter = summary.available - total;
+    final blockingMessage = overBudget
+        ? "This payout is over the program's remaining budget."
+        : !enoughFunds
+            ? 'Not enough bank funds are available for this payout.'
+            : _selectedProgram != null && !allowanceSet
+                ? 'Set an allowance for this program first.'
+                : null;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        SectionLabel(
-          'FUND CHECK',
-          labelColor: colors.textBody,
-          fontSize: 11.5,
-          letterSpacing: 1.2,
-        ),
-        const SizedBox(height: 10),
         AppCard(
           radius: 22,
-          shadow: true,
-          padding: const EdgeInsets.symmetric(horizontal: 16),
+          shadow: false,
+          padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
+          backgroundColor: Colors.white,
+          borderColor: const Color(0xFFE3E8EF),
           child: Column(
             children: [
-              _fundCheckRow(
-                'Bank available fund',
-                'PHP ${fmtPhp(summary.available)}',
-              ),
-              Divider(height: 1, thickness: 1, color: colors.borderSoft),
               _fundCheckRow(
                 'This payout',
                 '$selectedCount x PHP ${fmtPhp(amountPerScholar)} = '
                     'PHP ${fmtPhp(total)}',
+                valueWeight: FontWeight.w600,
               ),
               if (budget?.programBudget != null) ...[
-                Divider(height: 1, thickness: 1, color: colors.borderSoft),
+                const Divider(
+                  height: 1,
+                  thickness: 1,
+                  color: Color(0xFFEEF1F6),
+                ),
                 _fundCheckRow(
-                  'Remaining in program budget',
-                  'PHP ${fmtPhp(budget!.budgetRemaining ?? 0)}',
-                  valueColor: overBudget ? colors.dangerText : null,
+                  'Program budget after',
+                  'PHP ${fmtPhp(budgetAfter)}',
+                  valueColor: overBudget
+                      ? const Color(0xFFA32117)
+                      : const Color(0xFF1B2433),
+                  valueWeight: FontWeight.w700,
                 ),
               ],
-              Divider(height: 1, thickness: 1, color: colors.borderSoft),
+              const Divider(
+                height: 1,
+                thickness: 1,
+                color: Color(0xFFEEF1F6),
+              ),
               _fundCheckRow(
-                finalLabel,
-                finalAmount,
-                valueColor:
-                    enoughFunds ? colors.textPrimary : colors.dangerText,
+                'Fund after',
+                'PHP ${fmtPhp(fundAfter)}',
+                valueColor: enoughFunds
+                    ? const Color(0xFF0F7B4F)
+                    : const Color(0xFFA32117),
+                valueWeight: FontWeight.w700,
               ),
             ],
           ),
         ),
-        const SizedBox(height: 12),
-        if (overBudget || !enoughFunds)
-          InfoBanner(
-            icon: AppIcons.warning,
-            message: overBudget
-                ? "This payout is over the program's remaining budget."
-                : 'Not enough bank funds are available for this payout.',
-            backgroundColor: colors.dangerBg,
-            iconColor: colors.dangerText,
-            textColor: colors.dangerText,
-            borderRadius: 18,
-            padding: const EdgeInsets.all(14),
-          )
-        else
-          _fundStatusBanner(enoughFunds: true, shortfall: 0),
+        const SizedBox(height: 10),
+        _fundStatusBanner(
+          enoughFunds: enoughFunds,
+          enoughBudget: !overBudget,
+          shortfall: total > summary.available ? total - summary.available : 0,
+          message: blockingMessage,
+        ),
       ],
     );
   }
 
-  Widget _fundCheckRow(String label, String value, {Color? valueColor}) {
-    final colors = context.colors;
+  Widget _fundCheckRow(
+    String label,
+    String value, {
+    Color? valueColor,
+    FontWeight valueWeight = FontWeight.w600,
+  }) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
+      padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
           Expanded(
             child: Text(
               label,
-              style: TextStyle(
-                color: colors.textBody,
-                fontSize: 13.5,
+              style: const TextStyle(
+                color: Color(0xFF5B6678),
+                fontSize: 14,
               ),
             ),
           ),
@@ -648,9 +569,9 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
                 softWrap: false,
                 textAlign: TextAlign.right,
                 style: TextStyle(
-                  color: valueColor ?? colors.textPrimary,
-                  fontSize: 13.5,
-                  fontWeight: FontWeight.w800,
+                  color: valueColor ?? const Color(0xFF1B2433),
+                  fontSize: 14,
+                  fontWeight: valueWeight,
                 ),
               ),
             ),
@@ -663,10 +584,14 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
   Widget _fundStatusBanner({
     required bool enoughFunds,
     required double shortfall,
+    bool enoughBudget = true,
+    String? message,
   }) =>
       IssuePayoutFundStatusBanner(
         enoughFunds: enoughFunds,
         shortfall: shortfall,
+        enoughBudget: enoughBudget,
+        message: message,
       );
 
   Widget _loadingSkeleton() {
@@ -716,7 +641,6 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
     final selectedCount = _selectedScholarIds.length;
     final amountPerScholar = _selectedProgram?.allowanceAmount ?? 0;
     final total = selectedCount * amountPerScholar;
-    final colors = context.colors;
     final fundingAccountMissing =
         _fundingAccountLoaded && _fundingAccount == null;
     final budget = _selectedProgram == null
@@ -741,253 +665,318 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
         !insufficientFunds;
 
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: const Color(0xFFF5F7FA),
       appBar: AppBar(
-        leadingWidth: 70,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 26),
-          child: IconButton(
-            onPressed: () => Navigator.maybePop(context),
-            style: IconButton.styleFrom(
-              fixedSize: const Size(42, 42),
-              padding: EdgeInsets.zero,
-              backgroundColor: colors.surface,
-              foregroundColor: colors.textPrimary,
-              shape: const CircleBorder(),
-              side: BorderSide(color: colors.borderSoft),
-            ),
-            icon: const Icon(AppIcons.back, size: 20),
-          ),
-        ),
-        title: Text(
-          'Issue payout event',
-          style: TextStyle(
-            color: colors.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        centerTitle: true,
-        backgroundColor: colors.background,
+        automaticallyImplyLeading: false,
+        leadingWidth: 64,
+        backgroundColor: const Color(0xFFF5F7FA),
         surfaceTintColor: Colors.transparent,
         elevation: 0,
-        scrolledUnderElevation: 0,
+        centerTitle: true,
+        leading: Padding(
+          padding: const EdgeInsets.only(left: 20),
+          child: Material(
+            color: Colors.white,
+            shape: const CircleBorder(
+              side: BorderSide(color: Color(0xFFE3E8EF)),
+            ),
+            child: IconButton(
+              onPressed: () => Navigator.maybePop(context),
+              tooltip: 'Back',
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
+              padding: EdgeInsets.zero,
+              icon: const Icon(
+                AppIcons.back,
+                color: Color(0xFF1B2433),
+                size: 20,
+              ),
+            ),
+          ),
+        ),
+        title: const Text(
+          'Issue payout event',
+          style: TextStyle(
+            color: Color(0xFF1B2433),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
       ),
-      body: _loading
-          ? _loadingSkeleton()
-          : ListView(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-              children: [
-                if (_loadError != null) ...[
-                  ErrorCard(
-                    message: _loadError!,
-                    onRetry: _load,
-                    prominent: true,
-                  ),
-                  const SizedBox(height: 14),
-                ],
-                _programPicker(),
-                if (_selectedProgram != null) ...[
-                  const SizedBox(height: 14),
-                  _programAllowanceCard(_selectedProgram!, budget),
-                ],
-                if (_fundingAccount != null) ...[
-                  const SizedBox(height: 20),
-                  SectionLabel(
-                    'FUNDING ACCOUNT',
-                    labelColor: colors.textBody,
-                    fontSize: 11.5,
-                    letterSpacing: 1.2,
-                  ),
-                  const SizedBox(height: 10),
-                  _fundingAccountCard(_fundingAccount!),
-                  if (_fundSummary != null) ...[
-                    const SizedBox(height: 18),
-                    _fundCheckCard(
-                      selectedCount: selectedCount,
-                      amountPerScholar: amountPerScholar,
-                      total: total,
-                      summary: _fundSummary!,
-                      budget: budget,
-                      overBudget: overBudget,
-                    ),
-                  ],
-                ] else if (fundingAccountMissing) ...[
-                  const SizedBox(height: 20),
-                  SectionLabel(
-                    'FUNDING ACCOUNT',
-                    labelColor: colors.textBody,
-                    fontSize: 11.5,
-                    letterSpacing: 1.2,
-                  ),
-                  const SizedBox(height: 10),
-                  InfoBanner(
-                    icon: AppIcons.warning,
-                    message: 'Link a funding account before issuing a payout.',
-                    backgroundColor: colors.warningBg,
-                    iconColor: colors.warningText,
-                    textColor: colors.warningText,
-                    borderRadius: 18,
-                    padding: const EdgeInsets.all(16),
-                  ),
-                  const SizedBox(height: 12),
-                  PrimaryButton(
-                    label: 'Link bank account',
-                    icon: AppIcons.link,
-                    minHeight: 56,
-                    borderRadius: 18,
-                    onPressed: _openFundingAccount,
-                  ),
-                ],
-                const SizedBox(height: 16),
-                _label('Batch title'),
-                AppTextField(
-                  controller: _batchTitle,
-                  style: TextStyle(
-                    color: colors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  decoration: _fieldDecoration(context),
-                ),
-                const SizedBox(height: 16),
-                _label('Academic period (optional)'),
-                AppTextField(
-                  controller: _academicPeriod,
-                  hintText: '1st Semester AY 2026-2027',
-                  style: TextStyle(
-                    color: colors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  decoration: _fieldDecoration(
-                    context,
-                    hintText: '1st Semester AY 2026-2027',
-                  ),
-                ),
-                const SizedBox(height: 10),
-                _periodChips(),
-                const SizedBox(height: 16),
-                _label('Distribution date (required)'),
-                AppTextField(
-                  controller: _distributionDate,
-                  readOnly: true,
-                  onTap: _pickDistributionDate,
-                  style: TextStyle(
-                    color: colors.textPrimary,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w600,
-                  ),
-                  decoration: _fieldDecoration(
-                    context,
-                    hintText: 'Select a date',
-                    focused: _distributionDate.text.isNotEmpty,
-                    suffixIcon: Icon(
-                      AppIcons.calendar,
-                      size: 19,
-                      color: colors.textBody,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'This date is saved with the payout event. Its event QR '
-                  'can be scanned immediately.',
-                  style: TextStyle(
-                    color: colors.textBody,
-                    fontSize: 12,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 24),
-                SectionLabel(
-                  'PROGRAM ROSTER',
-                  labelColor: colors.textBody,
-                  fontSize: 11.5,
-                  letterSpacing: 1.2,
-                  trailing: TextButton(
-                    onPressed: _roster.isEmpty
-                        ? null
-                        : () => setState(() {
-                              if (selectedCount == _roster.length) {
-                                _selectedScholarIds.clear();
-                              } else {
-                                _selectedScholarIds
-                                  ..clear()
-                                  ..addAll(
-                                      _roster.map((scholar) => scholar.id));
+      body: Stack(
+        children: [
+          Positioned.fill(
+            child: _loading
+                ? _loadingSkeleton()
+                : ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                    children: [
+                      if (_loadError != null) ...[
+                        ErrorCard(
+                          message: _loadError!,
+                          onRetry: _load,
+                          prominent: true,
+                        ),
+                        const SizedBox(height: 14),
+                      ],
+                      _programPicker(),
+                      if (fundingAccountMissing) ...[
+                        const SizedBox(height: 12),
+                        const InfoBanner(
+                          icon: AppIcons.warning,
+                          message:
+                              'Link a funding account before issuing a payout.',
+                          backgroundColor: Color(0xFFFDE8E6),
+                          iconColor: Color(0xFFA32117),
+                          textColor: Color(0xFFA32117),
+                          borderRadius: 16,
+                          padding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        PrimaryButton(
+                          label: 'Link bank account',
+                          icon: AppIcons.link,
+                          minHeight: 56,
+                          borderRadius: 18,
+                          onPressed: _openFundingAccount,
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      Row(
+                        children: [
+                          const Text(
+                            'ROSTER',
+                            style: TextStyle(
+                              color: Color(0xFF5B6678),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: .78,
+                            ),
+                          ),
+                          const Spacer(),
+                          Text(
+                            '$selectedCount of ${_roster.length} selected',
+                            key: const ValueKey(
+                              'program-roster-selection-count',
+                            ),
+                            style: const TextStyle(
+                              color: Color(0xFF1E5AA8),
+                              fontSize: 13,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          const SizedBox(width: 4),
+                          TextButton(
+                            onPressed: _roster.isEmpty
+                                ? null
+                                : () => setState(() {
+                                      if (selectedCount == _roster.length) {
+                                        _selectedScholarIds.clear();
+                                      } else {
+                                        _selectedScholarIds
+                                          ..clear()
+                                          ..addAll(_roster
+                                              .map((scholar) => scholar.id));
+                                      }
+                                    }),
+                            style: TextButton.styleFrom(
+                              foregroundColor: const Color(0xFF1E5AA8),
+                              padding:
+                                  const EdgeInsets.symmetric(horizontal: 6),
+                              minimumSize: const Size(0, 40),
+                            ),
+                            child: Text(
+                              selectedCount == _roster.length &&
+                                      _roster.isNotEmpty
+                                  ? 'Clear all'
+                                  : 'Select all',
+                              style: const TextStyle(
+                                color: Color(0xFF1E5AA8),
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 8),
+                      if (_rosterError != null)
+                        ErrorCard(
+                          message: _rosterError!,
+                          onRetry: () => _selectProgram(_selectedProgram),
+                        )
+                      else
+                        AppCard(
+                          radius: 22,
+                          padding: const EdgeInsets.symmetric(
+                            vertical: 2,
+                            horizontal: 16,
+                          ),
+                          shadow: false,
+                          backgroundColor: Colors.white,
+                          borderColor: const Color(0xFFE3E8EF),
+                          child: ProgramRosterChecklist(
+                            roster:
+                                _selectedProgram == null ? const [] : _roster,
+                            selectedIds: _selectedScholarIds,
+                            loading: _rosterLoading,
+                            hasProgram: _selectedProgram != null,
+                            amountPerScholar: amountPerScholar,
+                            showSelectionCount: false,
+                            onToggle: (id) => setState(() {
+                              if (!_selectedScholarIds.add(id)) {
+                                _selectedScholarIds.remove(id);
                               }
                             }),
-                    style: TextButton.styleFrom(
-                      foregroundColor: colors.brand,
-                      padding: const EdgeInsets.symmetric(horizontal: 8),
-                      minimumSize: const Size(0, 40),
-                    ),
-                    child: Text(
-                      selectedCount == _roster.length && _roster.isNotEmpty
-                          ? 'Clear all'
-                          : 'Select all',
-                      style: TextStyle(
-                        color: colors.brand,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      if (_unassignedScholars.isNotEmpty) ...[
+                        const SizedBox(height: 12),
+                        _unassignedSection(),
+                      ],
+                      if (_fundingAccount != null && _fundSummary != null) ...[
+                        const SizedBox(height: 14),
+                        _fundCheckCard(
+                          selectedCount: selectedCount,
+                          amountPerScholar: amountPerScholar,
+                          total: total,
+                          summary: _fundSummary!,
+                          budget: budget,
+                          overBudget: overBudget,
+                        ),
+                      ],
+                      if (_fundingAccount != null) ...[
+                        const SizedBox(height: 14),
+                        const SectionLabel(
+                          'FUNDING ACCOUNT',
+                          labelColor: Color(0xFF5B6678),
+                          fontSize: 12,
+                          letterSpacing: .72,
+                        ),
+                        const SizedBox(height: 8),
+                        _fundingAccountCard(_fundingAccount!),
+                      ],
+                      if (insufficientFunds && _fundingAccount != null) ...[
+                        const SizedBox(height: 12),
+                        SecondaryButton(
+                          label: 'Allocate Funds',
+                          onPressed: _openFundingAccount,
+                          minHeight: 52,
+                          borderRadius: 18,
+                        ),
+                      ],
+                      const SizedBox(height: 14),
+                      AppCard(
+                        radius: 22,
+                        padding: const EdgeInsets.all(16),
+                        shadow: false,
+                        backgroundColor: Colors.white,
+                        borderColor: const Color(0xFFE3E8EF),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            const SectionLabel(
+                              'PAYOUT DETAILS',
+                              labelColor: Color(0xFF5B6678),
+                              fontSize: 12,
+                              letterSpacing: .72,
+                            ),
+                            const SizedBox(height: 12),
+                            _label('Batch title'),
+                            AppTextField(
+                              controller: _batchTitle,
+                              style: TextStyle(
+                                color: context.colors.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              decoration: _fieldDecoration(context),
+                            ),
+                            const SizedBox(height: 14),
+                            _label('Academic period (optional)'),
+                            AppTextField(
+                              controller: _academicPeriod,
+                              hintText: '1st Semester AY 2026-2027',
+                              style: TextStyle(
+                                color: context.colors.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              decoration: _fieldDecoration(
+                                context,
+                                hintText: '1st Semester AY 2026-2027',
+                              ),
+                            ),
+                            const SizedBox(height: 10),
+                            _periodChips(),
+                            const SizedBox(height: 14),
+                            _label('Distribution date (required)'),
+                            AppTextField(
+                              controller: _distributionDate,
+                              readOnly: true,
+                              onTap: _pickDistributionDate,
+                              style: TextStyle(
+                                color: context.colors.textPrimary,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                              decoration: _fieldDecoration(
+                                context,
+                                hintText: 'Select a date',
+                                focused: _distributionDate.text.isNotEmpty,
+                                suffixIcon: const Icon(
+                                  AppIcons.calendar,
+                                  size: 19,
+                                  color: Color(0xFF5B6678),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 8),
+                            Text(
+                              'This date is saved with the payout event. Its '
+                              'event QR can be scanned immediately.',
+                              style: TextStyle(
+                                color: context.colors.textBody,
+                                fontSize: 12,
+                                height: 1.45,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 12),
+                      Text(
+                        'Issuing reserves the program allowance for each '
+                        'selected scholar. Receipt is confirmed when a '
+                        'scholar scans the event QR.',
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: context.colors.textBody,
+                          fontSize: 11.5,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 10),
-                if (_rosterError != null)
-                  ErrorCard(
-                    message: _rosterError!,
-                    onRetry: () => _selectProgram(_selectedProgram),
-                  )
-                else
-                  ProgramRosterChecklist(
-                    roster: _selectedProgram == null ? const [] : _roster,
-                    selectedIds: _selectedScholarIds,
-                    loading: _rosterLoading,
-                    hasProgram: _selectedProgram != null,
-                    onToggle: (id) => setState(() {
-                      if (!_selectedScholarIds.add(id)) {
-                        _selectedScholarIds.remove(id);
-                      }
-                    }),
-                  ),
-                if (_unassignedScholars.isNotEmpty) ...[
-                  const SizedBox(height: 12),
-                  _unassignedSection(),
-                ],
-                const SizedBox(height: 16),
-                if (insufficientFunds && _fundingAccount != null) ...[
-                  const SizedBox(height: 10),
-                  SecondaryButton(
-                    label: 'Allocate Funds',
-                    onPressed: _openFundingAccount,
-                    minHeight: 52,
-                    borderRadius: 18,
-                  ),
-                ],
-                const SizedBox(height: 18),
-                ProgramPayoutIssueAction(
-                  canIssue: canIssue,
-                  overBudget: overBudget,
-                  insufficientFunds: insufficientFunds,
-                  loading: _busy,
-                  onPressed: _generate,
-                ),
-                const SizedBox(height: 12),
-                Text(
-                  'Issuing reserves the program allowance for each selected '
-                  'scholar. Receipt is confirmed when a scholar scans the event QR.',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: colors.textBody,
-                    fontSize: 11.5,
-                    height: 1.5,
-                  ),
-                ),
-              ],
+          ),
+          if (!_loading)
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 28 + MediaQuery.paddingOf(context).bottom,
+              child: ProgramPayoutIssueAction(
+                canIssue: canIssue,
+                overBudget: overBudget,
+                insufficientFunds: insufficientFunds,
+                loading: _busy,
+                onPressed: _generate,
+                showWarning: false,
+              ),
             ),
+        ],
+      ),
     );
   }
 
@@ -995,50 +984,11 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
     return ProgramPayoutPicker(
       programs: _programs,
       selectedProgram: _selectedProgram,
+      allowanceAmount: _selectedProgram?.allowanceAmount,
+      budget: _selectedProgram == null
+          ? null
+          : _programBudgets[_selectedProgram!.name],
       onChanged: _generating ? null : _selectProgram,
-    );
-  }
-
-  Widget _programAllowanceCard(
-    ScholarshipCatalogItem program,
-    ScholarshipProgramBudget? budget,
-  ) {
-    final colors = context.colors;
-    final allowance = program.allowanceAmount;
-    return AppCard(
-      radius: 22,
-      shadow: true,
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          _fundCheckRow(
-            'Allowance per scholar',
-            allowance == null || allowance <= 0
-                ? 'Not set'
-                : 'PHP ${fmtPhp(allowance)}',
-          ),
-          Divider(height: 1, thickness: 1, color: colors.borderSoft),
-          _fundCheckRow(
-            'Program budget',
-            budget?.programBudget == null
-                ? 'No budget set'
-                : 'PHP ${fmtPhp(budget!.programBudget!)}',
-          ),
-          Divider(height: 1, thickness: 1, color: colors.borderSoft),
-          _fundCheckRow(
-            'Used',
-            'PHP ${fmtPhp(budget?.budgetUsed ?? 0)}',
-          ),
-          Divider(height: 1, thickness: 1, color: colors.borderSoft),
-          _fundCheckRow(
-            'Remaining',
-            budget?.budgetRemaining == null
-                ? 'No budget set'
-                : 'PHP ${fmtPhp(budget!.budgetRemaining!)}',
-          ),
-        ],
-      ),
     );
   }
 
@@ -1094,71 +1044,467 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
       );
 }
 
+class ProgramPayoutConfirmationView extends StatefulWidget {
+  final String programName;
+  final int selectedCount;
+  final double amountPerScholar;
+  final double total;
+  final double? programBudgetLeft;
+  final double? fundAfter;
+  final VoidCallback onBack;
+  final Future<bool> Function() onConfirm;
+
+  const ProgramPayoutConfirmationView({
+    super.key,
+    required this.programName,
+    required this.selectedCount,
+    required this.amountPerScholar,
+    required this.total,
+    required this.programBudgetLeft,
+    required this.fundAfter,
+    required this.onBack,
+    required this.onConfirm,
+  });
+
+  @override
+  State<ProgramPayoutConfirmationView> createState() =>
+      _ProgramPayoutConfirmationViewState();
+}
+
+class _ProgramPayoutConfirmationViewState
+    extends State<ProgramPayoutConfirmationView> {
+  bool _loading = false;
+
+  Future<void> _confirm() async {
+    if (_loading) return;
+    setState(() => _loading = true);
+    final confirmed = await widget.onConfirm();
+    if (!mounted) return;
+    Navigator.of(context).pop(confirmed);
+  }
+
+  Widget _detailRow(String label, String value, {bool last = false}) {
+    return Column(
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: Row(
+            children: [
+              Expanded(
+                child: Text(
+                  label,
+                  style: const TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 16),
+              Flexible(
+                child: Text(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    color: Color(0xFF1B2433),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+        if (!last)
+          const Divider(
+            height: 1,
+            thickness: 1,
+            color: Color(0xFFEEF1F6),
+          ),
+      ],
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return PopScope<bool>(
+      canPop: !_loading,
+      child: Scaffold(
+        backgroundColor: const Color(0xFFF5F7FA),
+        appBar: AppBar(
+          automaticallyImplyLeading: false,
+          leadingWidth: 64,
+          backgroundColor: const Color(0xFFF5F7FA),
+          surfaceTintColor: Colors.transparent,
+          elevation: 0,
+          centerTitle: true,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 20),
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(
+                side: BorderSide(color: Color(0xFFE3E8EF)),
+              ),
+              child: IconButton(
+                onPressed: _loading ? null : widget.onBack,
+                tooltip: 'Back',
+                constraints:
+                    const BoxConstraints.tightFor(width: 44, height: 44),
+                padding: EdgeInsets.zero,
+                icon: const Icon(
+                  AppIcons.back,
+                  color: Color(0xFF1B2433),
+                  size: 20,
+                ),
+              ),
+            ),
+          ),
+          title: const Text(
+            'Confirm payout',
+            style: TextStyle(
+              color: Color(0xFF1B2433),
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          actions: const [SizedBox(width: 44)],
+        ),
+        body: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+          children: [
+            AppCard(
+              radius: 28,
+              padding: const EdgeInsets.all(22),
+              gradient: const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [Color(0xFFEFC45F), Color(0xFFDDA33B)],
+              ),
+              borderColor: Colors.transparent,
+              child: Column(
+                children: [
+                  const Text(
+                    'TOTAL TO RESERVE',
+                    style: TextStyle(
+                      color: Color(0xFF2B1D00),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.96,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.baseline,
+                      textBaseline: TextBaseline.alphabetic,
+                      children: [
+                        const Text(
+                          'PHP',
+                          style: TextStyle(
+                            color: Color(0xFF2B1D00),
+                            fontSize: 16,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Text(
+                          fmtPhp(widget.total),
+                          style: const TextStyle(
+                            color: Color(0xFF2B1D00),
+                            fontSize: 38,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: -0.38,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${widget.selectedCount} '
+                    '${widget.selectedCount == 1 ? 'scholar' : 'scholars'} '
+                    'x PHP ${fmtPhp(widget.amountPerScholar)}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(
+                      color: Color(0xFF2B1D00),
+                      fontSize: 14,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            AppCard(
+              radius: 22,
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+              backgroundColor: Colors.white,
+              borderColor: const Color(0xFFE3E8EF),
+              child: Column(
+                children: [
+                  _detailRow(
+                    'Program',
+                    widget.programName,
+                    last: widget.programBudgetLeft == null &&
+                        widget.fundAfter == null,
+                  ),
+                  if (widget.programBudgetLeft != null)
+                    _detailRow(
+                      'Program budget left',
+                      'PHP ${fmtPhp(widget.programBudgetLeft!)}',
+                      last: widget.fundAfter == null,
+                    ),
+                  if (widget.fundAfter != null)
+                    _detailRow(
+                      'Bank fund after',
+                      'PHP ${fmtPhp(widget.fundAfter!)}',
+                      last: true,
+                    ),
+                ],
+              ),
+            ),
+            const Padding(
+              padding: EdgeInsets.fromLTRB(4, 14, 4, 0),
+              child: Text(
+                'One QR will be created for this payout. Scholars on the list '
+                'scan it at the office.',
+                style: TextStyle(
+                  color: Color(0xFF4A5568),
+                  fontSize: 13,
+                  height: 1.5,
+                ),
+              ),
+            ),
+          ],
+        ),
+        bottomNavigationBar: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                PrimaryButton(
+                  label: 'Confirm and create QR',
+                  onPressed: _loading ? null : _confirm,
+                  loading: _loading,
+                  backgroundColor: const Color(0xFF1E5AA8),
+                  foregroundColor: Colors.white,
+                  minHeight: 56,
+                  borderRadius: 18,
+                  fontSize: 16,
+                ),
+                const SizedBox(height: 10),
+                SecondaryButton(
+                  label: 'Back to edit',
+                  onPressed: _loading ? null : widget.onBack,
+                  foregroundColor: const Color(0xFF1E5AA8),
+                  borderColor: const Color(0xFFC9D3E3),
+                  minHeight: 52,
+                  borderRadius: 18,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class ProgramPayoutPicker extends StatelessWidget {
   final List<ScholarshipCatalogItem> programs;
   final ScholarshipCatalogItem? selectedProgram;
+  final double? allowanceAmount;
+  final ScholarshipProgramBudget? budget;
   final ValueChanged<ScholarshipCatalogItem?>? onChanged;
 
   const ProgramPayoutPicker({
     super.key,
     required this.programs,
     required this.selectedProgram,
+    this.allowanceAmount,
+    this.budget,
     required this.onChanged,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final border = OutlineInputBorder(
-      borderRadius: BorderRadius.circular(16),
-      borderSide: BorderSide(color: colors.border),
-    );
+    final allowanceSet = allowanceAmount != null && allowanceAmount! > 0;
+    final budgetSet =
+        budget?.programBudget != null && budget?.budgetRemaining != null;
     return AppCard(
       radius: 22,
-      shadow: true,
-      padding: const EdgeInsets.all(16),
+      shadow: false,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text(
-            'Scholarship program',
+          const Text(
+            'PROGRAM',
             style: TextStyle(
-              color: colors.textLabel,
+              color: Color(0xFF5B6678),
               fontSize: 12,
               fontWeight: FontWeight.w700,
+              letterSpacing: .96,
             ),
           ),
           const SizedBox(height: 8),
-          DropdownButtonFormField<ScholarshipCatalogItem>(
-            key: const ValueKey('program-payout-picker'),
-            initialValue: selectedProgram,
-            isExpanded: true,
-            decoration: InputDecoration(
-              hintText: 'Choose a program',
-              filled: true,
-              fillColor: colors.surface,
-              isDense: true,
-              contentPadding:
-                  const EdgeInsets.symmetric(horizontal: 16, vertical: 15),
-              border: border,
-              enabledBorder: border,
-              focusedBorder: border,
-            ),
-            items: programs
-                .map(
-                  (program) => DropdownMenuItem(
-                    value: program,
-                    child: Text(
-                      program.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+          SizedBox(
+            height: 52,
+            child: DropdownButtonFormField<ScholarshipCatalogItem>(
+              key: const ValueKey('program-payout-picker'),
+              initialValue: selectedProgram,
+              isExpanded: true,
+              icon: const Icon(
+                AppIcons.chevronDown,
+                color: Color(0xFF1E5AA8),
+                size: 20,
+              ),
+              style: const TextStyle(
+                color: Color(0xFF1B2433),
+                fontSize: 15,
+                fontWeight: FontWeight.w600,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Choose a program',
+                hintStyle: const TextStyle(
+                  color: Color(0xFF5B6678),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+                filled: true,
+                fillColor: Colors.white,
+                isDense: true,
+                contentPadding:
+                    const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF1E5AA8),
+                    width: 1.5,
                   ),
-                )
-                .toList(),
-            onChanged: onChanged,
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF1E5AA8),
+                    width: 1.5,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF1E5AA8),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+              items: programs
+                  .map(
+                    (program) => DropdownMenuItem(
+                      value: program,
+                      child: Text(
+                        program.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                      ),
+                    ),
+                  )
+                  .toList(),
+              onChanged: onChanged,
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              _moneyTile(
+                label: 'PER SCHOLAR',
+                value: allowanceSet
+                    ? 'PHP ${fmtPhp(allowanceAmount!)}'
+                    : 'Not set',
+                background: allowanceSet
+                    ? const Color(0xFFFFF3D6)
+                    : const Color(0xFFEEF1F6),
+                labelColor: allowanceSet
+                    ? const Color(0xFF7A4E00)
+                    : const Color(0xFF5B6678),
+                valueColor: allowanceSet
+                    ? const Color(0xFF2B1D00)
+                    : const Color(0xFF4A5568),
+              ),
+              const SizedBox(width: 10),
+              _moneyTile(
+                label: budgetSet ? 'BUDGET LEFT' : 'BUDGET',
+                value: budgetSet
+                    ? 'PHP ${fmtPhp(budget!.budgetRemaining!)}'
+                    : 'No budget',
+                background: budgetSet
+                    ? const Color(0xFFE8F0FB)
+                    : const Color(0xFFEEF1F6),
+                labelColor: budgetSet
+                    ? const Color(0xFF174A8C)
+                    : const Color(0xFF5B6678),
+                valueColor: budgetSet
+                    ? const Color(0xFF123F86)
+                    : const Color(0xFF4A5568),
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _moneyTile({
+    required String label,
+    required String value,
+    required Color background,
+    required Color labelColor,
+    required Color valueColor,
+  }) {
+    return Expanded(
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+        decoration: BoxDecoration(
+          color: background,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: labelColor,
+                fontSize: 11,
+                fontWeight: FontWeight.w700,
+                letterSpacing: .66,
+              ),
+            ),
+            const SizedBox(height: 4),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Text(
+                value,
+                maxLines: 1,
+                softWrap: false,
+                style: TextStyle(
+                  color: valueColor,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1169,6 +1515,8 @@ class ProgramRosterChecklist extends StatelessWidget {
   final Set<String> selectedIds;
   final bool loading;
   final bool hasProgram;
+  final double? amountPerScholar;
+  final bool showSelectionCount;
   final ValueChanged<String> onToggle;
 
   const ProgramRosterChecklist({
@@ -1177,12 +1525,13 @@ class ProgramRosterChecklist extends StatelessWidget {
     required this.selectedIds,
     required this.loading,
     required this.hasProgram,
+    this.amountPerScholar,
+    this.showSelectionCount = true,
     required this.onToggle,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     final selectedCount =
         roster.where((scholar) => selectedIds.contains(scholar.id)).length;
     if (loading) {
@@ -1194,73 +1543,131 @@ class ProgramRosterChecklist extends StatelessWidget {
       );
     }
     if (roster.isEmpty) {
-      return EmptyState(
-        icon: AppIcons.users,
-        title: hasProgram
-            ? 'No verified scholars in this program'
-            : 'Choose a program',
-        message: hasProgram
-            ? 'There are no recipients available for this program.'
-            : 'Select a program to load its verified roster.',
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 12),
+        child: Column(
+          children: [
+            Text(
+              hasProgram
+                  ? 'No verified scholars in this program'
+                  : 'Choose a program',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFF1B2433),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 4),
+            Text(
+              hasProgram
+                  ? 'There are no recipients available for this program.'
+                  : 'Select a program to load its verified roster.',
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Color(0xFF5B6678),
+                fontSize: 14,
+              ),
+            ),
+          ],
+        ),
       );
     }
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Align(
-          alignment: Alignment.centerRight,
-          child: Text(
-            '$selectedCount of ${roster.length} selected',
-            key: const ValueKey('program-roster-selection-count'),
-            style: TextStyle(
-              color: colors.textBody,
-              fontSize: 12,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        const SizedBox(height: 8),
-        for (final scholar in roster)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: ListRowCard(
-              onTap: () => onToggle(scholar.id),
-              minHeight: 68,
-              padding: const EdgeInsets.all(16),
-              radius: 22,
-              backgroundColor: colors.surface,
-              borderColor: selectedIds.contains(scholar.id)
-                  ? colors.brand
-                  : colors.border,
-              borderWidth: selectedIds.contains(scholar.id) ? 2 : 1,
-              child: Row(
-                children: [
-                  Icon(
-                    selectedIds.contains(scholar.id)
-                        ? AppIcons.check
-                        : Icons.radio_button_unchecked,
-                    size: 22,
-                    color: selectedIds.contains(scholar.id)
-                        ? colors.brand
-                        : colors.border,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      scholar.fullName,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        fontSize: 14.5,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ),
-                ],
+        if (showSelectionCount) ...[
+          Align(
+            alignment: Alignment.centerRight,
+            child: Text(
+              '$selectedCount of ${roster.length} selected',
+              key: const ValueKey('program-roster-selection-count'),
+              style: const TextStyle(
+                color: Color(0xFF1E5AA8),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),
+          const SizedBox(height: 8),
+        ],
+        for (var index = 0; index < roster.length; index++) ...[
+          InkWell(
+            onTap: () => onToggle(roster[index].id),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(minHeight: 48),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                child: Row(
+                  children: [
+                    Semantics(
+                      checked: selectedIds.contains(roster[index].id),
+                      label: roster[index].fullName,
+                      child: Container(
+                        width: 22,
+                        height: 22,
+                        decoration: BoxDecoration(
+                          color: selectedIds.contains(roster[index].id)
+                              ? const Color(0xFF1E5AA8)
+                              : Colors.white,
+                          border: selectedIds.contains(roster[index].id)
+                              ? null
+                              : Border.all(color: const Color(0xFFD5DCE7)),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        alignment: Alignment.center,
+                        child: selectedIds.contains(roster[index].id)
+                            ? const Icon(
+                                AppIcons.check,
+                                size: 16,
+                                color: Colors.white,
+                              )
+                            : null,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Text(
+                        roster[index].fullName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          color: Color(0xFF1B2433),
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          amountPerScholar != null && amountPerScholar! > 0
+                              ? 'PHP ${fmtPhp(amountPerScholar!)}'
+                              : 'Not set',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(
+                            color: Color(0xFF5B6678),
+                            fontSize: 13,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (index < roster.length - 1)
+            const Divider(
+              height: 1,
+              thickness: 1,
+              color: Color(0xFFEEF1F6),
+            ),
+        ],
       ],
     );
   }
@@ -1271,6 +1678,7 @@ class ProgramPayoutIssueAction extends StatelessWidget {
   final bool overBudget;
   final bool insufficientFunds;
   final bool loading;
+  final bool showWarning;
   final VoidCallback onPressed;
 
   const ProgramPayoutIssueAction({
@@ -1279,6 +1687,7 @@ class ProgramPayoutIssueAction extends StatelessWidget {
     required this.overBudget,
     required this.insufficientFunds,
     required this.loading,
+    this.showWarning = true,
     required this.onPressed,
   });
 
@@ -1293,7 +1702,7 @@ class ProgramPayoutIssueAction extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (warning != null) ...[
+        if (showWarning && warning != null) ...[
           InfoBanner(
             icon: AppIcons.warning,
             message: warning,
@@ -1307,16 +1716,18 @@ class ProgramPayoutIssueAction extends StatelessWidget {
         ],
         PrimaryButton(
           key: const ValueKey('issue-program-payout'),
-          label: 'Issue payout',
+          label: 'Issue payout and show QR',
           onPressed: canIssue ? onPressed : null,
-          icon: AppIcons.qrCode,
           loading: loading,
           loadingLabel: 'Issuing payout',
           minHeight: 56,
           borderRadius: 18,
-          shadow: true,
-          iconSize: 20,
-          iconSpacing: 10,
+          fontSize: 16,
+          backgroundColor: const Color(0xFF1E5AA8),
+          foregroundColor: Colors.white,
+          disabledBackgroundColor: const Color(0xFF9DB8DD),
+          disabledForegroundColor: Colors.white,
+          shadow: false,
         ),
       ],
     );
@@ -1326,78 +1737,40 @@ class ProgramPayoutIssueAction extends StatelessWidget {
 class IssuePayoutFundStatusBanner extends StatelessWidget {
   final bool enoughFunds;
   final double shortfall;
+  final bool enoughBudget;
+  final String? message;
 
   const IssuePayoutFundStatusBanner({
     super.key,
     required this.enoughFunds,
     required this.shortfall,
+    this.enoughBudget = true,
+    this.message,
   });
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final message = enoughFunds
-        ? 'Enough funds for this payout.'
-        : 'Not enough funds. Allocate at least PHP ${fmtPhp(shortfall)} '
-            'to continue.';
-    final leading = Container(
-      width: 24,
-      height: 24,
-      decoration: BoxDecoration(
-        color: enoughFunds ? colors.success : colors.dangerText,
-        shape: BoxShape.circle,
-      ),
-      alignment: Alignment.center,
-      child: Icon(
-        enoughFunds ? AppIcons.check : AppIcons.warning,
-        color: colors.onHeader,
-        size: 15,
-      ),
-    );
-    final banner = Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-      decoration: BoxDecoration(
-        color: enoughFunds ? colors.successBg : Colors.transparent,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      child: Center(
-        heightFactor: 1,
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            leading,
-            const SizedBox(width: 10),
-            Flexible(
-              child: Text(
-                message,
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                overflow: TextOverflow.clip,
-                style: TextStyle(
-                  color: enoughFunds ? colors.successText : colors.dangerText,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w600,
-                  height: 1.1,
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-
-    if (enoughFunds) return banner;
-    return Semantics(
-      liveRegion: true,
-      child: AppCard(
-        radius: 14,
-        padding: EdgeInsets.zero,
-        backgroundColor: colors.dangerBg,
-        borderColor: colors.danger.withValues(alpha: .35),
-        child: banner,
-      ),
+    final okay = enoughFunds && enoughBudget && message == null;
+    final statusMessage = message ??
+        (okay
+            ? 'Enough budget and funds for this payout.'
+            : !enoughBudget
+                ? "This payout is over the program's remaining budget."
+                : 'Not enough funds. Allocate at least PHP '
+                    '${fmtPhp(shortfall)} to continue.');
+    return InfoBanner(
+      icon: okay ? AppIcons.check : AppIcons.warning,
+      message: statusMessage,
+      maxLines: 2,
+      backgroundColor: okay ? const Color(0xFFE3F6EC) : const Color(0xFFFDE8E6),
+      iconColor: okay ? const Color(0xFF0F6B45) : const Color(0xFFA32117),
+      textColor: okay ? const Color(0xFF0F6B45) : const Color(0xFFA32117),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      borderRadius: 16,
+      fontSize: 14,
+      textWeight: FontWeight.w600,
+      textHeight: 1.4,
+      overflow: TextOverflow.clip,
     );
   }
 }

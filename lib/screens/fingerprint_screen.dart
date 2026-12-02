@@ -430,6 +430,127 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
     );
   }
 
+  Widget _noEnrolledBiometricsScreen() {
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 130, 24, 24),
+          child: Column(
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: const BoxDecoration(
+                  color: Color(0xFFFFF1D0),
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  AppIcons.fingerprint,
+                  color: Color(0xFF7A4E00),
+                  size: 42,
+                ),
+              ),
+              const SizedBox(height: 22),
+              const Text(
+                'Set up biometrics',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF1A2530),
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              const Text(
+                'Add a fingerprint or face unlock in your phone settings. '
+                'You need it to confirm and receive your allowance.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF4A5568),
+                  fontSize: 14,
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: 24),
+              AppCard(
+                radius: 24,
+                shadow: false,
+                backgroundColor: Colors.white,
+                borderColor: const Color(0xFFE3E8EF),
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'HOW TO SET UP',
+                      style: TextStyle(
+                        color: Color(0xFF5B6678),
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.96,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final step in [
+                      '1. Open your phone Settings',
+                      '2. Go to Security or Biometrics',
+                      '3. Add a fingerprint or face',
+                      '4. Come back and scan again',
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          step,
+                          style: const TextStyle(
+                            color: Color(0xFF1A2530),
+                            fontSize: 14,
+                            height: 1.7,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 28),
+          child: SizedBox(
+            height: 52,
+            child: OutlinedButton(
+              onPressed: () => Navigator.popUntil(
+                context,
+                (route) => route.isFirst,
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: const Color(0xFF1E5AA8),
+                backgroundColor: Colors.white,
+                side: const BorderSide(color: Color(0xFFC9D3E3)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: const Text(
+                'Back to Home',
+                style: TextStyle(
+                  color: Color(0xFF1E5AA8),
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
@@ -437,6 +558,10 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
     final enrolledAt = state.fingerprintEnrolledAt;
     final isAdmin = state.user?.role == UserRole.admin;
     final canRegister = _supported && _available.isNotEmpty;
+
+    if (!_probing && !registered && _supported && _available.isEmpty) {
+      return _noEnrolledBiometricsScreen();
+    }
 
     return Scaffold(
       backgroundColor: context.colors.background,

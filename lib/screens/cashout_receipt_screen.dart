@@ -13,15 +13,23 @@ class CashoutReceiptScreen extends StatelessWidget {
     required this.withdrawal,
   });
 
-  String? get _maskedAccount {
+  String? get _accountLastFour {
     final account = withdrawal.accountNumber.trim().replaceAll(
           RegExp(r'\s+'),
           '',
         );
     if (account.isEmpty) return null;
-    final lastFour =
-        account.length <= 4 ? account : account.substring(account.length - 4);
-    return '•••• $lastFour';
+    return account.length <= 4
+        ? account
+        : account.substring(account.length - 4);
+  }
+
+  String? get _accountDetails {
+    final name = withdrawal.accountName.trim();
+    final lastFour = _accountLastFour;
+    if (name.isEmpty) return lastFour;
+    if (lastFour == null) return name;
+    return '$name - $lastFour';
   }
 
   String get _statusLabel => withdrawal.status == WithdrawalStatus.completed
@@ -38,16 +46,6 @@ class CashoutReceiptScreen extends StatelessWidget {
           context.colors.dangerText,
       };
 
-  Color _statusBackground(BuildContext context) => switch (withdrawal.status) {
-        WithdrawalStatus.completed => context.colors.successBg,
-        WithdrawalStatus.pending ||
-        WithdrawalStatus.processing =>
-          context.colors.warningBg,
-        WithdrawalStatus.failed ||
-        WithdrawalStatus.cancelled =>
-          context.colors.dangerBg,
-      };
-
   @override
   Widget build(BuildContext context) {
     final dateTime = withdrawal.processedAt ?? withdrawal.createdAt;
@@ -55,39 +53,32 @@ class CashoutReceiptScreen extends StatelessWidget {
       heading: withdrawal.status == WithdrawalStatus.completed
           ? 'Withdraw Allowance completed'
           : 'Withdraw Allowance status',
+      caption: 'Simulation - no real money was sent',
+      allocationReceipt: false,
       amount: withdrawal.amount,
-      dateTime: dateTime,
       shareSubject: 'Withdraw Allowance receipt',
       rows: [
         ReceiptDetailRow(
-          label: 'Sent to',
-          value: withdrawal.providerLabel,
+          label: 'To account',
+          value: _accountDetails,
         ),
         ReceiptDetailRow(
-          label: 'Account name',
-          value: withdrawal.accountName,
+          label: 'Date and time',
+          value: DateFormat('MMM d, yyyy · h:mm a').format(dateTime.toLocal()),
         ),
-        ReceiptDetailRow(
-          label: 'Account',
-          value: _maskedAccount,
-        ),
-        ReceiptDetailRow(
-          label: 'Reference',
-          value: withdrawal.reference,
-        ),
-        ReceiptDetailRow(
-          label: 'Date',
-          value: DateFormat('MMM d, yyyy · h:mm a').format(dateTime),
-        ),
-        ReceiptDetailRow(
-          label: 'Status',
-          statusLabel: _statusLabel,
-          statusColor: _statusColor(context),
-          statusBackgroundColor: _statusBackground(context),
-        ),
+        if (withdrawal.reference.trim().isNotEmpty)
+          ReceiptDetailRow(
+            label: 'Reference',
+            value: withdrawal.reference,
+          ),
+        if (withdrawal.status != WithdrawalStatus.completed)
+          ReceiptDetailRow(
+            label: 'Status',
+            statusLabel: _statusLabel,
+            statusColor: _statusColor(context),
+          ),
       ],
-      footer:
-          'This receipt confirms your Withdraw Allowance request was recorded in Scholar Wallet.',
+      footer: 'This receipt confirms the withdrawal was completed.',
     );
   }
 }

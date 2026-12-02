@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scholar_wallet/theme/app_theme.dart';
@@ -88,15 +90,17 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('payout cancellation handles a large amount at narrow size',
+  testWidgets('payout cancellation dialog matches layout and waits while busy',
       (tester) async {
     setCompactViewport(tester);
     const scholarName = 'SSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSS';
     const title = 'Cancel this payout?';
-    const message = 'PHP 1,234,567.89 reserved for $scholarName will be '
-        'released. Their QR code will stop working.';
+    const message = 'PHP 1,234,567.89 for $scholarName will be cancelled. '
+        'The amount returns to the fund and to the program budget. '
+        'This cannot be undone.';
     bool? result;
     var confirmActions = 0;
+    final confirmCompleter = Completer<bool>();
 
     await tester.pumpWidget(
       app(
@@ -104,16 +108,16 @@ void main() {
           builder: (context) => Scaffold(
             body: TextButton(
               onPressed: () async {
-                result = await DestructiveConfirmDialog.show(
+                result = await DestructiveConfirmDialog.showPayoutCancellation(
                   context,
                   title: title,
                   message: message,
-                  dismissLabel: 'Keep',
-                  confirmLabel: 'Cancel payout',
                   semanticsLabel: 'Cancel payout confirmation',
-                  icon: AppIcons.cancel,
+                  onConfirm: () {
+                    confirmActions++;
+                    return confirmCompleter.future;
+                  },
                 );
-                if (result == true) confirmActions++;
               },
               child: const Text('Open payout confirmation'),
             ),
@@ -126,8 +130,19 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text(title), findsOneWidget);
     expect(find.text(message), findsOneWidget);
-    expect(find.text('Keep'), findsOneWidget);
+    expect(find.text('Keep payout'), findsOneWidget);
     expect(find.text('Cancel payout'), findsOneWidget);
+    expect(find.byIcon(AppIcons.warning), findsOneWidget);
+    final dialog = tester.widget<Dialog>(find.byType(Dialog));
+    expect(
+      dialog.insetPadding,
+      const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+    );
+    final barrier = tester.widget<ModalBarrier>(
+      find.byType(ModalBarrier).last,
+    );
+    expect(barrier.color, const Color(0x8C0E1A2E));
+    expect(barrier.dismissible, isTrue);
     expect(
       find.byWidgetPredicate(
         (widget) =>
@@ -138,17 +153,34 @@ void main() {
     );
     expect(tester.takeException(), isNull);
 
-    await tester.tap(find.text('Keep'));
+    await tester.ensureVisible(find.text('Keep payout'));
+    await tester.tap(find.text('Keep payout'));
     await tester.pumpAndSettle();
     expect(result, isFalse);
     expect(confirmActions, 0);
 
     await tester.tap(find.text('Open payout confirmation'));
     await tester.pumpAndSettle();
+    await tester.ensureVisible(find.text('Cancel payout'));
     await tester.tap(find.text('Cancel payout'));
+    await tester.pump();
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(Dialog), findsOneWidget);
+    expect(confirmActions, 1);
+    expect(tester.takeException(), isNull);
+
+    confirmCompleter.complete(true);
     await tester.pumpAndSettle();
     expect(result, isTrue);
     expect(confirmActions, 1);
     expect(tester.takeException(), isNull);
+
+    result = null;
+    await tester.tap(find.text('Open payout confirmation'));
+    await tester.pumpAndSettle();
+    await tester.tapAt(const Offset(2, 2));
+    await tester.pumpAndSettle();
+    expect(result, isNull);
+    expect(confirmActions, 1);
   });
 }

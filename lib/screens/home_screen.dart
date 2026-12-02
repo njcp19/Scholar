@@ -11,10 +11,8 @@ import '../widgets/app_icons.dart';
 import '../widgets/shell_tab_controller.dart';
 import 'scan_claim_screen.dart';
 import 'history_screen.dart';
-import 'fingerprint_screen.dart';
 import 'cashout_screen.dart';
 import 'claims_screen.dart';
-import 'payout_events_screen.dart';
 import 'settings_screen.dart';
 
 class HomeScreen extends StatefulWidget {
@@ -138,21 +136,170 @@ class _HomeScreenState extends State<HomeScreen> {
     }
   }
 
-  AllowanceClaim? get _latestPayout {
-    if (_claims.isEmpty) return null;
-    final claims = [..._claims]..sort((a, b) {
-        final aDate = a.issuedAt ?? a.claimedAt;
-        final bDate = b.issuedAt ?? b.claimedAt;
-        if (aDate == null) return bDate == null ? 0 : 1;
-        if (bDate == null) return -1;
-        return bDate.compareTo(aDate);
-      });
-    return claims.first;
-  }
-
   String _friendlyDate(DateTime? date) => date == null
       ? 'Date unavailable'
       : DateFormat('MMM d, yyyy').format(date.toLocal());
+
+  bool _isSameDay(DateTime first, DateTime second) {
+    final firstLocal = first.toLocal();
+    final secondLocal = second.toLocal();
+    return firstLocal.year == secondLocal.year &&
+        firstLocal.month == secondLocal.month &&
+        firstLocal.day == secondLocal.day;
+  }
+
+  Widget _notificationRow(
+    AllowanceClaim claim, {
+    required String? scholarshipName,
+    required bool isToday,
+    required VoidCallback onTap,
+  }) {
+    final issuedAt = claim.issuedAt?.toLocal();
+    final time = issuedAt == null
+        ? ''
+        : isToday
+            ? DateFormat('h:mm a').format(issuedAt)
+            : DateFormat('MMM d').format(issuedAt);
+    final program = scholarshipName?.trim();
+    final programText =
+        program == null || program.isEmpty ? '' : ' from $program';
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        onTap: onTap,
+        child: Padding(
+          padding: const EdgeInsets.symmetric(vertical: 14),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Container(
+                width: 40,
+                height: 40,
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF3D6),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                alignment: Alignment.center,
+                child: const Icon(
+                  AppIcons.wallet,
+                  color: Color(0xFF8A5A00),
+                  size: 22,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        const Expanded(
+                          child: Text(
+                            'Allowance ready',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: Color(0xFF1B2433),
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        if (time.isNotEmpty) ...[
+                          const SizedBox(width: 8),
+                          Text(
+                            time,
+                            maxLines: 1,
+                            softWrap: false,
+                            style: const TextStyle(
+                              color: Color(0xFF5B6678),
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'PHP ${fmtPhp(claim.amount)}$programText is ready. '
+                      "Go to the office and scan the administrator's QR code "
+                      'in the app.',
+                      style: const TextStyle(
+                        color: Color(0xFF4A5568),
+                        fontSize: 13,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _notificationGroup(
+    String label,
+    List<AllowanceClaim> notifications, {
+    required String? scholarshipName,
+    required bool isToday,
+    required VoidCallback onTap,
+  }) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF5B6678),
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: .72,
+          ),
+        ),
+        const SizedBox(height: 8),
+        AppCard(
+          radius: 22,
+          shadow: false,
+          backgroundColor: Colors.white,
+          borderColor: const Color(0xFFE3E8EF),
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+          child: Column(
+            children: [
+              for (var index = 0; index < notifications.length; index++) ...[
+                if (index > 0)
+                  const Divider(height: 1, color: Color(0xFFEEF1F6)),
+                _notificationRow(
+                  notifications[index],
+                  scholarshipName: scholarshipName,
+                  isToday: isToday,
+                  onTap: onTap,
+                ),
+              ],
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _emptyNotifications() {
+    return const NotificationsEmptyState();
+  }
+
+  Widget _notificationFooter() {
+    return const Text(
+      'Payout history is in My Payouts. Notifications never contain QR codes.',
+      style: TextStyle(
+        color: Color(0xFF5B6678),
+        fontSize: 12,
+        height: 1.5,
+      ),
+    );
+  }
 
   void _showNotifications() {
     showModalBottomSheet<void>(
@@ -162,11 +309,21 @@ class _HomeScreenState extends State<HomeScreen> {
       backgroundColor: Colors.transparent,
       barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: .64),
       builder: (sheetContext) {
-        final colors = sheetContext.colors;
-        final cardBackground =
-            Theme.of(sheetContext).brightness == Brightness.dark
-                ? colors.surface
-                : colors.background;
+        final now = DateTime.now();
+        final scholarshipName =
+            sheetContext.read<AppState>().user?.scholarshipName;
+        bool isToday(AllowanceClaim claim) {
+          final issuedAt = claim.issuedAt;
+          return issuedAt != null && _isSameDay(issuedAt, now);
+        }
+
+        final today = _pending.where(isToday).toList();
+        final earlier = _pending.where((claim) => !isToday(claim)).toList();
+        final mediaSize = MediaQuery.sizeOf(sheetContext);
+        final bottomInset = MediaQuery.paddingOf(sheetContext).bottom;
+        final contentHeight = (mediaSize.height - bottomInset - 108)
+            .clamp(0.0, mediaSize.height)
+            .toDouble();
 
         void openPayout() {
           Navigator.pop(sheetContext);
@@ -175,173 +332,94 @@ class _HomeScreenState extends State<HomeScreen> {
 
         return AppBottomSheet(
           title: 'Notifications',
-          header: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  'Notifications',
-                  style: TextStyle(
-                    color: colors.textPrimary,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
+          header: SizedBox(
+            height: 44,
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                const Padding(
+                  padding: EdgeInsets.symmetric(horizontal: 44),
+                  child: Text(
+                    'Notifications',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFF1B2433),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
                   ),
                 ),
-              ),
-              Material(
-                color: cardBackground,
-                shape: const CircleBorder(),
-                child: IconButton(
-                  tooltip: 'Close notifications',
-                  onPressed: () => Navigator.pop(sheetContext),
-                  constraints:
-                      const BoxConstraints.tightFor(width: 44, height: 44),
-                  padding: EdgeInsets.zero,
-                  icon: Icon(AppIcons.close, color: colors.textBody, size: 22),
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: Material(
+                    color: const Color(0xFFF5F7FA),
+                    shape: const CircleBorder(
+                      side: BorderSide(color: Color(0xFFE3E8EF)),
+                    ),
+                    child: IconButton(
+                      tooltip: 'Close notifications',
+                      onPressed: () => Navigator.pop(sheetContext),
+                      constraints: const BoxConstraints.tightFor(
+                        width: 44,
+                        height: 44,
+                      ),
+                      padding: EdgeInsets.zero,
+                      icon: const Icon(
+                        AppIcons.back,
+                        color: Color(0xFF1B2433),
+                        size: 20,
+                      ),
+                    ),
+                  ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          maxHeightFactor: .8,
-          radius: 28,
-          contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
-          showDragHandle: true,
-          child: _pending.isEmpty
-              ? AppCard(
-                  radius: 28,
-                  padding: const EdgeInsets.all(32),
-                  backgroundColor: cardBackground,
-                  borderColor: colors.borderSoft,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
+          maxHeightFactor: 1,
+          radius: 0,
+          backgroundColor: const Color(0xFFF5F7FA),
+          contentPadding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+          showDragHandle: false,
+          child: SizedBox(
+            height: contentHeight,
+            child: _pending.isEmpty
+                ? Column(
                     children: [
-                      Container(
-                        width: 96,
-                        height: 96,
-                        decoration: BoxDecoration(
-                          color: colors.goldTint,
-                          shape: BoxShape.circle,
-                        ),
-                        alignment: Alignment.center,
-                        child: Icon(
-                          AppIcons.bell,
-                          color: colors.onGold,
-                          size: 36,
-                        ),
+                      Expanded(
+                        child: Center(child: _emptyNotifications()),
                       ),
-                      const SizedBox(height: 28),
-                      Text(
-                        'Nothing new',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: colors.textPrimary,
-                          fontSize: 20,
-                          fontWeight: FontWeight.w800,
+                      const SizedBox(height: 12),
+                      _notificationFooter(),
+                    ],
+                  )
+                : ListView(
+                    padding: EdgeInsets.zero,
+                    children: [
+                      if (today.isNotEmpty)
+                        _notificationGroup(
+                          'TODAY',
+                          today,
+                          scholarshipName: scholarshipName,
+                          isToday: true,
+                          onTap: openPayout,
                         ),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'No new notifications.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: colors.textBody,
-                          fontSize: 14,
+                      if (today.isNotEmpty && earlier.isNotEmpty)
+                        const SizedBox(height: 16),
+                      if (earlier.isNotEmpty)
+                        _notificationGroup(
+                          'EARLIER',
+                          earlier,
+                          scholarshipName: scholarshipName,
+                          isToday: false,
+                          onTap: openPayout,
                         ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        "We'll tell you when an allowance is released.",
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: colors.textBody,
-                          fontSize: 14,
-                        ),
-                      ),
+                      const SizedBox(height: 12),
+                      _notificationFooter(),
                     ],
                   ),
-                )
-              : AppCard(
-                  radius: 22,
-                  padding: EdgeInsets.zero,
-                  backgroundColor: cardBackground,
-                  borderColor: colors.borderSoft,
-                  clipBehavior: Clip.antiAlias,
-                  child: Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      for (var index = 0; index < _pending.length; index++) ...[
-                        if (index > 0)
-                          Divider(
-                            height: 1,
-                            indent: 70,
-                            endIndent: 12,
-                            color: colors.borderSoft,
-                          ),
-                        Material(
-                          color: Colors.transparent,
-                          child: InkWell(
-                            onTap: openPayout,
-                            child: Padding(
-                              padding: const EdgeInsets.all(14),
-                              child: Row(
-                                children: [
-                                  Container(
-                                    width: 44,
-                                    height: 44,
-                                    decoration: BoxDecoration(
-                                      color: colors.goldTint,
-                                      borderRadius: BorderRadius.circular(14),
-                                    ),
-                                    alignment: Alignment.center,
-                                    child: Icon(
-                                      AppIcons.qrScan,
-                                      color: colors.onGold,
-                                      size: 22,
-                                    ),
-                                  ),
-                                  const SizedBox(width: 12),
-                                  Expanded(
-                                    child: Column(
-                                      crossAxisAlignment:
-                                          CrossAxisAlignment.start,
-                                      children: [
-                                        Text(
-                                          'Allowance ready: PHP '
-                                          '${fmtPhp(_pending[index].amount)}',
-                                          maxLines: 2,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: colors.textPrimary,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
-                                          ),
-                                        ),
-                                        const SizedBox(height: 4),
-                                        Text(
-                                          "Go to the office and scan the admin's QR.",
-                                          maxLines: 1,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: colors.textBody,
-                                            fontSize: 12,
-                                          ),
-                                        ),
-                                      ],
-                                    ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Icon(
-                                    AppIcons.chevronRight,
-                                    color: colors.textBody,
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                      ],
-                    ],
-                  ),
-                ),
+          ),
         );
       },
     );
@@ -372,64 +450,292 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _balanceHero(BuildContext context, double balance) {
     final balanceText = 'PHP ${fmtPhp(balance)}';
-    final heroTextColor = context.colors.balanceHeroText;
     return AppCard(
       padding: EdgeInsets.zero,
-      radius: ProfileHeroMetrics.radius,
-      shadow: true,
-      gradient: LinearGradient(
-        begin: ProfileHeroMetrics.gradientBegin,
-        end: ProfileHeroMetrics.gradientEnd,
-        colors: [
-          context.colors.balanceHeroStart,
-          context.colors.balanceHeroEnd,
-        ],
+      radius: 22,
+      borderColor: Colors.transparent,
+      borderWidth: 0,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFF1E5AA8), Color(0xFF123F86)],
       ),
       child: Padding(
-        padding: const EdgeInsets.symmetric(
-          horizontal: 20,
-          vertical: 14,
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          crossAxisAlignment: CrossAxisAlignment.center,
+          children: [
+            Expanded(
+              child: InkWell(
+                key: const ValueKey('home-balance-copy'),
+                onTap: () async {
+                  await Clipboard.setData(ClipboardData(text: balanceText));
+                  if (context.mounted) {
+                    showAppSnackBar(context, 'Balance copied.');
+                  }
+                },
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(minHeight: 44),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      const Text(
+                        'WALLET BALANCE',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: Color(0xE6FFFFFF),
+                          fontSize: 11,
+                          fontWeight: FontWeight.w600,
+                          letterSpacing: .88,
+                        ),
+                      ),
+                      const SizedBox(height: 2),
+                      SizedBox(
+                        width: double.infinity,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          alignment: Alignment.centerLeft,
+                          child: Semantics(
+                            container: true,
+                            label: balanceText,
+                            excludeSemantics: true,
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              crossAxisAlignment: CrossAxisAlignment.baseline,
+                              textBaseline: TextBaseline.alphabetic,
+                              children: [
+                                const Text(
+                                  'PHP',
+                                  style: TextStyle(
+                                    color: Color(0xE6FFFFFF),
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
+                                const SizedBox(width: 6),
+                                Text(
+                                  fmtPhp(balance),
+                                  style: const TextStyle(
+                                    color: Colors.white,
+                                    fontSize: 28,
+                                    fontWeight: FontWeight.w700,
+                                    letterSpacing: -.28,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (context.read<AppState>().user?.verificationStatus ==
+                VerificationStatus.approved) ...[
+              const SizedBox(width: 12),
+              Flexible(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 5,
+                    ),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withValues(alpha: .16),
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Container(
+                          width: 7,
+                          height: 7,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFF5BE0A5),
+                            shape: BoxShape.circle,
+                          ),
+                        ),
+                        const SizedBox(width: 6),
+                        const Text(
+                          'Verified scholar',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: Colors.white,
+                            fontSize: 11,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ],
         ),
+      ),
+    );
+  }
+
+  Widget _homeHeader(BuildContext context, AppUser? user) {
+    final notificationCount = _pending.length;
+    return Row(
+      children: [
+        ProfileAvatar(
+          user: user,
+          size: 44,
+          backgroundColor: const Color(0xFFFFF3D6),
+          initialsColor: const Color(0xFF7A4E00),
+          initialsFontSize: 17,
+          borderColor: const Color(0xFFDDA33B),
+          borderWidth: 2,
+          initialsOverride: user?.fullName.trim().isNotEmpty == true
+              ? user!.fullName.trim()[0].toUpperCase()
+              : '?',
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              const Text(
+                'Welcome back',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: Color(0xFF5B6678),
+                  fontSize: 12,
+                ),
+              ),
+              Text(
+                user?.fullName ?? 'Scholar',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFF1A2530),
+                  fontSize: 17,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(width: 12),
+        Semantics(
+          label: 'Notifications, $notificationCount unread',
+          child: Tooltip(
+            message: 'Notifications',
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(
+                side: BorderSide(color: Color(0xFFE3E8EF)),
+              ),
+              child: InkWell(
+                onTap: _showNotifications,
+                customBorder: const CircleBorder(),
+                child: SizedBox(
+                  width: 44,
+                  height: 44,
+                  child: Stack(
+                    alignment: Alignment.center,
+                    clipBehavior: Clip.none,
+                    children: [
+                      const Icon(
+                        AppIcons.bell,
+                        color: Color(0xFF1E5AA8),
+                        size: 22,
+                      ),
+                      if (notificationCount > 0)
+                        Positioned(
+                          top: 8,
+                          right: 8,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFA52A2A),
+                              shape: BoxShape.circle,
+                            ),
+                          ),
+                        ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _readyAllowanceCard(
+    BuildContext context,
+    AllowanceClaim claim,
+  ) {
+    return AppCard(
+      radius: 22,
+      padding: EdgeInsets.zero,
+      borderColor: Colors.transparent,
+      borderWidth: 0,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFEFC45F), Color(0xFFDDA33B)],
+      ),
+      onTap: _openScanner,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(18, 18, 18, 16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Row(
               children: [
-                Expanded(
+                const Expanded(
                   child: Text(
-                    'CURRENT BALANCE',
+                    'ALLOWANCE READY',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: heroTextColor,
-                      fontSize: HomeActivityRow.recentActivityTitleFontSize,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.1,
+                      color: Color(0xFF2B1D00),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .96,
                     ),
                   ),
                 ),
                 const SizedBox(width: 8),
-                Material(
-                  color: heroTextColor.withValues(alpha: .12),
-                  shape: const CircleBorder(),
-                  child: InkWell(
-                    key: const ValueKey('home-balance-copy'),
-                    onTap: () async {
-                      await Clipboard.setData(
-                        ClipboardData(text: balanceText),
-                      );
-                      if (context.mounted) {
-                        showAppSnackBar(context, 'Balance copied.');
-                      }
-                    },
-                    customBorder: const CircleBorder(),
-                    child: SizedBox(
-                      width: 44,
-                      height: 44,
-                      child: Icon(
-                        AppIcons.copy,
-                        color: heroTextColor,
-                        size: 19,
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white.withValues(alpha: .55),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'Waiting for scan',
+                          style: TextStyle(
+                            color: Color(0xFF2B1D00),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
                       ),
                     ),
                   ),
@@ -437,46 +743,195 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            HeroAmountText(
-              prefix: 'PHP ',
-              amount: fmtPhp(balance),
-              color: heroTextColor,
-            ),
-            const SizedBox(height: 8),
-            Align(
-              alignment: Alignment.centerLeft,
-              child: Container(
-                constraints: const BoxConstraints(maxWidth: 360),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: heroTextColor.withValues(alpha: .1),
-                  borderRadius: BorderRadius.circular(28),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Container(
-                      width: 8,
-                      height: 8,
-                      decoration: BoxDecoration(
-                        color: context.colors.success,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Money received and verified by QR',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerLeft,
+                child: Semantics(
+                  container: true,
+                  label: 'PHP ${fmtPhp(claim.amount)}',
+                  excludeSemantics: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      const Text(
+                        'PHP',
                         style: TextStyle(
-                          color: heroTextColor,
-                          fontSize: 11,
+                          color: Color(0xFF2B1D00),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        fmtPhp(claim.amount),
+                        style: const TextStyle(
+                          color: Color(0xFF2B1D00),
+                          fontSize: 30,
                           fontWeight: FontWeight.w700,
                         ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 2),
+            Text(
+              claim.batchTitle,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF2B1D00),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              "Go to the office and scan the administrator's QR code to "
+              'receive your allowance.',
+              style: TextStyle(
+                color: Color(0xFF2B1D00),
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: ElevatedButton(
+                onPressed: _openScanner,
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: const Color(0xFF123F86),
+                  foregroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  elevation: 0,
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(AppIcons.qrScan, size: 22),
+                    SizedBox(width: 10),
+                    Text(
+                      'Scan QR',
+                      style: TextStyle(
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _noPayoutAllowanceCard() {
+    return AppCard(
+      radius: 22,
+      padding: EdgeInsets.zero,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Expanded(
+                  child: Text(
+                    'ALLOWANCE',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      color: Color(0xFF5B6678),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      letterSpacing: .96,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Flexible(
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEEF1F6),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          'No payout waiting',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: Color(0xFF4A5568),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const Text(
+              'You have no allowance waiting right now. When the office opens '
+              "a payout, scan the administrator's QR code here.",
+              style: TextStyle(
+                color: Color(0xFF4A5568),
+                fontSize: 13,
+                height: 1.45,
+              ),
+            ),
+            const SizedBox(height: 14),
+            SizedBox(
+              width: double.infinity,
+              height: 56,
+              child: OutlinedButton(
+                onPressed: _openScanner,
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: const Color(0xFF1E5AA8),
+                  backgroundColor: Colors.white,
+                  side: const BorderSide(color: Color(0xFFC9D3E3)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                ),
+                child: const Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(
+                      AppIcons.qrScan,
+                      color: Color(0xFF1E5AA8),
+                      size: 22,
+                    ),
+                    SizedBox(width: 10),
+                    Text(
+                      'Scan QR',
+                      style: TextStyle(
+                        color: Color(0xFF1E5AA8),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ],
@@ -490,117 +945,56 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _homeActionButtons(BuildContext context) {
-    final textScaler = MediaQuery.textScalerOf(context);
-    final buttonHeight =
-        (textScaler.scale(18) + 22).clamp(56.0, 100.0).toDouble();
-    final cashOutColor = Theme.of(context).brightness == Brightness.dark
-        ? context.colors.header
-        : context.colors.brand;
-    return Row(
-      children: [
-        Expanded(
-          child: Semantics(
-            label: 'Withdraw Allowance',
-            button: true,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minHeight: buttonHeight),
-              child: SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  key: const ValueKey('home-withdraw-allowance'),
-                  onPressed: _openCashOut,
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: cashOutColor,
-                    foregroundColor: context.colors.onHeader,
-                    minimumSize: Size.fromHeight(buttonHeight),
-                    elevation: 5,
-                    shadowColor: cashOutColor.withValues(alpha: .24),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(20),
+    return Semantics(
+      label: 'Withdraw Allowance',
+      button: true,
+      child: SizedBox(
+        width: double.infinity,
+        height: 56,
+        child: ElevatedButton(
+          key: const ValueKey('home-withdraw-allowance'),
+          onPressed: _openCashOut,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF1E5AA8),
+            foregroundColor: Colors.white,
+            minimumSize: const Size(0, 56),
+            padding: EdgeInsets.zero,
+            elevation: 5,
+            shadowColor: const Color(0xFF1E5AA8).withValues(alpha: .24),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(18),
+            ),
+          ),
+          child: MediaQuery(
+            data: MediaQuery.of(context)
+                .copyWith(textScaler: TextScaler.noScaling),
+            child: const ExcludeSemantics(
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.center,
+                children: [
+                  Icon(
+                    AppIcons.arrowUpRight,
+                    color: Colors.white,
+                    size: 20,
+                  ),
+                  SizedBox(width: 10),
+                  Text(
+                    'Withdraw Allowance',
+                    maxLines: 1,
+                    softWrap: false,
+                    overflow: TextOverflow.clip,
+                    style: TextStyle(
+                      color: Colors.white,
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
-                  child: Row(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Icon(
-                        AppIcons.arrowUpRight,
-                        color: context.colors.onHeader,
-                        size: 24,
-                      ),
-                      const SizedBox(width: 8),
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: ExcludeSemantics(
-                            child: Column(
-                              mainAxisSize: MainAxisSize.min,
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  'Withdraw',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.clip,
-                                  style: TextStyle(
-                                    color: context.colors.onHeader,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
-                                ),
-                                Text(
-                                  'Allowance',
-                                  maxLines: 1,
-                                  overflow: TextOverflow.clip,
-                                  style: TextStyle(
-                                    color: context.colors.onHeader,
-                                    fontSize: 13,
-                                    fontWeight: FontWeight.w700,
-                                    height: 1.1,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
+                ],
               ),
             ),
           ),
         ),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Stack(
-            alignment: Alignment.topRight,
-            children: [
-              SecondaryButton(
-                label: 'Scan QR',
-                onPressed: _openScanner,
-                icon: AppIcons.qrScan,
-                iconColor: context.colors.brand,
-                foregroundColor: context.colors.brand,
-                minHeight: buttonHeight,
-                borderRadius: 20,
-              ),
-              if (_pending.isNotEmpty)
-                Positioned(
-                  top: 10,
-                  right: 12,
-                  child: Container(
-                    width: 8,
-                    height: 8,
-                    decoration: BoxDecoration(
-                      color: context.colors.danger,
-                      shape: BoxShape.circle,
-                    ),
-                  ),
-                ),
-            ],
-          ),
-        ),
-      ],
+      ),
     );
   }
 
@@ -625,25 +1019,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 const SettingsScreen(embedded: true),
               ],
             ),
-            bottomNavigationBar: ScholarBottomNavigation(
+            bottomNavigationBar: AppBottomNav(
               currentIndex: tabs.selectedIndex,
-              height: 76,
-              selectedIconPill: true,
-              scaleHeightForText: true,
-              items: const [
-                HomeNavigationItem(
-                  label: 'Home',
-                  icon: AppIcons.homeOutline,
-                  activeIcon: AppIcons.home,
-                ),
-                HomeNavigationItem(label: 'Transactions', icon: AppIcons.chart),
-                HomeNavigationItem(
-                  label: 'My Payouts',
-                  icon: AppIcons.payouts,
-                  activeIcon: AppIcons.payouts,
-                ),
-                HomeNavigationItem(label: 'Profile', icon: AppIcons.user),
-              ],
+              items: AppBottomNavItems.scholar,
               onTap: tabs.select,
             ),
           ),
@@ -655,251 +1033,110 @@ class _HomeScreenState extends State<HomeScreen> {
   Widget _buildHomeTab(BuildContext context) {
     final state = context.watch<AppState>();
     final user = state.user;
-    final latestPayout = _latestPayout;
-    final displayedPayout = _pending.isNotEmpty ? _pending.first : latestPayout;
     final activity = _recent.take(3).toList();
     return Scaffold(
       backgroundColor: context.colors.background,
       body: AppInitialLoadView(
         firstLoadPending: !_hasLoaded,
         skeleton: const HomeLoadingSkeleton(),
-        child: Column(
-          children: [
-            AppHeader(
-              name: user?.fullName ?? 'Scholar',
-              initials: user?.initials ?? '?',
-              profileUser: user,
-              subtitle: user?.studentNumber?.isNotEmpty == true
-                  ? 'ID: ${user!.studentNumber}'
-                  : '',
-              notificationCount: _pending.length,
-              onNotifications: _showNotifications,
-              showLogout: false,
-              softBackground: true,
-              scaleHeightForText: true,
-              avatarSize: 52,
-              avatarRingColor: context.colors.accentGold,
-              avatarRingWidth: 2,
-              nameFontSize: 20,
-              subtitleFontSize: 12,
-              roundActionButtons: true,
-              actionButtonSize: 44,
-              dayNightIcons: true,
-            ),
-            Expanded(
-              child: ClipRect(
-                child: ScrollConfiguration(
-                  behavior: const _HomeNoStretchScrollBehavior(),
-                  child: RefreshIndicator(
-                    onRefresh: _load,
-                    child: ContentWidth(
-                      child: ListView(
-                        physics: const ClampingScrollPhysics(
-                          parent: AlwaysScrollableScrollPhysics(),
+        child: ClipRect(
+          child: ScrollConfiguration(
+            behavior: const _HomeNoStretchScrollBehavior(),
+            child: RefreshIndicator(
+              onRefresh: _load,
+              child: SafeArea(
+                bottom: false,
+                child: ContentWidth(
+                  child: ListView(
+                    physics: const ClampingScrollPhysics(
+                      parent: AlwaysScrollableScrollPhysics(),
+                    ),
+                    padding: const EdgeInsets.fromLTRB(20, 28, 20, 92),
+                    children: [
+                      _homeHeader(context, user),
+                      const SizedBox(height: 16),
+                      _balanceHero(context, state.balance),
+                      if (_loadError != null) ...[
+                        const SizedBox(height: 16),
+                        ErrorCard(
+                          message: _offline
+                              ? 'Check your connection and try again. Your balance and payouts are not changed.'
+                              : _loadError!,
+                          onRetry: _load,
+                          prominent: true,
+                          offline: _offline,
                         ),
-                        padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                      ],
+                      const SizedBox(height: 16),
+                      if (_pending.isNotEmpty)
+                        _readyAllowanceCard(context, _pending.first)
+                      else
+                        _noPayoutAllowanceCard(),
+                      const SizedBox(height: 20),
+                      Row(
                         children: [
-                          _balanceHero(context, state.balance),
-                          if (_loadError != null) ...[
-                            const SizedBox(height: 16),
-                            ErrorCard(
-                              message: _offline
-                                  ? 'Check your connection and try again. Your balance and payouts are not changed.'
-                                  : _loadError!,
-                              onRetry: _load,
-                              prominent: true,
-                              offline: _offline,
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          _homeActionButtons(context),
-                          const SizedBox(height: 16),
-                          if (displayedPayout == null)
-                            _emptyAllowanceCard(context)
-                          else
-                            MonthlyAllowanceCard(
-                              title: displayedPayout.batchTitle,
-                              amount: displayedPayout.amount,
-                              onTap: displayedPayout.isPending
-                                  ? _openScanner
-                                  : null,
-                              state: displayedPayout.isPending
-                                  ? AllowanceCardState.waiting
-                                  : displayedPayout.isReceived
-                                      ? AllowanceCardState.received
-                                      : AllowanceCardState.cancelled,
-                              issuedDate:
-                                  _friendlyDate(displayedPayout.issuedAt),
-                              receivedDate: displayedPayout.isReceived
-                                  ? _friendlyDate(displayedPayout.claimedAt)
-                                  : null,
-                              statusOnRight: true,
-                              radius: HomeActivityRow.recentActivityRadius,
-                              iconTileSize: 40,
-                            ),
-                          if (!state.fingerprintRegistered) ...[
-                            const SizedBox(height: 16),
-                            BiometricStatusCard(
-                              highlighted: true,
-                              radius: 22,
-                              iconTileSize: 52,
-                              onTap: () async {
-                                await Navigator.push(
-                                  context,
-                                  MaterialPageRoute(
-                                    builder: (_) => const FingerprintScreen(),
-                                  ),
-                                );
-                                if (mounted) setState(() {});
-                              },
-                            ),
-                          ],
-                          const SizedBox(height: 16),
-                          _payoutEventsRow(context,
-                              hasPayouts: _claims.isNotEmpty),
-                          const SizedBox(height: 26),
-                          Row(
-                            children: [
-                              Expanded(
-                                child: Text(
-                                  'Recent activity',
-                                  style: TextStyle(
-                                    color: context.colors.textPrimary,
-                                    fontSize: 22,
-                                    fontWeight: FontWeight.w800,
-                                  ),
-                                ),
+                          const Expanded(
+                            child: Text(
+                              'RECENT ACTIVITY',
+                              style: TextStyle(
+                                color: Color(0xFF5B6678),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: .78,
                               ),
-                              TextButton(
-                                onPressed: () => _tabs.select(1),
-                                style: TextButton.styleFrom(
-                                  minimumSize: const Size(48, 32),
-                                  padding: EdgeInsets.zero,
-                                  tapTargetSize:
-                                      MaterialTapTargetSize.shrinkWrap,
-                                ),
-                                child: Text(
-                                  'View all',
-                                  style: TextStyle(
-                                    color: context.colors.brand,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ],
+                            ),
                           ),
-                          const SizedBox(height: 10),
-                          _activityCard(context, activity),
+                          TextButton(
+                            onPressed: () => _tabs.select(1),
+                            style: TextButton.styleFrom(
+                              minimumSize: const Size(48, 32),
+                              padding: EdgeInsets.zero,
+                              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                            ),
+                            child: const Text(
+                              'See all',
+                              style: TextStyle(
+                                color: Color(0xFF1E5AA8),
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
                         ],
                       ),
-                    ),
+                      const SizedBox(height: 10),
+                      _activityCard(activity),
+                      const SizedBox(height: 16),
+                      _homeActionButtons(context),
+                    ],
                   ),
                 ),
               ),
             ),
-          ],
+          ),
         ),
       ),
     );
   }
 
-  Widget _emptyAllowanceCard(BuildContext context) {
-    return AppCard(
-      radius: HomeActivityRow.recentActivityRadius,
-      shadow: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Container(
-                width: HomeActivityRow.recentActivityIconSize,
-                height: HomeActivityRow.recentActivityIconSize,
-                decoration: BoxDecoration(
-                  color: context.colors.brandTint,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(
-                  AppIcons.calendar,
-                  color: context.colors.brand,
-                  size: 24,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Text(
-                      'ALLOWANCE',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: context.colors.textBody,
-                        fontSize: 11,
-                        fontWeight: FontWeight.w800,
-                        letterSpacing: 1,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      'No allowance yet',
-                      style: TextStyle(
-                        color: context.colors.textPrimary,
-                        fontSize: HomeActivityRow.recentActivityTitleFontSize,
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Your allowance will appear here once the administrator '
-            'releases a payout.',
-            style: TextStyle(
-              color: context.colors.textBody,
-              fontSize: HomeActivityRow.recentActivityDetailFontSize,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _activityCard(
-    BuildContext context,
-    List<WalletTransaction> transactions,
-  ) {
+  Widget _activityCard(List<WalletTransaction> transactions) {
     if (transactions.isEmpty) {
       return AppCard(
         key: const ValueKey('home-recent-activity-empty'),
-        radius: HomeActivityRow.recentActivityRadius,
-        shadow: true,
+        radius: 22,
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+        backgroundColor: Colors.white,
+        borderColor: const Color(0xFFE3E8EF),
         child: Padding(
-          padding: const EdgeInsets.symmetric(vertical: 4),
+          padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(
-                  color: context.colors.brandTint,
-                  shape: BoxShape.circle,
-                ),
-                alignment: Alignment.center,
-                child: Icon(AppIcons.receipt,
-                    color: context.colors.hint, size: 24),
-              ),
-              const SizedBox(height: 10),
               Text(
                 _claims.isEmpty ? 'No payouts yet.' : 'No activity yet',
-                style: TextStyle(color: context.colors.textBody),
+                style: const TextStyle(
+                  color: Color(0xFF5B6678),
+                  fontSize: 12,
+                ),
               ),
             ],
           ),
@@ -908,26 +1145,115 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return AppCard(
-      radius: HomeActivityRow.recentActivityRadius,
-      shadow: true,
-      padding: const EdgeInsets.symmetric(
-        horizontal: HomeActivityRow.recentActivityHorizontalPadding,
-      ),
+      radius: 22,
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
       child: Column(
         children: [
           for (var index = 0; index < transactions.length; index++) ...[
-            if (index > 0) Divider(height: 1, color: context.colors.borderSoft),
-            HomeActivityRow(
-              transaction: transactions[index],
-              friendlyDate: _friendlyDate(transactions[index].createdAt),
-              statusLabel: _activityStatus(transactions[index]),
-              inCard: true,
-              financialPresentation: true,
-              showCurrencyCode: false,
-              iconSize: HomeActivityRow.recentActivityIconSize,
-              statusSeparator: '·',
-            ),
+            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            _activityRow(context, transactions[index]),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _activityRow(
+    BuildContext context,
+    WalletTransaction transaction,
+  ) {
+    final received = transaction.type == TxType.credit;
+    final amountColor =
+        received ? const Color(0xFF0F7B4F) : const Color(0xFF1A2530);
+    final subtitle = transaction.subtitle.trim().isNotEmpty
+        ? transaction.subtitle
+        : _friendlyDate(transaction.createdAt);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Container(
+            width: 40,
+            height: 40,
+            decoration: BoxDecoration(
+              color:
+                  received ? const Color(0xFFE3F6EC) : const Color(0xFFE8F0FB),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              received ? AppIcons.arrowDown : AppIcons.arrowUpRight,
+              color:
+                  received ? const Color(0xFF0F7B4F) : const Color(0xFF1E5AA8),
+              size: 22,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  displayWalletTransactionTitle(transaction.title),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF1A2530),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  subtitle,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          SizedBox(
+            width: 112,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                FittedBox(
+                  fit: BoxFit.scaleDown,
+                  alignment: Alignment.centerRight,
+                  child: Text(
+                    '${received ? '+' : '-'} PHP '
+                    '${fmtPhp(transaction.amount.abs())}',
+                    maxLines: 1,
+                    softWrap: false,
+                    style: TextStyle(
+                      color: amountColor,
+                      fontSize: 14,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  _activityStatus(transaction),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
@@ -939,65 +1265,5 @@ class _HomeScreenState extends State<HomeScreen> {
       TxStatus.pending => 'Pending',
       TxStatus.rejected => 'Rejected',
     };
-  }
-
-  Widget _payoutEventsRow(
-    BuildContext context, {
-    required bool hasPayouts,
-  }) {
-    return ListRowCard(
-      minHeight: 92,
-      padding: const EdgeInsets.all(16),
-      radius: 22,
-      shadow: true,
-      onTap: () => Navigator.push(
-        context,
-        MaterialPageRoute(builder: (_) => const PayoutEventsScreen()),
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 52,
-            height: 52,
-            decoration: BoxDecoration(
-              color: context.colors.brandTint,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child:
-                Icon(AppIcons.calendar, color: context.colors.brand, size: 26),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Text(
-                  'Payout Events',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    fontWeight: FontWeight.w800,
-                    color: context.colors.textPrimary,
-                  ),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  hasPayouts
-                      ? 'Payout batches issued to you'
-                      : 'No payouts yet.',
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style:
-                      TextStyle(fontSize: 12, color: context.colors.textBody),
-                ),
-              ],
-            ),
-          ),
-          Icon(AppIcons.chevronRight, color: context.colors.textBody),
-        ],
-      ),
-    );
   }
 }

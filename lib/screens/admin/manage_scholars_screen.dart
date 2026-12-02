@@ -89,13 +89,6 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
         .toList();
   }
 
-  int get _verifiedCount => _scholars
-      .where((scholar) =>
-          scholar.verificationStatus == VerificationStatus.approved)
-      .length;
-
-  int get _activeCount => _scholars.where((scholar) => scholar.active).length;
-
   Future<void> _toggle(Scholar scholar, bool active) async {
     setState(() => _updatingIds.add(scholar.id));
     try {
@@ -160,101 +153,125 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: context.colors.background,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        leadingWidth: widget.embedded ? null : 70,
-        centerTitle: !widget.embedded,
-        titleSpacing: widget.embedded ? 20 : 0,
-        title: Text(
-          'Manage Scholars',
-          style: TextStyle(
-            color: context.colors.textPrimary,
-            fontSize: widget.embedded ? 26 : 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        leading: widget.embedded
-            ? null
-            : Padding(
-                padding: const EdgeInsets.only(left: 26),
-                child: _RoundToolbarButton(
-                  icon: AppIcons.back,
-                  onPressed: () => Navigator.maybePop(context),
-                ),
-              ),
-      ),
-      body: AppInitialLoadView(
-        firstLoadPending: !_hasLoaded,
-        skeleton: _loadingBody(),
-        child: RefreshIndicator(
-          onRefresh: _load,
-          child: ListView(
-            physics: const AlwaysScrollableScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-            children: [
-              if (_error != null) ...[
-                ErrorCard(
-                  message: _offline
-                      ? 'Check your connection and try again. Your balance and payouts are not changed.'
-                      : 'Could not load scholars.\n$_error',
-                  onRetry: _load,
-                  prominent: _scholars.isEmpty,
-                  offline: _offline,
-                ),
-                if (_scholars.isNotEmpty) const SizedBox(height: 12),
-              ],
-              _heroCard(),
-              const SizedBox(height: 16),
-              SearchField(
-                controller: _searchController,
-                hintText: 'Search by name or ID',
-                radius: 16,
-                minHeight: 50,
-                onChanged: (value) => setState(() => _query = value),
-                suffixIcon: _query.isEmpty
-                    ? null
-                    : IconButton(
-                        tooltip: 'Clear search',
-                        onPressed: _clearSearch,
-                        icon: Icon(
-                          AppIcons.close,
-                          color: context.colors.textBody,
-                        ),
-                      ),
-              ),
-              const SizedBox(height: 20),
-              SectionLabel(
-                'SCHOLARS (${_visibleScholars.length}) · '
-                'TOGGLE TO CONTROL ALLOWANCE',
-              ),
-              const SizedBox(height: 12),
-              if (_scholars.isEmpty && _error == null)
-                const AppCard(
-                  radius: 22,
-                  shadow: true,
-                  child: EmptyState(
-                    icon: AppIcons.users,
-                    title: 'No scholars registered yet',
-                    message: 'Registered scholar accounts will appear here.',
+      body: SafeArea(
+        top: true,
+        bottom: false,
+        child: AppInitialLoadView(
+          firstLoadPending: !_hasLoaded,
+          skeleton: _loadingBody(),
+          child: RefreshIndicator(
+            onRefresh: _load,
+            child: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 28, 20, 92),
+              children: [
+                const TabTitle(title: 'Manage Scholars'),
+                const SizedBox(height: 14),
+                if (_error != null) ...[
+                  ErrorCard(
+                    message: _offline
+                        ? 'Check your connection and try again. Your balance and payouts are not changed.'
+                        : 'Could not load scholars.\n$_error',
+                    onRetry: _load,
+                    prominent: _scholars.isEmpty,
+                    offline: _offline,
                   ),
-                )
-              else if (_scholars.isNotEmpty && _visibleScholars.isEmpty)
-                AppCard(
-                  radius: 22,
-                  shadow: true,
-                  child: EmptyState(
-                    icon: AppIcons.search,
-                    title: 'No matching scholars',
-                    message: 'Try another name or student ID.',
-                    action: TextButton(
-                      onPressed: _clearSearch,
-                      child: const Text('Clear filters'),
+                  if (_scholars.isNotEmpty) const SizedBox(height: 12),
+                ],
+                SearchField(
+                  controller: _searchController,
+                  hintText: 'Search scholar name',
+                  radius: 16,
+                  minHeight: 48,
+                  hintColor: const Color(0xFF5B6678),
+                  iconColor: const Color(0xFF5B6678),
+                  borderColor: const Color(0xFFE3E8EF),
+                  onChanged: (value) => setState(() => _query = value),
+                  suffixIcon: _query.isEmpty
+                      ? null
+                      : IconButton(
+                          tooltip: 'Clear search',
+                          onPressed: _clearSearch,
+                          icon: Icon(
+                            AppIcons.close,
+                            color: context.colors.textBody,
+                          ),
+                        ),
+                ),
+                const SizedBox(height: 10),
+                Text(
+                  '${_visibleScholars.length} SCHOLARS',
+                  style: const TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.06,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                if (_scholars.isEmpty && _error == null)
+                  const AppCard(
+                    radius: 22,
+                    shadow: false,
+                    borderColor: Color(0xFFE3E8EF),
+                    child: EmptyState(
+                      icon: AppIcons.users,
+                      iconContainerSize: 72,
+                      iconSize: 28,
+                      iconColor: Color(0xFF1E5AA8),
+                      titleFontSize: 20,
+                      messageFontSize: 14,
+                      title: 'No scholars found',
+                      message: 'Registered scholar accounts will appear here.',
+                    ),
+                  )
+                else if (_scholars.isNotEmpty && _visibleScholars.isEmpty)
+                  AppCard(
+                    radius: 22,
+                    shadow: false,
+                    borderColor: const Color(0xFFE3E8EF),
+                    child: EmptyState(
+                      icon: AppIcons.search,
+                      iconContainerSize: 72,
+                      iconSize: 28,
+                      iconColor: const Color(0xFF1E5AA8),
+                      titleFontSize: 20,
+                      messageFontSize: 14,
+                      title: 'No matching scholars',
+                      message: 'Try another name or student ID.',
+                      action: TextButton(
+                        onPressed: _clearSearch,
+                        child: const Text('Clear filters'),
+                      ),
+                    ),
+                  )
+                else if (_visibleScholars.isNotEmpty)
+                  AppCard(
+                    radius: 22,
+                    shadow: false,
+                    padding: const EdgeInsets.symmetric(
+                      vertical: 2,
+                      horizontal: 16,
+                    ),
+                    backgroundColor: Colors.white,
+                    borderColor: const Color(0xFFE3E8EF),
+                    child: Column(
+                      children: [
+                        for (var index = 0;
+                            index < _visibleScholars.length;
+                            index++) ...[
+                          if (index > 0)
+                            const Divider(
+                              height: 1,
+                              color: Color(0xFFEEF1F6),
+                            ),
+                          _scholarCard(_visibleScholars[index]),
+                        ],
+                      ],
                     ),
                   ),
-                )
-              else if (_visibleScholars.isNotEmpty)
-                ..._visibleScholars.map(_scholarCard),
-            ],
+              ],
+            ),
           ),
         ),
       ),
@@ -263,217 +280,159 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
 
   Widget _loadingBody() {
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 92),
       children: [
-        const SkeletonCard(
+        const TabTitle(title: 'Manage Scholars'),
+        const SizedBox(height: 14),
+        const SkeletonBox(height: 48, radius: 16),
+        const SizedBox(height: 10),
+        const SkeletonLine(width: 100, height: 12),
+        const SizedBox(height: 8),
+        SkeletonCard(
           radius: 22,
           child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SkeletonLine(width: 140),
-              SizedBox(height: 10),
-              SkeletonLine(width: 68, height: 44),
-              SizedBox(height: 14),
-              Row(
-                children: [
-                  SkeletonBox(width: 102, height: 34, radius: 17),
-                  SizedBox(width: 8),
-                  SkeletonBox(width: 120, height: 34, radius: 17),
+              for (var index = 0; index < 4; index++) ...[
+                if (index > 0) ...[
+                  const SizedBox(height: 12),
+                  const SkeletonLine(height: 1),
+                  const SizedBox(height: 12),
                 ],
-              ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 16),
-        const SkeletonBox(height: 52, radius: 18),
-        const SizedBox(height: 20),
-        const SkeletonLine(width: 210, height: 13),
-        const SizedBox(height: 12),
-        for (var index = 0; index < 4; index++) ...[
-          if (index > 0) const SizedBox(height: 12),
-          const SkeletonCard(
-            child: Column(
-              children: [
-                Row(
+                const Row(
                   children: [
-                    SkeletonCircle(diameter: 48),
+                    SkeletonCircle(diameter: 44),
                     SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           SkeletonLine(width: 150, height: 15),
-                          SizedBox(height: 8),
+                          SizedBox(height: 6),
                           SkeletonLine(width: 100, height: 12),
+                          SizedBox(height: 8),
+                          SkeletonBox(width: 92, height: 24, radius: 12),
                         ],
                       ),
                     ),
-                    SkeletonBox(width: 40, height: 24, radius: 12),
-                  ],
-                ),
-                SizedBox(height: 16),
-                SkeletonLine(height: 1),
-                SizedBox(height: 12),
-                Row(
-                  children: [
-                    SkeletonBox(width: 74, height: 24, radius: 12),
-                    SizedBox(width: 12),
-                    SkeletonLine(width: 104, height: 16),
                   ],
                 ),
               ],
-            ),
+            ],
           ),
-        ],
+        ),
       ],
-    );
-  }
-
-  Widget _heroCard() {
-    return ManageScholarsHeroCard(
-      scholarCount: _scholars.length,
-      verifiedCount: _verifiedCount,
-      activeCount: _activeCount,
     );
   }
 
   Widget _scholarCard(Scholar scholar) {
     final verified = scholar.verificationStatus == VerificationStatus.approved;
     final updating = _updatingIds.contains(scholar.id);
+    final program = scholar.program?.trim();
 
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        radius: 22,
-        shadow: true,
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
+      padding: const EdgeInsets.symmetric(vertical: 14),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          CircleAvatar(
+            radius: 22,
+            backgroundColor: const Color(0xFFFFF3D6),
+            child: Text(
+              scholar.name.isNotEmpty ? scholar.name[0].toUpperCase() : '?',
+              style: const TextStyle(
+                color: Color(0xFF7A4E00),
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                CircleAvatar(
-                  radius: 24,
-                  backgroundColor: context.colors.successBg,
-                  child: Text(
-                    scholar.name.isNotEmpty
-                        ? scholar.name[0].toUpperCase()
-                        : '?',
-                    style: TextStyle(
-                      color: context.colors.successText,
-                      fontSize: 20,
-                      fontWeight: FontWeight.w800,
+                Text(
+                  scholar.name,
+                  maxLines: 2,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colors.textPrimary,
+                    fontSize: 15,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                if (program != null && program.isNotEmpty) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    program,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF5B6678),
+                      fontSize: 12,
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        scholar.name,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: context.colors.textPrimary,
-                          fontSize: 16,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'ID: ${scholar.studentId}',
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: context.colors.textBody,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
+                ],
+                const SizedBox(height: 6),
+                Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
                   children: [
-                    if (updating)
-                      SizedBox(
-                        width: 20,
-                        height: 20,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: context.colors.brand,
-                        ),
-                      )
-                    else
-                      Switch.adaptive(
-                        value: scholar.active,
-                        onChanged: verified
-                            ? (value) => _toggle(scholar, value)
-                            : null,
+                    _verificationChip(scholar.verificationStatus),
+                    if (scholar.scholarshipName.trim().isNotEmpty)
+                      _scholarshipChip(
+                        scholar.scholarshipName.trim(),
+                        scholar.id,
                       ),
-                    const SizedBox(height: 3),
-                    SizedBox(
-                      width: 120,
-                      child: Text(
-                        updating
-                            ? 'Updating'
-                            : scholar.active
-                                ? 'Receives allowance'
-                                : 'Inactive',
-                        maxLines: 2,
-                        softWrap: true,
-                        textAlign: TextAlign.end,
-                        overflow: TextOverflow.clip,
-                        style: TextStyle(
-                          color: context.colors.textBody,
-                          fontSize: 11,
-                        ),
-                      ),
-                    ),
                   ],
                 ),
               ],
             ),
-            const SizedBox(height: 14),
-            Divider(height: 1, color: context.colors.borderSoft),
-            const SizedBox(height: 12),
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.center,
-              children: [
-                Expanded(
-                  child: Row(
-                    children: [
-                      Flexible(
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerLeft,
-                          child: _verificationChip(
-                            scholar.verificationStatus,
-                          ),
-                        ),
-                      ),
-                      if (scholar.scholarshipName.trim().isNotEmpty) ...[
-                        const SizedBox(width: 8),
-                        Expanded(
-                          child: _scholarshipChip(
-                            scholar.scholarshipName.trim(),
-                            scholar.id,
-                          ),
-                        ),
-                      ],
-                    ],
+          ),
+          const SizedBox(width: 8),
+          Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              if (updating)
+                SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: context.colors.brand,
+                  ),
+                )
+              else
+                Switch.adaptive(
+                  value: scholar.active,
+                  onChanged:
+                      verified ? (value) => _toggle(scholar, value) : null,
+                ),
+              const SizedBox(height: 3),
+              SizedBox(
+                width: 120,
+                child: Text(
+                  updating
+                      ? 'Updating'
+                      : scholar.active
+                          ? 'Receives allowance'
+                          : 'Inactive',
+                  maxLines: 2,
+                  softWrap: true,
+                  textAlign: TextAlign.end,
+                  overflow: TextOverflow.clip,
+                  style: TextStyle(
+                    color: context.colors.textBody,
+                    fontSize: 11,
                   ),
                 ),
-                const SizedBox(width: 10),
-                _deleteButton(scholar),
-              ],
-            ),
-          ],
-        ),
+              ),
+              const SizedBox(height: 8),
+              _deleteButton(scholar),
+            ],
+          ),
+        ],
       ),
     );
   }
@@ -501,37 +460,35 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
           context.colors.warningBg
         ),
     };
-    return StatusChip(label, color: color, bg: background);
+    return StatusChip(
+      label,
+      color: color,
+      bg: background,
+      borderRadius: 12,
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      fontSize: 12,
+      letterSpacing: 0,
+    );
   }
 
   Widget _scholarshipChip(String name, String scholarId) {
-    final colors = context.colors;
     return Container(
       key: ValueKey('scholarship-chip-$scholarId'),
-      padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: colors.surface,
+        color: const Color(0xFFE8F0FB),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: colors.borderSoft),
       ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(AppIcons.award, size: 14, color: colors.textBody),
-          const SizedBox(width: 5),
-          Flexible(
-            child: Text(
-              name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: colors.textBody,
-                fontSize: 11,
-                fontWeight: FontWeight.w600,
-              ),
-            ),
-          ),
-        ],
+      child: Text(
+        name,
+        maxLines: 2,
+        softWrap: true,
+        overflow: TextOverflow.ellipsis,
+        style: const TextStyle(
+          color: Color(0xFF174A8C),
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -688,29 +645,6 @@ class ManageScholarsHeroCard extends StatelessWidget {
             ),
           ),
         ],
-      ),
-    );
-  }
-}
-
-class _RoundToolbarButton extends StatelessWidget {
-  const _RoundToolbarButton({
-    required this.icon,
-    required this.onPressed,
-  });
-
-  final IconData icon;
-  final VoidCallback? onPressed;
-
-  @override
-  Widget build(BuildContext context) {
-    return IconButton(
-      onPressed: onPressed,
-      icon: Icon(icon, color: context.colors.textPrimary, size: 21),
-      style: IconButton.styleFrom(
-        backgroundColor: context.colors.surface,
-        fixedSize: const Size(42, 42),
-        side: BorderSide(color: context.colors.borderSoft),
       ),
     );
   }

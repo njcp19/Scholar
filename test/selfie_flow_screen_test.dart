@@ -66,9 +66,18 @@ void main() {
       );
       await tester.pump();
 
-      expect(find.text('Step 3 of 3'), findsOneWidget);
-      expect(find.text('Take a selfie'), findsOneWidget);
-      expect(find.text('Center your face inside the oval'), findsOneWidget);
+      expect(find.text('Create account'), findsOneWidget);
+      expect(find.text('Step 5 of 5 - Take a selfie'), findsOneWidget);
+      expect(find.text('Take a clear selfie'), findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const Key('selfie_oval'))),
+        const Size(240, 240),
+      );
+      expect(find.text('Take selfie'), findsOneWidget);
+      expect(
+        tester.getBottomLeft(find.text('Take selfie')).dy,
+        lessThanOrEqualTo(size.height - 28),
+      );
       await tester.ensureVisible(find.byKey(const Key('selfie_oval')));
       await tester.pump();
       final ovalCenter =
@@ -82,10 +91,27 @@ void main() {
           lessThanOrEqualTo(1),
         );
       }
-      await tester.scrollUntilVisible(find.text('Good lighting'), 160);
-      expect(find.text('Good lighting'), findsOneWidget);
-      expect(find.text('No mask or sunglasses'), findsOneWidget);
-      expect(find.text('Face the camera'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('Face the camera in good light.'),
+        160,
+      );
+      expect(
+        find.textContaining('Face the camera in good light.'),
+        findsOneWidget,
+      );
+      expect(
+        find.textContaining('No sunglasses, mask or hat.'),
+        findsOneWidget,
+      );
+      expect(find.textContaining('Only you in the photo.'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.textContaining('You can take this only once.'),
+        160,
+      );
+      expect(
+        find.textContaining('You can take this only once.'),
+        findsOneWidget,
+      );
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
       await tester.pump();

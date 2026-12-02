@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import '../../models/models.dart';
+import '../../services/id_photo_service.dart';
 import '../../services/selfie_service.dart';
 import '../../services/verification_service.dart';
 import '../../theme/app_theme.dart';
@@ -13,6 +14,8 @@ Future<bool?> showRegistrationDecisionDialog(
   required VerificationStatus status,
   required String scholarName,
   bool askForNewSelfie = false,
+  TextEditingController? noteController,
+  bool noteRequired = false,
 }) {
   final (
     title,
@@ -71,8 +74,11 @@ Future<bool?> showRegistrationDecisionDialog(
       ),
   };
 
+  final noteDecision = status == VerificationStatus.needsInfo ||
+      status == VerificationStatus.rejected;
   return showDialog<bool>(
     context: context,
+    barrierColor: noteDecision ? const Color(0x8C0E1A2E) : null,
     builder: (_) => _RegistrationDecisionDialog(
       title: title,
       scholarName: scholarName,
@@ -84,6 +90,9 @@ Future<bool?> showRegistrationDecisionDialog(
       iconHalo: iconHalo,
       confirmColor: confirmColor,
       showSelfieInfo: status == VerificationStatus.needsInfo && askForNewSelfie,
+      noteDecision: noteDecision,
+      noteController: noteController,
+      noteRequired: noteRequired,
     ),
   );
 }
@@ -99,6 +108,9 @@ class _RegistrationDecisionDialog extends StatelessWidget {
   final Color iconHalo;
   final Color confirmColor;
   final bool showSelfieInfo;
+  final bool noteDecision;
+  final TextEditingController? noteController;
+  final bool noteRequired;
 
   const _RegistrationDecisionDialog({
     required this.title,
@@ -111,10 +123,201 @@ class _RegistrationDecisionDialog extends StatelessWidget {
     required this.iconHalo,
     required this.confirmColor,
     required this.showSelfieInfo,
+    required this.noteDecision,
+    required this.noteController,
+    required this.noteRequired,
   });
 
   @override
   Widget build(BuildContext context) {
+    if (noteDecision) return _buildNoteDialog(context);
+
+    return _buildConfirmationDialog(context);
+  }
+
+  Widget _buildNoteDialog(BuildContext context) {
+    const textColor = Color(0xFF1B2433);
+    final isReject = confirmLabel == 'Reject';
+
+    void confirm() {
+      if (noteRequired && (noteController?.text.trim().isEmpty ?? true)) {
+        showMsg(
+          context,
+          'Provide a reason or describe the information required.',
+          error: true,
+        );
+        return;
+      }
+      Navigator.pop(context, true);
+    }
+
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(28),
+        ),
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text(
+                title,
+                style: const TextStyle(
+                  color: textColor,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 8),
+              const Text(
+                'Tell the scholar what to fix. They will see this note.',
+                style: TextStyle(
+                  color: Color(0xFF4A5568),
+                  fontSize: 14,
+                  height: 1.55,
+                ),
+              ),
+              if (scholarName.isNotEmpty || message.isNotEmpty) ...[
+                const SizedBox(height: 8),
+                if (scholarName.isNotEmpty)
+                  Text(
+                    scholarName,
+                    style: const TextStyle(
+                      color: Color(0xFF5B6678),
+                      fontSize: 12,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                if (message.isNotEmpty)
+                  Text(
+                    message,
+                    style: const TextStyle(
+                      color: Color(0xFF5B6678),
+                      fontSize: 12,
+                    ),
+                  ),
+              ],
+              const SizedBox(height: 14),
+              SizedBox(
+                height: 110,
+                child: TextField(
+                  key: const ValueKey('decision-note'),
+                  controller: noteController,
+                  expands: true,
+                  maxLines: null,
+                  minLines: null,
+                  textAlignVertical: TextAlignVertical.top,
+                  style: const TextStyle(
+                    color: textColor,
+                    fontSize: 14,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Write a note',
+                    hintStyle: const TextStyle(
+                      color: Color(0xFF8A94A6),
+                      fontSize: 14,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 12,
+                    ),
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: Color(0xFFC9D3E3),
+                      ),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: Color(0xFFC9D3E3),
+                      ),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(14),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF1E5AA8),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              if (showSelfieInfo) ...[
+                const SizedBox(height: 8),
+                const Text(
+                  'The scholar will also be asked for a new selfie.',
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 18),
+              SizedBox(
+                height: 52,
+                child: ElevatedButton(
+                  key: const ValueKey('decision-confirm'),
+                  onPressed: confirm,
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: isReject
+                        ? const Color(0xFFB42318)
+                        : const Color(0xFF1E5AA8),
+                    foregroundColor: Colors.white,
+                    elevation: 0,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: Text(
+                    confirmLabel,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                height: 52,
+                child: OutlinedButton(
+                  key: const ValueKey('decision-cancel'),
+                  onPressed: () => Navigator.pop(context, false),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF1E5AA8),
+                    side: const BorderSide(color: Color(0xFFC9D3E3)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(16),
+                    ),
+                  ),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: Color(0xFF1E5AA8),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildConfirmationDialog(BuildContext context) {
     const textColor = Color(0xFF1A2530);
     final innerWidth = MediaQuery.sizeOf(context).width - 24 * 2 - 22 * 2;
 
@@ -518,33 +721,49 @@ class _RegistrationReviewScreenState extends State<RegistrationReviewScreen> {
   }
 }
 
-AppBar _registrationAppBar(BuildContext context) => AppBar(
-      backgroundColor: context.colors.background,
+AppBar _registrationAppBar(
+  BuildContext context, {
+  String title = 'Registration Verification',
+  bool detail = false,
+}) =>
+    AppBar(
+      backgroundColor:
+          detail ? const Color(0xFFF5F7FA) : context.colors.background,
       foregroundColor: context.colors.textPrimary,
-      surfaceTintColor: context.colors.background,
+      surfaceTintColor: detail ? Colors.transparent : context.colors.background,
       elevation: 0,
       centerTitle: true,
       titleSpacing: 0,
-      leadingWidth: 70,
+      leadingWidth: detail ? 64 : 70,
       leading: Padding(
-        padding: const EdgeInsets.only(left: 26),
+        padding: EdgeInsets.only(left: detail ? 20 : 26),
         child: IconButton(
           tooltip: 'Back',
           onPressed: () => Navigator.maybePop(context),
           style: IconButton.styleFrom(
             fixedSize: const Size.square(44),
             padding: EdgeInsets.zero,
-            backgroundColor: context.colors.surface,
-            side: BorderSide(color: context.colors.borderSoft),
+            backgroundColor: detail ? Colors.white : context.colors.surface,
+            foregroundColor:
+                detail ? const Color(0xFF1B2433) : context.colors.textPrimary,
+            side: BorderSide(
+              color:
+                  detail ? const Color(0xFFE3E8EF) : context.colors.borderSoft,
+            ),
             shape: const CircleBorder(),
           ),
-          icon: const Icon(AppIcons.back),
+          icon: Icon(AppIcons.back, size: detail ? 20 : 24),
         ),
       ),
-      title: const Text(
-        'Registration Verification',
-        style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+      title: Text(
+        title,
+        style: TextStyle(
+          color: detail ? const Color(0xFF1B2433) : context.colors.textPrimary,
+          fontSize: detail ? 18 : 17,
+          fontWeight: detail ? FontWeight.w700 : FontWeight.w800,
+        ),
       ),
+      actions: detail ? const [SizedBox(width: 44)] : null,
     );
 
 class _RegistrationRow extends StatelessWidget {
@@ -630,6 +849,136 @@ class _RegistrationRow extends StatelessWidget {
   }
 }
 
+class RegistrationIdPhotoSection extends StatelessWidget {
+  final String? path;
+  final Future<String>? signedUrl;
+  final ValueChanged<String> onOpen;
+
+  const RegistrationIdPhotoSection({
+    super.key,
+    required this.path,
+    required this.signedUrl,
+    required this.onOpen,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'ID PHOTO',
+          style: TextStyle(
+            color: Color(0xFF5B6678),
+            fontSize: 12,
+            fontWeight: FontWeight.w700,
+            letterSpacing: 0.96,
+          ),
+        ),
+        const SizedBox(height: 8),
+        _card(
+          child: path == null || path!.isEmpty
+              ? const Center(
+                  child: Text(
+                    'No ID uploaded',
+                    style: TextStyle(
+                      color: Color(0xFF5B6678),
+                      fontSize: 14,
+                    ),
+                  ),
+                )
+              : FutureBuilder<String>(
+                  future: signedUrl,
+                  builder: (context, snapshot) {
+                    if (snapshot.connectionState != ConnectionState.done) {
+                      return const Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF1E5AA8),
+                          strokeWidth: 2,
+                        ),
+                      );
+                    }
+                    if (snapshot.hasError || snapshot.data == null) {
+                      return const Center(
+                        child: Text(
+                          'Could not load this ID photo.',
+                          style: TextStyle(color: Color(0xFF5B6678)),
+                        ),
+                      );
+                    }
+                    final url = snapshot.data!;
+                    return GestureDetector(
+                      onTap: () => onOpen(url),
+                      child: Image.network(
+                        url,
+                        fit: BoxFit.contain,
+                        errorBuilder: (_, __, ___) => const Center(
+                          child: Text(
+                            'Could not load this ID photo.',
+                            style: TextStyle(color: Color(0xFF5B6678)),
+                          ),
+                        ),
+                      ),
+                    );
+                  },
+                ),
+        ),
+      ],
+    );
+  }
+
+  Widget _card({required Widget child}) => ClipRRect(
+        borderRadius: BorderRadius.circular(18),
+        child: Container(
+          decoration: BoxDecoration(
+            color: const Color(0xFFF5F7FA),
+            border: Border.all(color: const Color(0xFFE3E8EF)),
+            borderRadius: BorderRadius.circular(18),
+          ),
+          child: AspectRatio(
+            aspectRatio: 1.58,
+            child: child,
+          ),
+        ),
+      );
+}
+
+class IdPhotoFullScreenViewer extends StatelessWidget {
+  final String signedUrl;
+
+  const IdPhotoFullScreenViewer({super.key, required this.signedUrl});
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: Colors.black,
+      appBar: AppBar(
+        backgroundColor: Colors.black,
+        foregroundColor: Colors.white,
+        leading: IconButton(
+          tooltip: 'Close',
+          onPressed: () => Navigator.pop(context),
+          icon: const Icon(AppIcons.close),
+        ),
+      ),
+      body: Center(
+        child: InteractiveViewer(
+          minScale: .8,
+          maxScale: 4,
+          child: Image.network(
+            signedUrl,
+            fit: BoxFit.contain,
+            errorBuilder: (_, __, ___) => const Text(
+              'Could not load this ID photo.',
+              style: TextStyle(color: Colors.white),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _RegistrationDetail extends StatefulWidget {
   final AppUser user;
   const _RegistrationDetail({required this.user});
@@ -659,8 +1008,10 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
   final _notes = TextEditingController();
   final _service = VerificationService();
   final _selfieService = SelfieService();
+  final _idPhotoService = IdPhotoService();
   late Future<List<Map<String, dynamic>>> _history;
   Future<String>? _selfieUrl;
+  Future<String>? _idPhotoUrl;
   bool _rosterChecked = false;
   bool _askForNewSelfie = false;
   bool _busy = false;
@@ -674,6 +1025,10 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
     if (path != null && path.isNotEmpty) {
       _selfieUrl = _selfieService.signedUrl(path);
     }
+    final idPhotoPath = widget.user.idPhotoPath;
+    if (idPhotoPath != null && idPhotoPath.isNotEmpty) {
+      _idPhotoUrl = _idPhotoService.signedUrl(idPhotoPath);
+    }
   }
 
   @override
@@ -684,19 +1039,15 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
 
   Future<void> _decide(VerificationStatus status) async {
     if (status == VerificationStatus.approved && !_rosterChecked) return;
-    if ((status == VerificationStatus.rejected ||
-            status == VerificationStatus.needsInfo) &&
-        _notes.text.trim().isEmpty) {
-      showMsg(context, 'Provide a reason or describe the information required.',
-          error: true);
-      return;
-    }
     final confirm = await showRegistrationDecisionDialog(
       context,
       status: status,
       scholarName: widget.user.fullName,
       askForNewSelfie:
           status == VerificationStatus.needsInfo && _askForNewSelfie,
+      noteController: _notes,
+      noteRequired: status == VerificationStatus.rejected ||
+          status == VerificationStatus.needsInfo,
     );
     if (confirm != true || !mounted) return;
     setState(() {
@@ -739,13 +1090,9 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
     return Column(
       children: [
         if (divider)
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: context.colors.borderSoft,
-          ),
+          const Divider(height: 1, thickness: 1, color: Color(0xFFEEF1F6)),
         Padding(
-          padding: const EdgeInsets.symmetric(vertical: 12),
+          padding: const EdgeInsets.symmetric(vertical: 11),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -753,23 +1100,23 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                 flex: 4,
                 child: Text(
                   label,
-                  style: TextStyle(
-                    color: context.colors.textBody,
-                    fontSize: 13.5,
+                  style: const TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 14,
                   ),
                 ),
               ),
-              const SizedBox(width: 8),
+              const SizedBox(width: 12),
               Expanded(
                 flex: 6,
                 child: Text(
                   value,
                   textAlign: TextAlign.right,
                   softWrap: true,
-                  style: TextStyle(
-                    color: context.colors.textPrimary,
-                    fontSize: 13.5,
-                    fontWeight: FontWeight.w700,
+                  style: const TextStyle(
+                    color: Color(0xFF1B2433),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
                   ),
                 ),
               ),
@@ -800,122 +1147,97 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
     );
   }
 
-  Widget _selfieSection() {
+  void _viewIdPhoto(String signedUrl) {
+    Navigator.push<void>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => IdPhotoFullScreenViewer(signedUrl: signedUrl),
+      ),
+    );
+  }
+
+  bool _canApprove(AppUser user, bool hasSelfie) =>
+      !_busy &&
+      _rosterChecked &&
+      user.declaredScholar &&
+      user.scholarshipName.isNotEmpty &&
+      hasSelfie;
+
+  Widget _identityAvatar() {
     final path = widget.user.selfiePath;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionLabel(
-          'SELFIE',
-          labelColor: context.colors.textBody,
-          fontSize: 11.5,
-          letterSpacing: 1.2,
+    final initials = Container(
+      width: 72,
+      height: 72,
+      padding: const EdgeInsets.all(2),
+      decoration: const BoxDecoration(
+        shape: BoxShape.circle,
+        border: Border.fromBorderSide(
+          BorderSide(color: Color(0xFF1E5AA8), width: 2),
         ),
-        const SizedBox(height: 8),
-        if (path == null || path.isEmpty)
-          AppCard(
-            radius: 22,
-            shadow: true,
+      ),
+      child: ClipOval(
+        child: ColoredBox(
+          color: const Color(0xFFE8F0FB),
+          child: Center(
             child: Text(
-              'No selfie submitted yet',
-              style: TextStyle(
-                color: context.colors.textBody,
-                fontSize: 14,
+              widget.user.initials,
+              style: const TextStyle(
+                color: Color(0xFF123F86),
+                fontSize: 22,
+                fontWeight: FontWeight.w700,
               ),
             ),
-          )
-        else
-          AppCard(
-            radius: 22,
-            shadow: true,
-            padding: const EdgeInsets.all(16),
-            child: FutureBuilder<String>(
-              future: _selfieUrl,
-              builder: (context, snapshot) {
-                if (snapshot.connectionState != ConnectionState.done) {
-                  return AppSkeletonizer(
-                    enabled: true,
-                    child: Container(
-                      height: 110,
-                      decoration: BoxDecoration(
-                        color: context.colors.surface,
-                        borderRadius: BorderRadius.circular(16),
-                      ),
-                    ),
-                  );
-                }
-                if (snapshot.hasError || snapshot.data == null) {
-                  return Text(
-                    'Could not load this selfie.',
-                    style: TextStyle(
-                      color: context.colors.dangerText,
-                      fontSize: 12,
-                    ),
-                  );
-                }
-                final signedUrl = snapshot.data!;
-                return Row(
-                  children: [
-                    ClipRRect(
-                      borderRadius: BorderRadius.circular(14),
-                      child: SizedBox(
-                        width: 88,
-                        height: 104,
-                        child: Image.network(
-                          signedUrl,
-                          fit: BoxFit.cover,
-                          errorBuilder: (_, __, ___) => ColoredBox(
-                            color: context.colors.brandTint,
-                            child: Icon(
-                              AppIcons.image,
-                              color: context.colors.brand,
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 14),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Submitted by the scholar',
-                            style: TextStyle(
-                              color: context.colors.textPrimary,
-                              fontSize: 14,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          const SizedBox(height: 8),
-                          TextButton.icon(
-                            onPressed: () => _viewSelfie(signedUrl),
-                            icon: Icon(
-                              AppIcons.image,
-                              size: 18,
-                              color: context.colors.brand,
-                            ),
-                            label: Text(
-                              'View full size',
-                              style: TextStyle(
-                                color: context.colors.brand,
-                                fontWeight: FontWeight.w700,
-                              ),
-                            ),
-                            style: TextButton.styleFrom(
-                              padding: EdgeInsets.zero,
-                              alignment: Alignment.centerLeft,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                  ],
-                );
-              },
+          ),
+        ),
+      ),
+    );
+    if (path == null || path.isEmpty) return initials;
+
+    return FutureBuilder<String>(
+      future: _selfieUrl,
+      builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done) {
+          return AppSkeletonizer(
+            enabled: true,
+            child: Container(
+              width: 72,
+              height: 72,
+              decoration: const BoxDecoration(
+                color: Color(0xFFE8F0FB),
+                shape: BoxShape.circle,
+              ),
+            ),
+          );
+        }
+        if (snapshot.hasError || snapshot.data == null) {
+          return Tooltip(
+            message: 'Could not load this selfie.',
+            child: initials,
+          );
+        }
+        final signedUrl = snapshot.data!;
+        return GestureDetector(
+          onTap: () => _viewSelfie(signedUrl),
+          child: Container(
+            width: 72,
+            height: 72,
+            padding: const EdgeInsets.all(2),
+            decoration: const BoxDecoration(
+              shape: BoxShape.circle,
+              border: Border.fromBorderSide(
+                BorderSide(color: Color(0xFF1E5AA8), width: 2),
+              ),
+            ),
+            child: ClipOval(
+              child: Image.network(
+                signedUrl,
+                fit: BoxFit.cover,
+                errorBuilder: (_, __, ___) => initials,
+              ),
             ),
           ),
-      ],
+        );
+      },
     );
   }
 
@@ -930,35 +1252,43 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
     if (u.reviewNotes.isNotEmpty) {
       details.add(MapEntry('Previous feedback', u.reviewNotes));
     }
+    const prominentDetailLabels = [
+      'Scholarship',
+      'School',
+      'Birthdate',
+      'Email',
+    ];
+    final orderedDetails = [
+      for (final label in prominentDetailLabels)
+        for (final detail in details)
+          if (detail.key == label) detail,
+      ...details.where(
+        (detail) => !prominentDetailLabels.contains(detail.key),
+      ),
+    ];
 
     return Scaffold(
-      backgroundColor: context.colors.background,
-      appBar: _registrationAppBar(context),
+      backgroundColor: const Color(0xFFF5F7FA),
+      appBar: _registrationAppBar(
+        context,
+        title: 'Registration',
+        detail: true,
+      ),
       body: ScrollConfiguration(
         behavior: const _NoStretchScrollBehavior(),
         child: ContentWidth(
           child: ListView(
             physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            padding: EdgeInsets.fromLTRB(20, 16, 20, undecided ? 170 : 24),
             children: [
               AppCard(
-                radius: 22,
-                shadow: true,
+                radius: 20,
+                backgroundColor: Colors.white,
+                borderColor: const Color(0xFFE3E8EF),
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    CircleAvatar(
-                      radius: 28,
-                      backgroundColor: context.colors.avatarTint,
-                      child: Text(
-                        u.initials,
-                        style: TextStyle(
-                          color: context.colors.avatarText,
-                          fontSize: 17,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ),
+                    _identityAvatar(),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -968,19 +1298,25 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                             u.fullName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: context.colors.textPrimary,
+                            style: const TextStyle(
+                              color: Color(0xFF1B2433),
                               fontSize: 17,
-                              fontWeight: FontWeight.w800,
+                              fontWeight: FontWeight.w700,
                             ),
                           ),
-                          const SizedBox(height: 8),
+                          const SizedBox(height: 4),
                           StatusChip(
-                            status.label,
-                            color: _statusColor(context, status),
-                            bg: _statusBackground(context, status),
-                            borderRadius: 10,
-                            fontSize: 11,
+                            status == VerificationStatus.pending
+                                ? 'Pending review'
+                                : status.label,
+                            color: status == VerificationStatus.pending
+                                ? const Color(0xFF7A4E00)
+                                : _statusColor(context, status),
+                            bg: status == VerificationStatus.pending
+                                ? const Color(0xFFFFF1D0)
+                                : _statusBackground(context, status),
+                            borderRadius: 12,
+                            fontSize: 12,
                           ),
                         ],
                       ),
@@ -988,33 +1324,36 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                   ],
                 ),
               ),
-              const SizedBox(height: 16),
-              _selfieSection(),
-              const SizedBox(height: 16),
-              SectionLabel(
-                'SCHOLAR DETAILS',
-                labelColor: context.colors.textBody,
-                fontSize: 11.5,
-                letterSpacing: 1.2,
+              const SizedBox(height: 12),
+              RegistrationIdPhotoSection(
+                path: u.idPhotoPath,
+                signedUrl: _idPhotoUrl,
+                onOpen: _viewIdPhoto,
               ),
-              const SizedBox(height: 8),
+              const SizedBox(height: 12),
               AppCard(
-                radius: 22,
-                shadow: true,
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+                radius: 20,
+                backgroundColor: Colors.white,
+                borderColor: const Color(0xFFE3E8EF),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 4,
+                ),
                 child: Column(
                   children: [
-                    for (var index = 0; index < details.length; index++)
+                    for (var index = 0; index < orderedDetails.length; index++)
                       _detailRow(
-                        details[index].key,
-                        details[index].value,
+                        orderedDetails[index].key == 'School'
+                            ? 'University'
+                            : orderedDetails[index].key,
+                        orderedDetails[index].value,
                         divider: index > 0,
                       ),
                   ],
                 ),
               ),
               if (undecided) ...[
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
                 InfoBanner(
                   icon: AppIcons.warning,
                   message:
@@ -1037,18 +1376,18 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       size: 19,
                     ),
                   ),
-                  padding: const EdgeInsets.all(14),
-                  borderRadius: 22,
-                  fontSize: 12.5,
+                  padding: const EdgeInsets.all(12),
+                  borderRadius: 16,
+                  fontSize: 13,
                 ),
-                const SizedBox(height: 12),
+                const SizedBox(height: 8),
                 Theme(
                   data: Theme.of(context).copyWith(
                     checkboxTheme: CheckboxThemeData(
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      side: BorderSide(color: context.colors.border),
+                      side: const BorderSide(color: Color(0xFFD5DCE7)),
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
@@ -1073,50 +1412,82 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                             setState(() => _rosterChecked = value ?? false),
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  'Notes (optional)',
-                  style: TextStyle(
-                    color: context.colors.textLabel,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
+                const SizedBox(height: 4),
+                AppCard(
+                  radius: 20,
+                  backgroundColor: Colors.white,
+                  borderColor: const Color(0xFFE3E8EF),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const Text(
+                        'NOTES (OPTIONAL)',
+                        style: TextStyle(
+                          color: Color(0xFF5B6678),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                          letterSpacing: 0.96,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      AppTextField(
+                        minLines: 2,
+                        maxLines: 4,
+                        controller: _notes,
+                        style: const TextStyle(
+                          color: Color(0xFF1B2433),
+                          fontSize: 14,
+                          height: 1.4,
+                        ),
+                        decoration: InputDecoration(
+                          hintText: 'Add a note for the scholar',
+                          hintStyle: const TextStyle(
+                            color: Color(0xFF5B6678),
+                            fontSize: 14,
+                          ),
+                          filled: true,
+                          fillColor: Colors.white,
+                          alignLabelWithHint: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 10,
+                          ),
+                          border: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFD5DCE7),
+                            ),
+                          ),
+                          enabledBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFFD5DCE7),
+                            ),
+                          ),
+                          focusedBorder: OutlineInputBorder(
+                            borderRadius: BorderRadius.circular(14),
+                            borderSide: const BorderSide(
+                              color: Color(0xFF1E5AA8),
+                              width: 1.5,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
                 const SizedBox(height: 8),
-                AppTextField(
-                  minLines: 3,
-                  maxLines: 4,
-                  controller: _notes,
-                  decoration: InputDecoration(
-                    hintText:
-                        'Required when rejecting or requesting information',
-                    hintStyle: TextStyle(color: context.colors.hintContrast),
-                    filled: true,
-                    fillColor: context.colors.surface,
-                    alignLabelWithHint: true,
-                    contentPadding: const EdgeInsets.all(14),
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: context.colors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: context.colors.border),
-                    ),
-                    focusedBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(16),
-                      borderSide: BorderSide(color: context.colors.brand),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  activeThumbColor: context.colors.brand,
-                  title: Text(
+                  activeThumbColor: const Color(0xFF1E5AA8),
+                  title: const Text(
                     'Ask for a new selfie',
                     style: TextStyle(
-                      color: context.colors.textPrimary,
+                      color: Color(0xFF1B2433),
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1126,33 +1497,18 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       ? null
                       : (value) => setState(() => _askForNewSelfie = value),
                 ),
-                const SizedBox(height: 8),
-                PrimaryButton(
-                  label: 'Approve verified scholar',
-                  icon: AppIcons.shieldCheck,
-                  minHeight: 56,
-                  borderRadius: 18,
-                  shadow: true,
-                  onPressed: !_busy &&
-                          _rosterChecked &&
-                          u.declaredScholar &&
-                          u.scholarshipName.isNotEmpty &&
-                          hasSelfie
-                      ? () => _decide(VerificationStatus.approved)
-                      : null,
-                  loading: _busyStatus == VerificationStatus.approved,
-                ),
                 if (!hasSelfie) ...[
-                  const SizedBox(height: 8),
-                  Text(
-                    'A selfie is required before approval.',
-                    style: TextStyle(
-                      color: context.colors.textBody,
-                      fontSize: 12.5,
+                  const Padding(
+                    padding: EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'A selfie is required before approval.',
+                      style: TextStyle(
+                        color: Color(0xFF5B6678),
+                        fontSize: 12.5,
+                      ),
                     ),
                   ),
                 ],
-                const SizedBox(height: 10),
                 if (status == VerificationStatus.pending) ...[
                   SecondaryButton(
                     label: 'Mark under review',
@@ -1166,34 +1522,7 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                         : () => _decide(VerificationStatus.underReview),
                     loading: _busyStatus == VerificationStatus.underReview,
                   ),
-                  const SizedBox(height: 10),
                 ],
-                SecondaryButton(
-                  label: 'Request information',
-                  icon: AppIcons.error,
-                  foregroundColor: context.colors.brand,
-                  iconColor: context.colors.brand,
-                  minHeight: 52,
-                  borderRadius: 18,
-                  onPressed: _busy
-                      ? null
-                      : () => _decide(VerificationStatus.needsInfo),
-                  loading: _busyStatus == VerificationStatus.needsInfo,
-                ),
-                const SizedBox(height: 10),
-                SecondaryButton(
-                  label: 'Reject registration',
-                  icon: AppIcons.cancel,
-                  danger: true,
-                  dangerTextColor: context.colors.dangerText,
-                  iconColor: context.colors.dangerText,
-                  borderColor: context.colors.dangerOutline,
-                  minHeight: 52,
-                  borderRadius: 18,
-                  onPressed:
-                      _busy ? null : () => _decide(VerificationStatus.rejected),
-                  loading: _busyStatus == VerificationStatus.rejected,
-                ),
               ],
               const SizedBox(height: 24),
               SectionLabel(
@@ -1282,6 +1611,85 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
           ),
         ),
       ),
+      bottomNavigationBar: undecided
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PrimaryButton(
+                      label: 'Approve',
+                      minHeight: 56,
+                      borderRadius: 18,
+                      shadow: false,
+                      backgroundColor: _canApprove(u, hasSelfie)
+                          ? const Color(0xFF1E5AA8)
+                          : const Color(0xFF9DB8DD),
+                      disabledBackgroundColor: const Color(0xFF9DB8DD),
+                      foregroundColor: Colors.white,
+                      disabledForegroundColor: Colors.white,
+                      fontSize: 16,
+                      onPressed: _canApprove(u, hasSelfie)
+                          ? () => _decide(VerificationStatus.approved)
+                          : null,
+                      loading: _busyStatus == VerificationStatus.approved,
+                    ),
+                    const SizedBox(height: 10),
+                    Theme(
+                      data: Theme.of(context).copyWith(
+                        outlinedButtonTheme: OutlinedButtonThemeData(
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(horizontal: 8),
+                            textStyle: const TextStyle(
+                              fontSize: 14,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                      ),
+                      child: Row(
+                        children: [
+                          Expanded(
+                            child: SecondaryButton(
+                              label: 'Request information',
+                              foregroundColor: const Color(0xFF1E5AA8),
+                              borderColor: const Color(0xFFC9D3E3),
+                              minHeight: 52,
+                              borderRadius: 18,
+                              onPressed: _busy
+                                  ? null
+                                  : () => _decide(VerificationStatus.needsInfo),
+                              loading:
+                                  _busyStatus == VerificationStatus.needsInfo,
+                            ),
+                          ),
+                          const SizedBox(width: 10),
+                          Expanded(
+                            child: SecondaryButton(
+                              label: 'Reject',
+                              danger: true,
+                              dangerTextColor: const Color(0xFFA32117),
+                              borderColor: const Color(0xFFF0B8B2),
+                              minHeight: 52,
+                              borderRadius: 18,
+                              onPressed: _busy
+                                  ? null
+                                  : () => _decide(VerificationStatus.rejected),
+                              loading:
+                                  _busyStatus == VerificationStatus.rejected,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            )
+          : null,
     );
   }
 }

@@ -13,6 +13,10 @@ void main() {
     expect(composeFullName(' Juan  ', '  Santos ', 'Dela  Cruz '),
         'Juan Santos Dela Cruz');
     expect(composeFullName('Juan', '', 'Dela Cruz'), 'Juan Dela Cruz');
+    expect(
+      composeFullName('Juan', null, 'Dela Cruz', suffix: ' Jr. '),
+      'Juan Dela Cruz Jr.',
+    );
   });
 
   test('validates birthdates against the supported range and current day', () {
@@ -30,12 +34,14 @@ void main() {
       'last_name': 'Dela Cruz',
       'first_name': 'Juan',
       'middle_name': 'Santos',
+      'suffix': 'Jr.',
       'birthdate': '2000-01-02',
       'email': 'juan@example.edu',
     });
     expect(withNameParts.lastName, 'Dela Cruz');
     expect(withNameParts.firstName, 'Juan');
     expect(withNameParts.middleName, 'Santos');
+    expect(withNameParts.suffix, 'Jr.');
     expect(withNameParts.birthdate, DateTime(2000, 1, 2));
     final legacyUser = AppUser.fromMap({
       'id': 'legacy',
@@ -45,6 +51,7 @@ void main() {
     expect(legacyUser.lastName, isNull);
     expect(legacyUser.firstName, isNull);
     expect(legacyUser.middleName, isNull);
+    expect(legacyUser.suffix, isNull);
     expect(legacyUser.birthdate, isNull);
     expect(
       AppUser.fromMap({
@@ -101,6 +108,57 @@ void main() {
   });
 
   testWidgets(
+      'signup Step 1 matches the details layout at 360px and enlarged text',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            textScaler: const TextScaler.linear(1.3),
+          ),
+          child: child!,
+        ),
+        home: SignupScreen(catalogService: _TestCatalogService()),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final firstName = tester.getRect(find.byType(TextField).at(0));
+    final lastName = tester.getRect(find.byType(TextField).at(1));
+    final middleName = tester.getRect(find.byType(TextField).at(2));
+    final suffix = tester.getRect(find.byType(TextField).at(3));
+    final continueButton = tester.getRect(
+      find.ancestor(
+        of: find.text('Continue'),
+        matching: find.byType(ElevatedButton),
+      ),
+    );
+    expect(firstName.top, lastName.top);
+    expect(firstName.right, lessThan(lastName.left));
+    expect(middleName.top, suffix.top);
+    expect(middleName.right, lessThan(suffix.left));
+    expect(find.text('Step 1 of 5 - Your details'), findsOneWidget);
+    expect(
+      find.byKey(const Key('signup-progress-segment-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const Key('signup-progress-segment-5')),
+      findsOneWidget,
+    );
+    expect(continueButton.width, 320);
+    expect(continueButton.height, 56);
+    expect(continueButton.bottom, closeTo(816, 1));
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets(
       'signup Step 1 validates required data and continues with an optional middle name',
       (tester) async {
     tester.view.physicalSize = const Size(320, 780);
@@ -122,13 +180,14 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('Last name'), findsOneWidget);
-    expect(find.text('First name'), findsOneWidget);
-    expect(find.text('Middle name (optional)'), findsOneWidget);
-    expect(find.text('Birthdate'), findsOneWidget);
-    expect(find.text('Dela Cruz'), findsOneWidget);
-    expect(find.text('Juan'), findsOneWidget);
-    expect(find.text('Santos'), findsOneWidget);
+    expect(find.text('LAST NAME'), findsOneWidget);
+    expect(find.text('FIRST NAME'), findsOneWidget);
+    expect(find.text('MIDDLE NAME'), findsOneWidget);
+    expect(find.text('SUFFIX'), findsOneWidget);
+    expect(find.text('BIRTHDATE'), findsOneWidget);
+    expect(find.text('EMAIL'), findsOneWidget);
+    expect(find.text('PASSWORD'), findsOneWidget);
+    expect(find.text('SCHOLARSHIP'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.tap(find.text('Continue'));
@@ -138,19 +197,40 @@ void main() {
     expect(
         find.text('Enter a first name (up to 60 characters).'), findsOneWidget);
     expect(find.text('Enter a valid birthdate.'), findsOneWidget);
+    expect(
+      tester
+          .widget<TextField>(find.byType(TextField).at(0))
+          .decoration
+          ?.errorText,
+      'Enter a first name (up to 60 characters).',
+    );
 
-    await tester.enterText(find.byType(TextField).at(0), 'Dela  Cruz');
-    await tester.enterText(find.byType(TextField).at(1), 'Juan');
+    await tester.enterText(find.byType(TextField).at(0), 'Juan');
+    await tester.enterText(find.byType(TextField).at(1), 'Dela  Cruz');
     await tester.enterText(find.byType(TextField).at(2), '');
-    await tester.ensureVisible(find.byType(TextField).at(3));
-    await tester.tap(find.byType(TextField).at(3));
+    await tester.enterText(find.byType(TextField).at(3), '');
+    await tester.ensureVisible(find.byType(TextField).at(4));
+    await tester.tap(find.byType(TextField).at(4));
     await tester.pumpAndSettle();
     await tester.tap(find.text('OK'));
     await tester.pumpAndSettle();
 
-    await tester.enterText(find.byType(TextField).at(4), '20243771');
-    await tester.enterText(find.byType(TextField).at(5), 'Example University');
-    await tester.enterText(find.byType(TextField).at(6), 'Computer Science');
+    await tester.enterText(
+      find.byType(TextField).at(5),
+      'student@example.edu',
+    );
+    await tester.enterText(find.byType(TextField).at(6), 'password123');
+
+    await tester.ensureVisible(find.text('SCHOLARSHIP'));
+    await tester.tap(find.byKey(const ValueKey('scholarship-picker-field')));
+    await tester.pumpAndSettle();
+    await tester.enterText(find.byType(TextField).last, 'Test scholarship');
+    await tester.tap(find.text('Continue'));
+    await tester.pumpAndSettle();
+
+    await tester.enterText(find.byType(TextField).at(0), '20243771');
+    await tester.enterText(find.byType(TextField).at(1), 'Example University');
+    await tester.enterText(find.byType(TextField).at(2), 'Computer Science');
     await tester.ensureVisible(find.byType(DropdownButtonFormField<String>));
     await tester.tap(find.byType(DropdownButtonFormField<String>));
     await tester.pumpAndSettle();
@@ -176,20 +256,10 @@ void main() {
     );
     expect(find.byType(Switch), findsNothing);
 
-    await tester.ensureVisible(find.text('Scholarship'));
-    await tester.tap(find.byKey(const ValueKey('scholarship-picker-field')));
-    await tester.pumpAndSettle();
     await tester.tap(find.text('Continue'));
     await tester.pumpAndSettle();
-    expect(find.text('This field is required.'), findsOneWidget);
-    expect(find.text('Secure your account'), findsNothing);
-
-    await tester.enterText(find.byType(TextField).last, 'Test scholarship');
-    await tester.tap(find.text('Continue'));
-    await tester.pumpAndSettle();
-
     expect(find.text('Secure your account'), findsOneWidget);
-    expect(find.text('Create Account'), findsOneWidget);
+    expect(find.text('Continue'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 }

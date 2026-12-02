@@ -3,7 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scholar_wallet/models/models.dart';
 import 'package:scholar_wallet/screens/cashout_receipt_screen.dart';
 import 'package:scholar_wallet/theme/app_theme.dart';
-import 'package:scholar_wallet/widgets/receipt_layout.dart';
+import 'package:scholar_wallet/widgets/widgets.dart';
 
 Withdrawal _withdrawal({
   WithdrawalStatus status = WithdrawalStatus.completed,
@@ -52,14 +52,15 @@ void main() {
     await tester.pump();
 
     expect(find.text('Withdraw Allowance completed'), findsOneWidget);
-    expect(find.byType(ReceiptHeroCard), findsOneWidget);
+    expect(find.text('Simulation - no real money was sent'), findsOneWidget);
+    expect(find.byType(ReceiptCard), findsOneWidget);
     expect(find.bySemanticsLabel('PHP 1,250.00'), findsOneWidget);
-    expect(find.text('Maya'), findsOneWidget);
-    expect(find.text('Alex Scholar'), findsOneWidget);
-    expect(find.text('•••• 9012'), findsOneWidget);
+    expect(find.text('Alex Scholar - 9012'), findsOneWidget);
     expect(find.text('SIM-ABC12345'), findsOneWidget);
-    await tester.ensureVisible(find.text('Status'));
-    expect(find.text('COMPLETED'), findsOneWidget);
+    expect(find.text('Balance after'), findsNothing);
+    expect(find.text('Status'), findsNothing);
+    expect(find.text('COMPLETED'), findsNothing);
+    await tester.ensureVisible(find.text('Date and time'));
     await tester.drag(
       find.byType(Scrollable).first,
       const Offset(0, -600),
@@ -67,7 +68,7 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       find.text(
-        'This receipt confirms your Withdraw Allowance request was recorded in Scholar Wallet.',
+        'This receipt confirms the withdrawal was completed.',
       ),
       findsOneWidget,
     );

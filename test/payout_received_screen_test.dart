@@ -3,10 +3,9 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:scholar_wallet/models/models.dart';
 import 'package:scholar_wallet/screens/payout_received_screen.dart';
 import 'package:scholar_wallet/theme/app_theme.dart';
-import 'package:scholar_wallet/widgets/receipt_layout.dart';
 
 void main() {
-  testWidgets('success receipt uses the shared receipt hero card', (
+  testWidgets('success receipt uses the allowance receipt layout', (
     tester,
   ) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -43,12 +42,18 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.byType(ReceiptHeroCard), findsOneWidget);
-    expect(find.text('Payout received'), findsOneWidget);
-    expect(
-      find.text('Verified by QR and device biometrics'),
-      findsOneWidget,
-    );
+    expect(find.text('Receipt'), findsOneWidget);
+    expect(find.text('Allowance received'), findsOneWidget);
+    expect(find.text('It is now in your wallet balance.'), findsOneWidget);
+    expect(find.text('AMOUNT'), findsOneWidget);
+    expect(find.text('Received'), findsOneWidget);
+    expect(find.text('Payout'), findsOneWidget);
+    expect(find.text('Date and time'), findsOneWidget);
+    expect(find.text('Confirmed with'), findsOneWidget);
+    expect(find.text('Biometrics'), findsOneWidget);
+    expect(find.text('Reference'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(find.text('View transactions'), findsOneWidget);
     expect(find.bySemanticsLabel('PHP 6,000.00'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });

@@ -34,6 +34,30 @@ String displayWalletTransactionDetails(String details) {
   return details;
 }
 
+class TabTitle extends StatelessWidget {
+  final String title;
+
+  const TabTitle({
+    super.key,
+    required this.title,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      title,
+      maxLines: 1,
+      overflow: TextOverflow.ellipsis,
+      textAlign: TextAlign.start,
+      style: const TextStyle(
+        color: Color(0xFF1B2433),
+        fontSize: 26,
+        fontWeight: FontWeight.w700,
+      ),
+    );
+  }
+}
+
 Future<Uint8List?> _loadProfileSelfie(String path) =>
     SelfieService().loadOwn(path);
 
@@ -584,6 +608,420 @@ class AppCard extends StatelessWidget {
       child: child,
     );
   }
+}
+
+class ReceiptScaffold extends StatelessWidget {
+  final String title;
+  final String subtitle;
+  final double amount;
+  final Color amountColor;
+  final Widget? statusChip;
+  final List<ReceiptRow> rows;
+  final String footnote;
+  final Color circleColor;
+  final Color iconColor;
+  final IconData icon;
+  final VoidCallback onDone;
+  final VoidCallback? onClose;
+  final VoidCallback? onShare;
+  final String? secondaryActionLabel;
+  final VoidCallback? onSecondaryAction;
+
+  const ReceiptScaffold({
+    super.key,
+    required this.title,
+    required this.subtitle,
+    required this.amount,
+    required this.amountColor,
+    this.statusChip,
+    required this.rows,
+    required this.footnote,
+    required this.circleColor,
+    required this.iconColor,
+    this.icon = AppIcons.check,
+    required this.onDone,
+    this.onClose,
+    this.onShare,
+    this.secondaryActionLabel,
+    this.onSecondaryAction,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final bottomInset = MediaQuery.paddingOf(context).bottom;
+    final showSecondary = onShare != null ||
+        (secondaryActionLabel?.trim().isNotEmpty == true &&
+            onSecondaryAction != null);
+    final actionHeight = showSecondary ? 118.0 : 56.0;
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
+      body: SafeArea(
+        bottom: false,
+        child: Stack(
+          children: [
+            Positioned.fill(
+              child: ListView(
+                padding: EdgeInsets.fromLTRB(
+                  20,
+                  28,
+                  20,
+                  actionHeight + 42 + bottomInset,
+                ),
+                children: [
+                  SizedBox(
+                    height: 44,
+                    child: Row(
+                      children: [
+                        Material(
+                          color: Colors.white,
+                          shape: const CircleBorder(
+                            side: BorderSide(color: Color(0xFFE3E8EF)),
+                          ),
+                          child: IconButton(
+                            onPressed: onClose ?? onDone,
+                            tooltip: 'Close',
+                            constraints: const BoxConstraints.tightFor(
+                              width: 44,
+                              height: 44,
+                            ),
+                            padding: EdgeInsets.zero,
+                            icon: const Icon(
+                              AppIcons.close,
+                              color: Color(0xFF1B2433),
+                              size: 20,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Receipt',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF1B2433),
+                              fontSize: 18,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const SizedBox(width: 44, height: 44),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 24),
+                  Column(
+                    children: [
+                      Container(
+                        width: 72,
+                        height: 72,
+                        decoration: BoxDecoration(
+                          color: circleColor,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(icon, color: iconColor, size: 36),
+                      ),
+                      const SizedBox(height: 14),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFF1B2433),
+                          fontSize: 20,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                      const SizedBox(height: 4),
+                      Text(
+                        subtitle,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFF5B6678),
+                          fontSize: 13,
+                        ),
+                      ),
+                    ],
+                  ),
+                  const SizedBox(height: 22),
+                  ReceiptCard(
+                    amount: amount,
+                    amountColor: amountColor,
+                    statusChip: statusChip,
+                    rows: rows,
+                  ),
+                  const SizedBox(height: 14),
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    child: Text(
+                      footnote,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF5B6678),
+                        fontSize: 12,
+                        height: 1.5,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            Positioned(
+              left: 20,
+              right: 20,
+              bottom: 28 + bottomInset,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  PrimaryButton(
+                    label: 'Done',
+                    onPressed: onDone,
+                    minHeight: 56,
+                    borderRadius: 18,
+                    fontSize: 16,
+                    backgroundColor: const Color(0xFF1E5AA8),
+                    foregroundColor: Colors.white,
+                  ),
+                  if (showSecondary) ...[
+                    const SizedBox(height: 10),
+                    SizedBox(
+                      height: 52,
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: onShare ?? onSecondaryAction,
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: const Color(0xFF1E5AA8),
+                          backgroundColor: Colors.white,
+                          side: const BorderSide(color: Color(0xFFC9D3E3)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                        child: Text(
+                          onShare != null
+                              ? 'Share receipt'
+                              : secondaryActionLabel!,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: Color(0xFF1E5AA8),
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class ReceiptRow {
+  final String label;
+  final String value;
+  final Color? valueColor;
+
+  const ReceiptRow({
+    required this.label,
+    required this.value,
+    this.valueColor,
+  });
+}
+
+class ReceiptCard extends StatelessWidget {
+  final double amount;
+  final Color amountColor;
+  final Widget? statusChip;
+  final List<ReceiptRow> rows;
+
+  const ReceiptCard({
+    super.key,
+    required this.amount,
+    required this.amountColor,
+    this.statusChip,
+    required this.rows,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: EdgeInsets.zero,
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text(
+              'AMOUNT',
+              style: TextStyle(
+                color: Color(0xFF5B6678),
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: .96,
+              ),
+            ),
+            const SizedBox(height: 6),
+            SizedBox(
+              width: double.infinity,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.center,
+                child: Semantics(
+                  container: true,
+                  label: 'PHP ${fmtPhp(amount)}',
+                  excludeSemantics: true,
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    crossAxisAlignment: CrossAxisAlignment.baseline,
+                    textBaseline: TextBaseline.alphabetic,
+                    children: [
+                      const Text(
+                        'PHP',
+                        style: TextStyle(
+                          color: Color(0xFF1B2433),
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                      const SizedBox(width: 6),
+                      Text(
+                        fmtPhp(amount),
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(
+                          color: amountColor,
+                          fontSize: 36,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+            if (statusChip != null) ...[
+              const SizedBox(height: 8),
+              statusChip!,
+            ],
+            const SizedBox(height: 16),
+            const SizedBox(
+              width: double.infinity,
+              height: 1,
+              child: CustomPaint(painter: _ReceiptCardDividerPainter()),
+            ),
+            const SizedBox(height: 6),
+            for (var index = 0; index < rows.length; index++) ...[
+              if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+              _row(rows[index]),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _row(ReceiptRow row) {
+    const labelStyle = TextStyle(
+      color: Color(0xFF5B6678),
+      fontSize: 14,
+    );
+    final valueStyle = TextStyle(
+      color: row.valueColor ?? const Color(0xFF1B2433),
+      fontSize: 14,
+      fontWeight: FontWeight.w600,
+    );
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          final direction = Directionality.of(context);
+          final labelPainter = TextPainter(
+            text: TextSpan(text: row.label, style: labelStyle),
+            textDirection: direction,
+            maxLines: 1,
+          )..layout();
+          final valuePainter = TextPainter(
+            text: TextSpan(text: row.value, style: valueStyle),
+            textDirection: direction,
+          )..layout();
+          final fitsInline =
+              labelPainter.width + 16 + valuePainter.minIntrinsicWidth <=
+                  constraints.maxWidth;
+          final label = Text(
+            row.label,
+            maxLines: 1,
+            softWrap: false,
+            style: labelStyle,
+          );
+          final value = Text(
+            row.value,
+            textAlign: TextAlign.right,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: valueStyle,
+          );
+
+          if (!fitsInline) {
+            return Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                label,
+                const SizedBox(height: 4),
+                value,
+              ],
+            );
+          }
+
+          return Row(
+            crossAxisAlignment: CrossAxisAlignment.center,
+            children: [
+              label,
+              const SizedBox(width: 16),
+              Expanded(child: value),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _ReceiptCardDividerPainter extends CustomPainter {
+  const _ReceiptCardDividerPainter();
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = const Color(0xFFD5DCE7)
+      ..strokeWidth = 1;
+    const dashWidth = 5.0;
+    const dashGap = 4.0;
+    var x = 0.0;
+    while (x < size.width) {
+      canvas.drawLine(
+        Offset(x, size.height / 2),
+        Offset(
+            (x + dashWidth).clamp(0, size.width).toDouble(), size.height / 2),
+        paint,
+      );
+      x += dashWidth + dashGap;
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _ReceiptCardDividerPainter oldDelegate) => false;
 }
 
 class CardNumberStyles {
@@ -1918,6 +2356,52 @@ class ConfirmDialog extends StatelessWidget {
   }
 }
 
+class NotificationsEmptyState extends StatelessWidget {
+  const NotificationsEmptyState({super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 72,
+          height: 72,
+          decoration: const BoxDecoration(
+            color: Color(0xFFE8F0FB),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            AppIcons.bell,
+            color: Color(0xFF1E5AA8),
+            size: 32,
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'No notifications yet',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFF1B2433),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        const SizedBox(height: 6),
+        const Text(
+          "We'll tell you when an allowance is released.",
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFF5B6678),
+            fontSize: 14,
+          ),
+        ),
+      ],
+    );
+  }
+}
+
 class AppBottomSheet extends StatelessWidget {
   final String title;
   final Widget child;
@@ -1926,6 +2410,7 @@ class AppBottomSheet extends StatelessWidget {
   final double radius;
   final EdgeInsetsGeometry contentPadding;
   final bool showDragHandle;
+  final Color? backgroundColor;
   final Size dragHandleSize;
   final Color? dragHandleColor;
   final double dragHandleRadius;
@@ -1939,6 +2424,7 @@ class AppBottomSheet extends StatelessWidget {
     this.radius = 28,
     this.contentPadding = const EdgeInsets.fromLTRB(20, 12, 20, 20),
     this.showDragHandle = false,
+    this.backgroundColor,
     this.dragHandleSize = const Size(64, 6),
     this.dragHandleColor,
     this.dragHandleRadius = 99,
@@ -1957,7 +2443,7 @@ class AppBottomSheet extends StatelessWidget {
           maxHeight: MediaQuery.sizeOf(context).height * maxHeightFactor,
         ),
         decoration: BoxDecoration(
-          color: context.colors.surface,
+          color: backgroundColor ?? context.colors.surface,
           borderRadius: BorderRadius.vertical(top: Radius.circular(radius)),
           border: Border.all(color: context.colors.borderSoft),
         ),
@@ -2012,6 +2498,7 @@ class ProfileAvatar extends StatefulWidget {
   final Color? initialsColor;
   final double initialsFontSize;
   final FontWeight initialsFontWeight;
+  final String? initialsOverride;
   final Color? borderColor;
   final double borderWidth;
 
@@ -2024,6 +2511,7 @@ class ProfileAvatar extends StatefulWidget {
     this.initialsColor,
     this.initialsFontSize = 14,
     this.initialsFontWeight = FontWeight.w700,
+    this.initialsOverride,
     this.borderColor,
     this.borderWidth = 0,
   });
@@ -2069,7 +2557,7 @@ class _ProfileAvatarState extends State<ProfileAvatar> {
           child: FittedBox(
             fit: BoxFit.scaleDown,
             child: Text(
-              widget.user?.initials ?? '?',
+              widget.initialsOverride ?? widget.user?.initials ?? '?',
               style: TextStyle(
                 color: initialsColor,
                 fontSize: widget.initialsFontSize,
@@ -2367,142 +2855,157 @@ class AppHeader extends StatelessWidget {
 class HomeNavigationItem {
   final String label;
   final IconData icon;
-  final IconData? activeIcon;
 
   const HomeNavigationItem({
     required this.label,
     required this.icon,
-    this.activeIcon,
   });
 }
 
-class ScholarBottomNavigation extends StatelessWidget {
+class AppBottomNavItems {
+  static const scholar = <HomeNavigationItem>[
+    HomeNavigationItem(label: 'Home', icon: Icons.home_outlined),
+    HomeNavigationItem(
+      label: 'Transactions',
+      icon: Icons.receipt_long_outlined,
+    ),
+    HomeNavigationItem(
+      label: 'My Payouts',
+      icon: Icons.credit_card_outlined,
+    ),
+    HomeNavigationItem(label: 'Profile', icon: Icons.person_outline),
+  ];
+
+  static const admin = <HomeNavigationItem>[
+    HomeNavigationItem(label: 'Home', icon: Icons.home_outlined),
+    HomeNavigationItem(label: 'Payouts', icon: Icons.credit_card_outlined),
+    HomeNavigationItem(label: 'Scholars', icon: Icons.people_outline),
+    HomeNavigationItem(label: 'Profile', icon: Icons.person_outline),
+  ];
+}
+
+class AppBottomNav extends StatelessWidget {
   final int currentIndex;
   final ValueChanged<int> onTap;
   final List<HomeNavigationItem> items;
-  final double height;
-  final bool selectedIconPill;
-  final bool scaleHeightForText;
 
-  const ScholarBottomNavigation({
+  const AppBottomNav({
     super.key,
     required this.currentIndex,
     required this.onTap,
-    this.items = const [
-      HomeNavigationItem(
-          label: 'Home', icon: AppIcons.homeOutline, activeIcon: AppIcons.home),
-      HomeNavigationItem(label: 'Transactions', icon: AppIcons.chart),
-      HomeNavigationItem(
-          label: 'My Payouts',
-          icon: AppIcons.payouts,
-          activeIcon: AppIcons.payouts),
-      HomeNavigationItem(label: 'Profile', icon: AppIcons.user),
-    ],
-    this.height = 56,
-    this.selectedIconPill = false,
-    this.scaleHeightForText = false,
+    required this.items,
   });
 
   @override
   Widget build(BuildContext context) {
-    final barHeight = scaleHeightForText
-        ? height
-            .clamp(
-              MediaQuery.textScalerOf(context).scale(12) + 39,
-              double.infinity,
-            )
-            .toDouble()
-        : height;
-    return SafeArea(
-      top: false,
-      child: Container(
-        height: barHeight,
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          border: Border(
-            top: BorderSide(color: context.colors.borderSoft),
+    return Container(
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE3E8EF))),
+        boxShadow: [
+          BoxShadow(
+            color: Color(0x0F123F86),
+            offset: Offset(0, -4),
+            blurRadius: 16,
           ),
-        ),
-        child: Row(
-          children: [
-            for (var index = 0; index < items.length; index++)
-              Expanded(
-                child: _ScholarNavigationItem(
-                  label: items[index].label,
-                  icon: items[index].icon,
-                  selected: currentIndex == index,
-                  selectedIconPill: selectedIconPill,
-                  onTap: () => onTap(index),
-                ),
-              ),
-          ],
+        ],
+      ),
+      child: SafeArea(
+        top: false,
+        child: SizedBox(
+          height: 75,
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                for (var index = 0; index < items.length; index++)
+                  Expanded(
+                    child: _AppBottomNavItem(
+                      item: items[index],
+                      selected: currentIndex == index,
+                      onTap: () => onTap(index),
+                    ),
+                  ),
+              ],
+            ),
+          ),
         ),
       ),
     );
   }
 }
 
-class _ScholarNavigationItem extends StatelessWidget {
-  final String label;
-  final IconData icon;
+class _AppBottomNavItem extends StatelessWidget {
+  final HomeNavigationItem item;
   final bool selected;
-  final bool selectedIconPill;
   final VoidCallback onTap;
 
-  const _ScholarNavigationItem({
-    required this.label,
-    required this.icon,
+  const _AppBottomNavItem({
+    required this.item,
     required this.selected,
-    required this.selectedIconPill,
     required this.onTap,
   });
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? context.colors.brand : context.colors.textBody;
-    return InkWell(
-      onTap: onTap,
-      child: SizedBox(
-        height: double.infinity,
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            if (selected && selectedIconPill)
-              Container(
-                width: 54,
-                height: 34,
-                decoration: BoxDecoration(
-                  color: context.colors.brandTint,
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                alignment: Alignment.center,
-                child: Icon(icon, size: 22, color: color),
-              )
-            else
-              Icon(icon, size: 20, color: color),
-            const SizedBox(height: 1),
-            FittedBox(
-              fit: BoxFit.scaleDown,
-              child: Text(
-                label,
-                maxLines: 1,
-                style: TextStyle(
-                  color: color,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w500,
+    final color = selected ? const Color(0xFF1E5AA8) : const Color(0xFF5B6678);
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: item.label,
+      child: ExcludeSemantics(
+        child: Material(
+          color: Colors.transparent,
+          child: InkWell(
+            onTap: onTap,
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(
+                minWidth: 64,
+                minHeight: 56,
+              ),
+              child: SizedBox(
+                height: 56,
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    AnimatedContainer(
+                      duration: const Duration(milliseconds: 150),
+                      curve: Curves.easeInOut,
+                      width: 64,
+                      height: 32,
+                      decoration: BoxDecoration(
+                        color: selected
+                            ? const Color(0xFFE8F0FB)
+                            : Colors.transparent,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(item.icon, size: 22, color: color),
+                    ),
+                    const SizedBox(height: 4),
+                    SizedBox(
+                      height: 16,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          item.label,
+                          maxLines: 1,
+                          softWrap: false,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: color,
+                            fontSize: 12,
+                            fontWeight:
+                                selected ? FontWeight.w700 : FontWeight.w600,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
             ),
-            const SizedBox(height: 2),
-            Container(
-              width: 18,
-              height: 2,
-              decoration: BoxDecoration(
-                color: selected ? context.colors.brand : Colors.transparent,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-          ],
+          ),
         ),
       ),
     );
@@ -3168,6 +3671,7 @@ class PrimaryButton extends StatelessWidget {
   final Color? disabledForegroundColor;
   final double minHeight;
   final double borderRadius;
+  final double? fontSize;
   final bool shadow;
   final double iconSize;
   final double iconSpacing;
@@ -3185,6 +3689,7 @@ class PrimaryButton extends StatelessWidget {
     this.disabledForegroundColor,
     this.minHeight = 56,
     this.borderRadius = 18,
+    this.fontSize,
     this.shadow = false,
     this.iconSize = 24,
     this.iconSpacing = 8,
@@ -3232,6 +3737,7 @@ class PrimaryButton extends StatelessWidget {
               style: TextStyle(
                 color: foreground,
                 fontWeight: FontWeight.w700,
+                fontSize: fontSize,
               ),
             ),
           ),
@@ -3247,6 +3753,7 @@ class PrimaryButton extends StatelessWidget {
         style: TextStyle(
           color: foreground,
           fontWeight: FontWeight.w700,
+          fontSize: fontSize,
         ),
       );
     }
@@ -3858,6 +4365,7 @@ class StatusChip extends StatelessWidget {
   final String label;
   final Color color;
   final Color? bg;
+  final Color? borderColor;
   final double borderRadius;
   final EdgeInsetsGeometry padding;
   final double fontSize;
@@ -3867,6 +4375,7 @@ class StatusChip extends StatelessWidget {
     super.key,
     this.color = AppTheme.successGreen,
     this.bg,
+    this.borderColor,
     this.borderRadius = 8,
     this.padding = const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
     this.fontSize = 10,
@@ -3878,8 +4387,10 @@ class StatusChip extends StatelessWidget {
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-          color: bg ?? context.colors.successBg,
-          borderRadius: BorderRadius.circular(borderRadius)),
+        color: bg ?? context.colors.successBg,
+        border: borderColor == null ? null : Border.all(color: borderColor!),
+        borderRadius: BorderRadius.circular(borderRadius),
+      ),
       child: Text(label,
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
@@ -3898,11 +4409,13 @@ class ClaimQrPanel extends StatelessWidget {
   final AllowanceClaim claim;
   final double size;
   final bool showToken;
+  final double frameRadius;
   const ClaimQrPanel({
     super.key,
     required this.claim,
     this.size = 190,
     this.showToken = true,
+    this.frameRadius = 12,
   });
 
   @override
@@ -3913,7 +4426,7 @@ class ClaimQrPanel extends StatelessWidget {
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(frameRadius),
         border: Border.all(color: context.colors.borderSoft),
       ),
       child: Column(

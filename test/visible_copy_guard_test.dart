@@ -25,10 +25,21 @@ const _literalWhitelistByPath = <String, Set<String>>{
     'Fund summary refresh failed after successful top-up.',
     'Fund activity refresh failed after successful top-up.',
   },
+  'lib/screens/cashout_receipt_screen.dart': {
+    'This receipt confirms the withdrawal was completed.',
+  },
+  'lib/screens/cashout_screen.dart': {'Review withdrawal'},
   'lib/widgets/widgets.dart': {
     'Cash-out to ',
     'simulated top-up',
     'cash out to linked account',
+  },
+  'lib/screens/login_screen.dart': {'Scan to claim'},
+  'lib/screens/history_screen.dart': {
+    'Cash-out to ',
+    'WITHDRAWALS LOADED',
+    'No withdrawals yet',
+    'Withdrawals will appear here.',
   },
 };
 

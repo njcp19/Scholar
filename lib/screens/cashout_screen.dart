@@ -174,55 +174,15 @@ class _CashoutScreenState extends State<CashoutScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
-      showDragHandle: true,
-      builder: (sheetContext) => AppBottomSheet(
-        title: 'Review Withdraw Allowance',
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'PHP ${fmtPhp(amount)}',
-              style: TextStyle(
-                color: context.colors.textPrimary,
-                fontSize: 28,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'To: ${acc.providerLabel} ${acc.masked}',
-              style: TextStyle(color: context.colors.textPrimary),
-            ),
-            const SizedBox(height: 4),
-            Text(
-              'Name: ${acc.accountName}',
-              style: TextStyle(color: context.colors.textBody),
-            ),
-            const SizedBox(height: 16),
-            Row(
-              children: [
-                Expanded(
-                  child: SecondaryButton(
-                    label: 'Back',
-                    onPressed: () => Navigator.pop(sheetContext, false),
-                    minHeight: 52,
-                    borderRadius: 18,
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: PrimaryButton(
-                    label: 'Confirm',
-                    icon: AppIcons.fingerprint,
-                    onPressed: () => Navigator.pop(sheetContext, true),
-                    minHeight: 52,
-                    borderRadius: 18,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+      backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x73121F33),
+      builder: (sheetContext) => _CashoutReviewSheet(
+        amount: fmtPhp(amount),
+        destination: '${acc.providerLabel} ${acc.masked}',
+        accountName: acc.accountName,
+        balanceAfter: fmtPhp(state.balance - amount),
+        onBack: () => Navigator.pop(sheetContext, false),
+        onConfirm: () => Navigator.pop(sheetContext, true),
       ),
     );
     if (ok != true || !mounted) return;
@@ -288,18 +248,22 @@ class _CashoutScreenState extends State<CashoutScreen> {
 
   Widget _roundBackButton() {
     return Padding(
-      padding: const EdgeInsets.only(left: 26),
+      padding: const EdgeInsets.only(left: 20),
       child: Material(
-        color: context.colors.surface,
-        shape: CircleBorder(
-          side: BorderSide(color: context.colors.borderSoft),
+        color: Colors.white,
+        shape: const CircleBorder(
+          side: BorderSide(color: Color(0xFFE3E8EF)),
         ),
         child: IconButton(
           onPressed: () => Navigator.maybePop(context),
           tooltip: 'Back',
           constraints: const BoxConstraints.tightFor(width: 44, height: 44),
           padding: EdgeInsets.zero,
-          icon: Icon(AppIcons.back, color: context.colors.textPrimary),
+          icon: const Icon(
+            AppIcons.back,
+            color: Color(0xFF1B2433),
+            size: 20,
+          ),
         ),
       ),
     );
@@ -449,6 +413,81 @@ class _CashoutScreenState extends State<CashoutScreen> {
     );
   }
 
+  Widget _linkedAccountRow(LinkedAccount account) {
+    final lastFour = account.accountNumber.length > 4
+        ? account.accountNumber.substring(account.accountNumber.length - 4)
+        : account.accountNumber;
+    final icon = account.provider == PayoutProvider.bank
+        ? AppIcons.bankAccount
+        : AppIcons.phone;
+
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+      onTap: _accounts.length > 1 ? _selectAccount : null,
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: const Color(0xFFFFF3D6),
+              borderRadius: BorderRadius.circular(14),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: const Color(0xFF8A5A00), size: 22),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'To linked account',
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  '${account.accountName} - $lastFour',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF1B2433),
+                    fontSize: 14,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 8),
+          TextButton(
+            onPressed: _manageAccounts,
+            style: TextButton.styleFrom(
+              foregroundColor: const Color(0xFF1E5AA8),
+              padding: EdgeInsets.zero,
+              minimumSize: const Size(44, 44),
+              tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            ),
+            child: const Text(
+              'Change',
+              style: TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
   Widget _amountCard({
     required double? amount,
     required String? error,
@@ -456,97 +495,100 @@ class _CashoutScreenState extends State<CashoutScreen> {
   }) {
     return AppCard(
       radius: 22,
-      shadow: true,
-      padding: const EdgeInsets.fromLTRB(16, 20, 16, 16),
+      shadow: false,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: const EdgeInsets.all(16),
       child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              Text(
-                'PHP',
-                style: TextStyle(
-                  color: context.colors.textBody,
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              const SizedBox(width: 8),
-              Flexible(
-                child: TextField(
-                  controller: _amount,
-                  onChanged: (_) => setState(() {}),
-                  keyboardType: const TextInputType.numberWithOptions(
-                    decimal: true,
-                  ),
-                  inputFormatters: [
-                    FilteringTextInputFormatter.allow(
-                      RegExp(r'^\d*\.?\d{0,2}'),
-                    ),
-                  ],
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: _amount.text.trim().isEmpty
-                        ? context.colors.hint
-                        : context.colors.textPrimary,
-                    fontSize: 40,
-                    fontWeight: FontWeight.w800,
-                  ),
-                  decoration: InputDecoration(
-                    hintText: '0.00',
-                    hintStyle: TextStyle(color: context.colors.hint),
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    isDense: true,
-                    contentPadding: EdgeInsets.zero,
-                  ),
-                ),
-              ),
-            ],
+          const Text(
+            'AMOUNT (PHP)',
+            style: TextStyle(
+              color: Color(0xFF5B6678),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .96,
+            ),
           ),
           const SizedBox(height: 8),
-          Text(
-            'Available PHP ${fmtPhp(balance)} · Minimum PHP ${fmtPhp(WalletService.minCashout)}',
-            textAlign: TextAlign.center,
-            style: TextStyle(color: context.colors.textBody, fontSize: 13),
+          SizedBox(
+            height: 60,
+            child: TextField(
+              controller: _amount,
+              onChanged: (_) => setState(() {}),
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
+              ),
+              inputFormatters: [
+                FilteringTextInputFormatter.allow(
+                  RegExp(r'^\d*\.?\d{0,2}'),
+                ),
+              ],
+              textAlign: TextAlign.left,
+              style: const TextStyle(
+                color: Color(0xFF1B2433),
+                fontSize: 26,
+                fontWeight: FontWeight.w700,
+              ),
+              decoration: InputDecoration(
+                hintText: '0.00',
+                hintStyle: const TextStyle(color: Color(0xFF9AA5B5)),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+                border: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                ),
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(
+                    color: error == null
+                        ? const Color(0xFFD5DCE7)
+                        : const Color(0xFFB42318),
+                    width: error == null ? 1 : 1.5,
+                  ),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(16),
+                  borderSide: BorderSide(
+                    color: error == null
+                        ? const Color(0xFF1E5AA8)
+                        : const Color(0xFFB42318),
+                    width: 1.5,
+                  ),
+                ),
+              ),
+            ),
           ),
           if (error != null) ...[
             const SizedBox(height: 6),
             Text(
               error,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: context.colors.dangerText,
+              style: const TextStyle(
+                color: Color(0xFFA32117),
                 fontSize: 12,
               ),
             ),
           ],
-          const SizedBox(height: 16),
-          Row(
+          const SizedBox(height: 10),
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
             children: [
-              Expanded(
-                child: _amountChip(
-                  label: '500',
-                  selected: amount == 500,
-                  onPressed: () => _setAmount(500),
-                ),
+              _amountChip(
+                label: '500',
+                selected: amount == 500,
+                onPressed: () => _setAmount(500),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _amountChip(
-                  label: '1,000',
-                  selected: amount == 1000,
-                  onPressed: () => _setAmount(1000),
-                ),
+              _amountChip(
+                label: '1,000',
+                selected: amount == 1000,
+                onPressed: () => _setAmount(1000),
               ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: _amountChip(
-                  label: 'Max',
-                  selected: amount != null && amount == balance,
-                  onPressed: balance > 0 ? () => _setAmount(balance) : null,
-                ),
+              _amountChip(
+                label: 'All',
+                selected: amount != null && amount == balance,
+                onPressed: balance > 0 ? () => _setAmount(balance) : null,
               ),
             ],
           ),
@@ -571,20 +613,26 @@ class _CashoutScreenState extends State<CashoutScreen> {
     required VoidCallback? onPressed,
   }) {
     return SizedBox(
-      height: 48,
+      height: 40,
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
           foregroundColor:
-              selected ? context.colors.brand : context.colors.textBody,
-          backgroundColor:
-              selected ? context.colors.brandTint : context.colors.background,
+              selected ? const Color(0xFF123F86) : const Color(0xFF1B2433),
+          backgroundColor: selected ? const Color(0xFFE8F0FB) : Colors.white,
           side: BorderSide(
-            color: selected ? context.colors.brand : context.colors.borderSoft,
+            color: selected ? const Color(0xFF1E5AA8) : const Color(0xFFD5DCE7),
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 8),
-          shape: const StadiumBorder(),
-          textStyle: const TextStyle(fontWeight: FontWeight.w700),
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          minimumSize: const Size(0, 40),
+          tapTargetSize: MaterialTapTargetSize.shrinkWrap,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(20),
+          ),
+          textStyle: const TextStyle(
+            fontSize: 13,
+            fontWeight: FontWeight.w600,
+          ),
         ),
         child: Text(label, maxLines: 1),
       ),
@@ -869,95 +917,101 @@ class _CashoutScreenState extends State<CashoutScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: true,
-        leadingWidth: 70,
+        leadingWidth: 64,
         leading: _roundBackButton(),
         title: Text(
           'Withdraw Allowance',
           style: TextStyle(
             color: context.colors.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
       body: Stack(
         children: [
-          ScrollConfiguration(
-            behavior: const _CashoutScrollBehavior(),
-            child: RefreshIndicator(
-              onRefresh: _load,
-              child: ListView(
-                physics: const ClampingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
-                ),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 28),
-                children: [
-                  if (_loading)
-                    _loadingSkeleton(context)
-                  else ...[
-                    _balanceHero(state.balance),
-                    const SizedBox(height: 16),
-                    SectionLabel(
-                      'WITHDRAW TO',
-                      trailing: TextButton(
-                        onPressed: _manageAccounts,
-                        style: TextButton.styleFrom(
-                          foregroundColor: context.colors.brand,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
+          Positioned.fill(
+            child: ScrollConfiguration(
+              behavior: const _CashoutScrollBehavior(),
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ListView(
+                  physics: const ClampingScrollPhysics(
+                    parent: AlwaysScrollableScrollPhysics(),
+                  ),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                  children: [
+                    const InfoBanner(
+                      icon: AppIcons.info,
+                      leading: SizedBox.shrink(),
+                      leadingSpacing: 0,
+                      message: 'This is a simulation. No real money is sent.',
+                      backgroundColor: Color(0xFFE8F0FB),
+                      textColor: Color(0xFF1E5AA8),
+                      padding:
+                          EdgeInsets.symmetric(horizontal: 18, vertical: 14),
+                      borderRadius: 22,
+                      fontSize: 14,
+                      textWeight: FontWeight.w500,
+                      textHeight: 1.4,
+                    ),
+                    const SizedBox(height: 12),
+                    if (_loading)
+                      _loadingSkeleton(context)
+                    else ...[
+                      _balanceHero(state.balance),
+                      const SizedBox(height: 12),
+                      _amountCard(
+                        amount: amount,
+                        error: amountError,
+                        balance: state.balance,
+                      ),
+                      if (!canSubmit && disabledHint.isNotEmpty) ...[
+                        const SizedBox(height: 8),
+                        Text(
+                          disabledHint,
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: context.colors.textBody,
+                            fontSize: 13,
+                          ),
                         ),
-                        child: const Text('Manage'),
-                      ),
-                    ),
-                    const SizedBox(height: 10),
-                    if (_accounts.isEmpty)
-                      _linkAccountCard()
-                    else if (selectedAccount != null)
-                      _accountCard(
-                        selectedAccount,
-                        selected: true,
-                        onTap: _accounts.length > 1 ? _selectAccount : () {},
-                      ),
-                    const SizedBox(height: 22),
-                    const SectionLabel('AMOUNT (PHP)'),
-                    const SizedBox(height: 10),
-                    _amountCard(
-                      amount: amount,
-                      error: amountError,
-                      balance: state.balance,
-                    ),
-                    const SizedBox(height: 16),
-                    PrimaryButton(
-                      label: 'Review and Withdraw',
-                      icon: AppIcons.arrowUpRight,
-                      onPressed: canSubmit ? _submit : null,
-                      loading: _busy,
-                      minHeight: 56,
-                      borderRadius: 18,
-                      backgroundColor: context.colors.brand,
-                      disabledBackgroundColor: context.colors.borderSoft,
-                      disabledForegroundColor: context.colors.textBody,
-                    ),
-                    if (!canSubmit && disabledHint.isNotEmpty) ...[
+                      ],
+                      const SizedBox(height: 12),
+                      if (_accounts.isEmpty)
+                        _linkAccountCard()
+                      else if (selectedAccount != null)
+                        _linkedAccountRow(selectedAccount),
+                      const SizedBox(height: 22),
+                      SectionLabel('ALLOWANCE HISTORY (${_history.length})'),
                       const SizedBox(height: 10),
-                      Text(
-                        disabledHint,
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: context.colors.textBody,
-                          fontSize: 13,
-                        ),
-                      ),
+                      if (_history.isEmpty)
+                        _emptyHistoryCard()
+                      else
+                        ..._history.map(_withdrawalCard),
                     ],
-                    const SizedBox(height: 24),
-                    SectionLabel('ALLOWANCE HISTORY (${_history.length})'),
-                    const SizedBox(height: 10),
-                    if (_history.isEmpty)
-                      _emptyHistoryCard()
-                    else
-                      ..._history.map(_withdrawalCard),
                   ],
-                ],
+                ),
               ),
+            ),
+          ),
+          Positioned(
+            left: 20,
+            right: 20,
+            bottom: 28 + MediaQuery.paddingOf(context).bottom,
+            child: PrimaryButton(
+              label: amount == null
+                  ? 'Withdraw Allowance'
+                  : 'Withdraw PHP ${fmtPhp(amount)}',
+              onPressed: canSubmit ? _submit : null,
+              loading: _busy,
+              minHeight: 56,
+              borderRadius: 18,
+              fontSize: 16,
+              backgroundColor: const Color(0xFF1E5AA8),
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: const Color(0xFF9DB8DD),
+              disabledForegroundColor: Colors.white,
             ),
           ),
         ],
@@ -1023,86 +1077,284 @@ class CashoutBalanceHeroCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(28),
-      child: Container(
-        width: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [
-              context.colors.balanceHeroStart,
-              context.colors.balanceHeroEnd,
-            ],
-          ),
-        ),
-        child: Stack(
-          children: [
-            const SizedBox(
-              width: double.infinity,
-              height: 80,
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: const EdgeInsets.all(18),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const Text(
+            'AVAILABLE BALANCE',
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFF5B6678),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .96,
             ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    'AVAILABLE BALANCE',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    textAlign: TextAlign.left,
-                    style: TextStyle(
-                      color: context.colors.balanceHeroText,
-                      fontSize: 13,
-                      fontWeight: FontWeight.w800,
-                      letterSpacing: 1.2,
-                    ),
+          ),
+          const SizedBox(height: 4),
+          Semantics(
+            container: true,
+            label: 'PHP ${fmtPhp(balance)}',
+            excludeSemantics: true,
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              crossAxisAlignment: CrossAxisAlignment.baseline,
+              textBaseline: TextBaseline.alphabetic,
+              children: [
+                const Text(
+                  'PHP',
+                  style: TextStyle(
+                    color: Color(0xFF1B2433),
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
                   ),
-                  const SizedBox(height: 8),
-                  Padding(
-                    padding: const EdgeInsets.only(right: 44),
-                    child: Semantics(
-                      container: true,
-                      label: 'PHP ${fmtPhp(balance)}',
-                      excludeSemantics: true,
-                      child: Row(
-                        crossAxisAlignment: CrossAxisAlignment.baseline,
-                        textBaseline: TextBaseline.alphabetic,
-                        children: [
-                          Text(
-                            'PHP',
-                            style: CardNumberStyles.heroPrefix.copyWith(
-                              color: context.colors.balanceHeroText
-                                  .withValues(alpha: .9),
-                            ),
-                          ),
-                          const SizedBox(width: 6),
-                          Expanded(
-                            child: FittedBox(
-                              fit: BoxFit.scaleDown,
-                              alignment: Alignment.centerLeft,
-                              child: Text(
-                                fmtPhp(balance),
-                                maxLines: 1,
-                                softWrap: false,
-                                textAlign: TextAlign.left,
-                                style: CardNumberStyles.hero.copyWith(
-                                  color: context.colors.balanceHeroText,
-                                  fontSize: 26,
-                                ),
-                              ),
-                            ),
-                          ),
-                        ],
+                ),
+                const SizedBox(width: 6),
+                Flexible(
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      fmtPhp(balance),
+                      maxLines: 1,
+                      softWrap: false,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF1B2433),
+                        fontSize: 32,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _CashoutReviewSheet extends StatelessWidget {
+  final String amount;
+  final String destination;
+  final String accountName;
+  final String balanceAfter;
+  final VoidCallback onBack;
+  final VoidCallback onConfirm;
+
+  const _CashoutReviewSheet({
+    required this.amount,
+    required this.destination,
+    required this.accountName,
+    required this.balanceAfter,
+    required this.onBack,
+    required this.onConfirm,
+  });
+
+  Widget _detailRow(String label, String value) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Row(
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: Color(0xFF5B6678),
+              fontSize: 14,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Text(
+              value,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: Color(0xFF1B2433),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    return AnimatedPadding(
+      duration:
+          reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
+      padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
+      child: Container(
+        decoration: const BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+          boxShadow: [
+            BoxShadow(
+              color: Color(0x1F123F86),
+              offset: Offset(0, -8),
+              blurRadius: 24,
+            ),
           ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD5DCE7),
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'Review withdrawal',
+                  style: TextStyle(
+                    color: Color(0xFF1B2433),
+                    fontSize: 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 14),
+                const Text(
+                  'YOU ARE WITHDRAWING',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .96,
+                  ),
+                ),
+                const SizedBox(height: 4),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    const Text(
+                      'PHP',
+                      style: TextStyle(
+                        color: Color(0xFF1B2433),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Flexible(
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          amount,
+                          maxLines: 1,
+                          softWrap: false,
+                          style: const TextStyle(
+                            color: Color(0xFF1B2433),
+                            fontSize: 36,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Container(
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF5F7FA),
+                    borderRadius: BorderRadius.circular(18),
+                  ),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 2,
+                  ),
+                  child: Column(
+                    children: [
+                      _detailRow('To', destination),
+                      const Divider(height: 1, color: Color(0xFFEEF1F6)),
+                      _detailRow('Account name', accountName),
+                      const Divider(height: 1, color: Color(0xFFEEF1F6)),
+                      _detailRow('Balance after', 'PHP $balanceAfter'),
+                    ],
+                  ),
+                ),
+                const SizedBox(height: 12),
+                const Text(
+                  'You will confirm with your fingerprint or face.',
+                  textAlign: TextAlign.center,
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Expanded(
+                      flex: 10,
+                      child: SizedBox(
+                        height: 56,
+                        child: OutlinedButton(
+                          onPressed: onBack,
+                          style: OutlinedButton.styleFrom(
+                            backgroundColor: Colors.white,
+                            foregroundColor: const Color(0xFF1E5AA8),
+                            side: const BorderSide(color: Color(0xFFC9D3E3)),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            textStyle: const TextStyle(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                          child: const Text('Back'),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      flex: 14,
+                      child: PrimaryButton(
+                        label: 'Confirm',
+                        icon: AppIcons.fingerprint,
+                        onPressed: onConfirm,
+                        minHeight: 56,
+                        borderRadius: 18,
+                        fontSize: 16,
+                        iconSize: 22,
+                        iconSpacing: 8,
+                        backgroundColor: const Color(0xFF1E5AA8),
+                        foregroundColor: Colors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
         ),
       ),
     );

@@ -5,6 +5,7 @@ import 'package:scholar_wallet/screens/scholarship_details_screen.dart';
 import 'package:scholar_wallet/screens/signup_screen.dart';
 import 'package:scholar_wallet/services/scholarship_catalog_service.dart';
 import 'package:scholar_wallet/theme/app_theme.dart';
+import 'package:scholar_wallet/widgets/widgets.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -30,7 +31,7 @@ void main() {
     );
 
     await tester.pumpWidget(_app(SignupScreen(catalogService: service)));
-    await tester.ensureVisible(find.text('Scholarship'));
+    await tester.ensureVisible(find.text('SCHOLARSHIP'));
     await tester.tap(find.byKey(const ValueKey('scholarship-picker-field')));
     await tester.pumpAndSettle();
 
@@ -41,10 +42,13 @@ void main() {
     expect(find.text('Scholarship details'), findsOneWidget);
     expect(find.text('Description for test scholarship'), findsOneWidget);
     expect(find.text('PHP 1,250.50'), findsOneWidget);
-    expect(find.text('Every month'), findsOneWidget);
-    expect(find.text('1st year to 4th year'), findsOneWidget);
-    expect(find.text('7 of 12 slots left'), findsOneWidget);
-    await tester.tap(find.text('Select this scholarship'));
+    expect(find.text('Paid every month'), findsOneWidget);
+    expect(find.text('1st to 4th year'), findsOneWidget);
+    expect(find.text('7 slots open'), findsOneWidget);
+    expect(find.text('ABOUT THIS PROGRAM'), findsOneWidget);
+    expect(find.text('Continue with this scholarship'), findsOneWidget);
+    expect(find.text('Choose another'), findsOneWidget);
+    await tester.tap(find.text('Continue with this scholarship'));
     await tester.pumpAndSettle();
 
     expect(find.text('Choose your scholarship'), findsOneWidget);
@@ -55,10 +59,32 @@ void main() {
 
     expect(find.text('Test-only selectable program'), findsOneWidget);
     expect(service.includeInactiveValues, [false]);
+    final selectedField = find.byKey(
+      const ValueKey('scholarship-picker-field'),
+    );
+    final selectedDecoration = tester
+        .widget<InputDecorator>(
+          find.descendant(
+            of: selectedField,
+            matching: find.byType(InputDecorator),
+          ),
+        )
+        .decoration;
+    final selectedBorder =
+        selectedDecoration.enabledBorder! as OutlineInputBorder;
+    expect(selectedBorder.borderSide.color, const Color(0xFF1E5AA8));
+    expect(selectedBorder.borderSide.width, 1.5);
+    final selectedName = tester.widget<Text>(
+      find.descendant(
+        of: selectedField,
+        matching: find.text('Test-only selectable program'),
+      ),
+    );
+    expect(selectedName.style?.fontWeight, FontWeight.w600);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('signup scholarship details show unset values and no slot limit',
+  testWidgets('signup scholarship details hide unavailable program details',
       (tester) async {
     _setViewport(tester);
     await tester.pumpWidget(
@@ -73,17 +99,14 @@ void main() {
       ),
     );
 
-    await tester.scrollUntilVisible(
-      find.text('No description yet.'),
-      200,
-      scrollable: find.byType(Scrollable).first,
-    );
-    expect(find.text('No description yet.'), findsOneWidget);
-    expect(find.text('Not set yet'), findsNWidgets(3));
-    expect(find.text('No slot limit set'), findsOneWidget);
+    expect(find.text('Not set'), findsOneWidget);
+    expect(find.text('ABOUT THIS PROGRAM'), findsNothing);
+    expect(find.text('SUPPORT'), findsNothing);
+    expect(find.text('Paid every month'), findsNothing);
     expect(
       find.text(
-        'Slots are shown for information. The admin decides on approval.',
+        'Your registration will be reviewed by the administrator. '
+        'Choosing a program does not guarantee approval.',
       ),
       findsOneWidget,
     );
@@ -107,7 +130,7 @@ void main() {
       ),
     );
 
-    expect(find.text('0 of 5 slots left'), findsOneWidget);
+    expect(find.text('0 slots open'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -120,11 +143,11 @@ void main() {
       _FakeScholarshipCatalogService(failList: true),
     ]) {
       await tester.pumpWidget(_app(SignupScreen(catalogService: service)));
-      await tester.ensureVisible(find.text('Scholarship'));
+      await tester.ensureVisible(find.text('SCHOLARSHIP'));
       await tester.tap(find.byKey(const ValueKey('scholarship-picker-field')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Scholarship'), findsOneWidget);
+      expect(find.text('SCHOLARSHIP'), findsOneWidget);
       expect(find.text('Choose your scholarship'), findsNothing);
       expect(tester.takeException(), isNull);
       await tester.pumpWidget(const SizedBox.shrink());
@@ -140,29 +163,35 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No scholarships yet'), findsOneWidget);
-    expect(
-      find.text(
-        'Students pick from this list when they sign up. '
-        'Turning one off hides it from new sign-ups; existing scholars keep theirs.',
-      ),
-      findsOneWidget,
-    );
-    await tester.tap(find.text('Add scholarship'));
+    expect(find.text('No programs yet'), findsOneWidget);
+    expect(find.text('Add a program for students to choose from.'),
+        findsOneWidget);
+    expect(service.budgetCalls, 1);
+    await tester.tap(find.text('Add program'));
     await tester.pumpAndSettle();
     expect(find.text('Use the official name, as students know it.'),
         findsOneWidget);
+    expect(find.text('Add program'), findsWidgets);
+    expect(find.text('PROGRAM NAME'), findsOneWidget);
+    expect(find.text('Program name'), findsOneWidget);
+    expect(find.text('Cancel'), findsOneWidget);
     expect(
       find.text('2 to 80 characters. Each name can be listed once.'),
       findsOneWidget,
     );
+    final addNameField = tester.widget<TextField>(find.byType(TextField));
+    expect(
+      (addNameField.decoration!.focusedBorder! as OutlineInputBorder)
+          .borderSide
+          .width,
+      1.5,
+    );
     await tester.enterText(find.byType(TextField), 'Test-only program');
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save program'));
     await tester.pumpAndSettle();
 
     expect(find.text('Test-only program'), findsOneWidget);
-    expect(find.text('Shown in Sign up'), findsOneWidget);
-    expect(find.text('SCHOLARSHIPS (1)'), findsOneWidget);
+    expect(find.text('Active'), findsOneWidget);
     expect(service.addedNames, ['Test-only program']);
 
     await tester.tap(find.byTooltip('Rename scholarship'));
@@ -176,8 +205,105 @@ void main() {
 
     await tester.tap(find.byType(Switch));
     await tester.pumpAndSettle();
-    expect(find.text('Hidden'), findsOneWidget);
+    expect(find.text('Inactive'), findsOneWidget);
     expect(service.activeChanges, [false]);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('program cards show active details and inactive caption',
+      (tester) async {
+    _setViewport(tester, width: 390, height: 844);
+    final service = _FakeScholarshipCatalogService(
+      programs: const [
+        ScholarshipCatalogItem(
+          id: 1,
+          name: 'Pantawid University Program',
+          isActive: true,
+          allowanceAmount: 1500,
+          payoutFrequency: 'monthly',
+          supportFromYear: 1,
+          supportToYear: 4,
+          slots: 50,
+          slotsTaken: 30,
+        ),
+        ScholarshipCatalogItem(
+          id: 2,
+          name: 'CHED Merit Scholarship',
+          isActive: true,
+          slots: 40,
+          slotsTaken: 12,
+        ),
+        ScholarshipCatalogItem(
+          id: 3,
+          name: 'Inactive program',
+          isActive: false,
+        ),
+      ],
+      budgets: const [
+        ScholarshipProgramBudget(
+          programName: 'Pantawid University Program',
+          programBudget: 100000,
+          budgetUsed: 44500,
+          budgetRemaining: 55500,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(ScholarshipProgramsScreen(catalogService: service)),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Scholarship Programs'), findsOneWidget);
+    expect(find.text('Active'), findsNWidgets(2));
+    expect(find.text('Inactive'), findsOneWidget);
+    expect(find.text('ALLOWANCE'), findsNWidgets(2));
+    expect(find.text('PHP 1,500.00 / month'), findsOneWidget);
+    expect(find.text('BUDGET LEFT'), findsOneWidget);
+    expect(find.text('PHP 55,500.00'), findsOneWidget);
+    expect(find.text('Not set'), findsOneWidget);
+    expect(find.text('BUDGET'), findsOneWidget);
+    expect(find.text('No budget'), findsOneWidget);
+    expect(find.text('30 of 50 slots - 1st to 4th year'), findsOneWidget);
+    expect(
+      find.text(
+        'Not shown in sign-up. Existing scholars keep their record.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.byType(LinearProgressIndicator), findsNWidgets(2));
+    expect(find.text('Add program'), findsOneWidget);
+
+    await tester.tap(find.text('Pantawid University Program'));
+    await tester.pumpAndSettle();
+    expect(find.text('Program details'), findsOneWidget);
+  });
+
+  testWidgets('program details hides budget progress when no budget is set',
+      (tester) async {
+    _setViewport(tester, width: 390, height: 844);
+    final service = _FakeScholarshipCatalogService(
+      programs: const [
+        ScholarshipCatalogItem(
+          id: 11,
+          name: 'No limit program',
+          isActive: true,
+        ),
+      ],
+    );
+    await tester.pumpWidget(
+      _app(ScholarshipProgramsScreen(catalogService: service)),
+    );
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('No limit program'));
+    await tester.pumpAndSettle();
+    await tester.scrollUntilVisible(
+      find.text('BUDGET USE'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+
+    expect(find.text('No budget set'), findsWidgets);
+    expect(find.byType(LinearProgressIndicator), findsNothing);
     expect(tester.takeException(), isNull);
   });
 
@@ -190,8 +316,20 @@ void main() {
           id: 8,
           name: 'Details test program',
           isActive: true,
+          allowanceAmount: 1500,
+          payoutFrequency: 'monthly',
+          supportFromYear: 1,
+          supportToYear: 4,
           slots: 12,
           slotsTaken: 2,
+        ),
+      ],
+      budgets: const [
+        ScholarshipProgramBudget(
+          programName: 'Details test program',
+          programBudget: 60000,
+          budgetUsed: 4500,
+          budgetRemaining: 55500,
         ),
       ],
     );
@@ -204,6 +342,29 @@ void main() {
     await tester.tap(find.text('Details test program'));
     await tester.pumpAndSettle();
     expect(find.text('Program details'), findsOneWidget);
+    expect(find.text('Details test program'), findsOneWidget);
+    expect(find.text('DESCRIPTION'), findsOneWidget);
+    expect(find.text('ALLOWANCE (PHP)'), findsOneWidget);
+    expect(find.text('PAID'), findsOneWidget);
+    expect(find.text('Monthly'), findsOneWidget);
+    expect(find.text('SUPPORT FROM'), findsOneWidget);
+    expect(find.text('SUPPORT TO'), findsOneWidget);
+    expect(find.text('SLOTS'), findsOneWidget);
+    expect(find.text('PROGRAM BUDGET (PHP)'), findsOneWidget);
+    expect(find.text('Leave empty for no limit.'), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.text('BUDGET USE'),
+      200,
+      scrollable: find.byType(Scrollable).first,
+    );
+    expect(find.text('BUDGET USE'), findsOneWidget);
+    expect(find.text('PHP 4,500.00'), findsOneWidget);
+    expect(find.text('PHP 55,500.00'), findsOneWidget);
+    expect(find.text('2 of 12'), findsOneWidget);
+    expect(find.text('Save changes'), findsOneWidget);
+    expect(find.byType(LinearProgressIndicator), findsOneWidget);
+    await tester.drag(find.byType(Scrollable).first, const Offset(0, 1000));
+    await tester.pumpAndSettle();
 
     final description = List.filled(601, 'D').join();
     final descriptionField = find.byKey(const ValueKey('program-description'));
@@ -258,7 +419,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('3rd year'));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Save'));
+    await tester.tap(find.text('Save changes'));
     await tester.pumpAndSettle();
     expect(
       find.text('End year cannot be before start year.'),
@@ -284,12 +445,12 @@ void main() {
     );
     await tester.enterText(slotsField, '20');
     await tester.scrollUntilVisible(
-      find.text('2 of 12 slots used'),
+      find.text('2 of 12'),
       200,
       scrollable: find.byType(Scrollable).first,
     );
-    expect(find.text('2 of 12 slots used'), findsOneWidget);
-    await tester.tap(find.text('Save'));
+    expect(find.text('2 of 12'), findsOneWidget);
+    await tester.tap(find.text('Save changes'));
     await tester.pumpAndSettle();
 
     expect(service.detailUpdates, hasLength(1));
@@ -367,25 +528,24 @@ void main() {
     for (final name in [spacedName, singleWordName, 'Short award']) {
       final nameFinder = find.text(name);
       expect(nameFinder, findsOneWidget);
-      final rowFinder = find
+      final cardFinder = find
           .ancestor(
             of: nameFinder,
-            matching: find.byType(Row),
+            matching: find.byType(AppCard),
           )
           .first;
       final editFinder = find.descendant(
-        of: rowFinder,
+        of: cardFinder,
         matching: find.byTooltip('Rename scholarship'),
       );
       final switchFinder = find.descendant(
-        of: rowFinder,
+        of: cardFinder,
         matching: find.byType(Switch),
       );
 
-      expect(
-        tester.getTopRight(nameFinder).dx,
-        lessThan(tester.getTopLeft(editFinder).dx),
-      );
+      expect(tester.widget<Text>(nameFinder).maxLines, 2);
+      expect(tester.getTopRight(nameFinder).dx,
+          lessThanOrEqualTo(tester.getTopRight(cardFinder).dx));
       expect(tester.getSize(editFinder).shortestSide, greaterThanOrEqualTo(44));
       expect(
         tester.getSize(switchFinder).shortestSide,
@@ -393,14 +553,14 @@ void main() {
       );
     }
 
-    final spacedNameRow = find
+    final spacedNameCard = find
         .ancestor(
           of: find.text(spacedName),
-          matching: find.byType(Row),
+          matching: find.byType(AppCard),
         )
         .first;
     final editFinder = find.descendant(
-      of: spacedNameRow,
+      of: spacedNameCard,
       matching: find.byTooltip('Rename scholarship'),
     );
     await tester.ensureVisible(editFinder);
@@ -412,22 +572,22 @@ void main() {
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    await tester.tap(find.text('Add scholarship'));
+    await tester.tap(find.text('Add program'));
     await tester.pumpAndSettle();
-    expect(find.text('Add scholarship'), findsWidgets);
+    expect(find.text('Add program'), findsWidgets);
     expect(find.byType(TextField), findsOneWidget);
     expect(tester.takeException(), isNull);
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
 
-    final shortNameRow = find
+    final shortNameCard = find
         .ancestor(
           of: find.text('Short award'),
-          matching: find.byType(Row),
+          matching: find.byType(AppCard),
         )
         .first;
     final shortNameSwitch = find.descendant(
-      of: shortNameRow,
+      of: shortNameCard,
       matching: find.byType(Switch),
     );
     await tester.ensureVisible(shortNameSwitch);
@@ -465,10 +625,12 @@ Widget _app(Widget home) {
 class _FakeScholarshipCatalogService implements ScholarshipCatalogService {
   _FakeScholarshipCatalogService({
     List<ScholarshipCatalogItem> programs = const [],
+    this.budgets = const [],
     this.failList = false,
   }) : programs = List.of(programs);
 
   final List<ScholarshipCatalogItem> programs;
+  final List<ScholarshipProgramBudget> budgets;
   final bool failList;
   final List<bool> includeInactiveValues = [];
   final List<String> addedNames = [];
@@ -476,10 +638,14 @@ class _FakeScholarshipCatalogService implements ScholarshipCatalogService {
   final List<bool> activeChanges = [];
   final List<Map<String, Object?>> detailUpdates = [];
   int listCalls = 0;
+  int budgetCalls = 0;
   int _nextId = 2;
 
   @override
-  Future<List<ScholarshipProgramBudget>> getProgramBudgets() async => const [];
+  Future<List<ScholarshipProgramBudget>> getProgramBudgets() async {
+    budgetCalls++;
+    return List.of(budgets);
+  }
 
   @override
   Future<void> setProgramBudget({

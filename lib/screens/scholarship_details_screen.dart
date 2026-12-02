@@ -2,10 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../services/scholarship_catalog_service.dart';
-import '../theme/app_theme.dart';
 import '../utils/scholarship_formatters.dart';
 import '../widgets/app_icons.dart';
-import '../widgets/widgets.dart';
 
 class ScholarshipDetailsScreen extends StatelessWidget {
   final ScholarshipCatalogItem program;
@@ -15,79 +13,81 @@ class ScholarshipDetailsScreen extends StatelessWidget {
     required this.program,
   });
 
-  String get _description {
-    final description = program.description?.trim() ?? '';
-    return description.isEmpty ? 'No description yet.' : description;
+  static const _background = Color(0xFFF5F7FA);
+  static const _blue = Color(0xFF1E5AA8);
+  static const _deepBlue = Color(0xFF123F86);
+  static const _muted = Color(0xFF5B6678);
+
+  String? get _description {
+    final description = program.description?.trim();
+    return description == null || description.isEmpty ? null : description;
   }
 
   String get _allowance {
     final amount = program.allowanceAmount;
-    if (amount == null || !amount.isFinite) return 'Not set yet';
+    if (amount == null || !amount.isFinite) return 'Not set';
     return 'PHP ${NumberFormat('#,##0.00').format(amount)}';
   }
 
-  String get _paid {
-    return switch (program.payoutFrequency) {
-      'monthly' => 'Every month',
-      'semester' => 'Every semester',
-      _ => 'Not set yet',
-    };
-  }
+  String? get _allowanceCaption => switch (program.payoutFrequency) {
+        'monthly' => 'Paid every month',
+        'semester' => 'Paid every semester',
+        _ => null,
+      };
 
-  String get _support {
+  String? get _supportValue {
     final fromYear = program.supportFromYear;
     final toYear = program.supportToYear;
-    if (fromYear == null || toYear == null) return 'Not set yet';
-    return '${ordinalNumber(fromYear)} year to ${ordinalNumber(toYear)} year';
+    if (fromYear == null || toYear == null) return null;
+    return '${ordinalNumber(fromYear)} to ${ordinalNumber(toYear)} year';
   }
 
-  String get _slots {
-    final limit = program.slots;
-    if (limit == null) return 'No slot limit set';
-    final remaining =
-        limit <= 0 ? 0 : (limit - program.slotsTaken).clamp(0, limit).toInt();
-    return '$remaining of $limit slots left';
-  }
-
-  double? get _usedSlotsProgress {
+  String? get _slotsOpen {
     final limit = program.slots;
     if (limit == null) return null;
-    if (limit <= 0) return 0;
-    return (program.slotsTaken / limit).clamp(0.0, 1.0).toDouble();
+    final remaining =
+        limit <= 0 ? 0 : (limit - program.slotsTaken).clamp(0, limit).toInt();
+    return '$remaining slots open';
   }
+
+  bool get _hasSupport => _supportValue != null || _slotsOpen != null;
+
+  String? get _supportCaption => _supportValue == null ? null : _slotsOpen;
+
+  String get _supportDisplayValue => _supportValue ?? _slotsOpen ?? '';
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
+    final description = _description;
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: _background,
       appBar: AppBar(
-        leadingWidth: 70,
+        leadingWidth: 64,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 26),
+          padding: const EdgeInsets.only(left: 20),
           child: IconButton(
             onPressed: () => Navigator.maybePop(context),
             style: IconButton.styleFrom(
-              fixedSize: const Size(42, 42),
+              fixedSize: const Size(44, 44),
               padding: EdgeInsets.zero,
-              backgroundColor: colors.surface,
-              foregroundColor: colors.textPrimary,
+              backgroundColor: Colors.white,
+              foregroundColor: const Color(0xFF1A2530),
               shape: const CircleBorder(),
-              side: BorderSide(color: colors.borderSoft),
+              side: const BorderSide(color: Color(0xFFE3E8EF)),
             ),
             icon: const Icon(AppIcons.back, size: 20),
           ),
         ),
-        title: Text(
+        title: const Text(
           'Scholarship details',
           style: TextStyle(
-            color: colors.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
+            color: Color(0xFF1A2530),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
         centerTitle: true,
-        backgroundColor: colors.background,
+        backgroundColor: _background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
@@ -95,314 +95,245 @@ class ScholarshipDetailsScreen extends StatelessWidget {
         children: [
           Expanded(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+              padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
               children: [
-                _headerCard(context),
-                const SizedBox(height: 16),
-                _allowanceCard(context),
-                const SizedBox(height: 16),
+                _heroCard(),
+                const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(
-                      child: _statTile(
-                        context,
-                        icon: AppIcons.calendar,
-                        label: 'SUPPORT',
-                        value: _support,
+                    Expanded(child: _allowanceTile()),
+                    if (_hasSupport) ...[
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: _infoTile(
+                          label: 'SUPPORT',
+                          value: _supportDisplayValue,
+                          caption: _supportCaption,
+                          background: const Color(0xFFE8F0FB),
+                          labelColor: const Color(0xFF174A8C),
+                          valueColor: _deepBlue,
+                          captionColor: const Color(0xFF174A8C),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: _statTile(
-                        context,
-                        icon: AppIcons.users,
-                        label: 'SLOTS',
-                        value: _slots,
-                        progress: _usedSlotsProgress,
-                      ),
-                    ),
+                    ],
                   ],
                 ),
+                if (description != null) ...[
+                  const SizedBox(height: 12),
+                  _aboutCard(description),
+                ],
                 const SizedBox(height: 12),
-                InfoBanner(
-                  icon: AppIcons.info,
-                  message:
-                      'Slots are shown for information. The admin decides on approval.',
-                  maxLines: 3,
-                  backgroundColor: colors.brandTint,
-                  iconColor: colors.brand,
-                  textColor: colors.textBody,
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  borderRadius: 16,
-                  fontSize: 12,
-                  textHeight: 1.4,
+                const Text(
+                  'Your registration will be reviewed by the administrator. '
+                  'Choosing a program does not guarantee approval.',
+                  style: TextStyle(
+                    color: _muted,
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
                 ),
-                const SizedBox(height: 16),
-                _descriptionCard(context),
               ],
             ),
           ),
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
-              child: PrimaryButton(
-                label: 'Select this scholarship',
-                onPressed: () => Navigator.pop(context, program.name),
-                minHeight: 56,
-                borderRadius: 18,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _headerCard(BuildContext context) {
-    final colors = context.colors;
-    return AppCard(
-      padding: EdgeInsets.zero,
-      radius: 28,
-      shadow: true,
-      borderColor: Colors.transparent,
-      borderWidth: 0,
-      clipBehavior: Clip.antiAlias,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [colors.header, colors.receiptHeroEnd],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        child: Row(
-          children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: colors.onHeader.withValues(alpha: .14),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                AppIcons.award,
-                color: colors.onHeader,
-                size: 26,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
-                  Text(
-                    'Scholarship',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colors.onHeader.withValues(alpha: .82),
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: .5,
-                    ),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    program.name,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: colors.onHeader,
-                      fontSize: 18,
-                      height: 1.2,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _allowanceCard(BuildContext context) {
-    final colors = context.colors;
-    final amount = program.allowanceAmount;
-    final amountIsSet = amount != null && amount.isFinite;
-    return AppCard(
-      padding: EdgeInsets.zero,
-      radius: 22,
-      shadow: true,
-      borderColor: Colors.transparent,
-      borderWidth: 0,
-      clipBehavior: Clip.antiAlias,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [colors.balanceHeroStart, colors.balanceHeroEnd],
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(16),
-        child: Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  SectionLabel(
-                    'ALLOWANCE',
-                    labelColor: colors.balanceHeroText.withValues(alpha: .72),
-                    fontSize: 10,
-                    letterSpacing: 1.1,
-                  ),
-                  const SizedBox(height: 8),
-                  if (amountIsSet)
-                    FittedBox(
-                      fit: BoxFit.scaleDown,
-                      alignment: Alignment.centerLeft,
-                      child: Text(
-                        _allowance,
-                        maxLines: 1,
-                        style: TextStyle(
-                          color: colors.balanceHeroText,
-                          fontSize: 28,
-                          fontWeight: FontWeight.w800,
-                          height: 1.1,
+                  SizedBox(
+                    width: double.infinity,
+                    height: 56,
+                    child: ElevatedButton(
+                      onPressed: () => Navigator.pop(context, program.name),
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: _blue,
+                        foregroundColor: Colors.white,
+                        elevation: 0,
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
                         ),
                       ),
-                    )
-                  else
-                    Text(
-                      _allowance,
-                      style: TextStyle(
-                        color: colors.balanceHeroText.withValues(alpha: .72),
-                        fontSize: 15,
-                        fontWeight: FontWeight.w600,
+                      child: const Text(
+                        'Continue with this scholarship',
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                        ),
                       ),
                     ),
+                  ),
+                  const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton(
+                      onPressed: () => Navigator.maybePop(context),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: _blue,
+                        side: const BorderSide(color: Color(0xFFC9D3E3)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: const Text(
+                        'Choose another',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
                 ],
               ),
             ),
-            const SizedBox(width: 10),
-            Container(
-              constraints: const BoxConstraints(maxWidth: 150),
-              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 7),
-              decoration: BoxDecoration(
-                color: colors.balanceHeroText.withValues(alpha: .1),
-                borderRadius: BorderRadius.circular(20),
-              ),
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  _paid,
-                  maxLines: 1,
-                  style: TextStyle(
-                    color: colors.balanceHeroText.withValues(
-                      alpha: program.payoutFrequency == null ? .68 : 1,
-                    ),
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _statTile(
-    BuildContext context, {
-    required IconData icon,
-    required String label,
-    required String value,
-    double? progress,
-  }) {
-    final colors = context.colors;
-    return AppCard(
-      padding: const EdgeInsets.all(12),
-      radius: 22,
-      shadow: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Container(
-            width: 38,
-            height: 38,
-            decoration: BoxDecoration(
-              color: colors.brandTint,
-              borderRadius: BorderRadius.circular(12),
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, color: colors.brand, size: 20),
           ),
-          const SizedBox(height: 12),
-          SectionLabel(
-            label,
-            labelColor: colors.hintContrast,
-            fontSize: 10,
-            letterSpacing: 1,
-          ),
-          const SizedBox(height: 6),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
-            child: Text(
-              value,
-              maxLines: 1,
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontSize: 13,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ),
-          if (progress != null) ...[
-            const SizedBox(height: 12),
-            ClipRRect(
-              borderRadius: BorderRadius.circular(99),
-              child: LinearProgressIndicator(
-                value: progress,
-                minHeight: 4,
-                backgroundColor: colors.brandTint,
-                valueColor: AlwaysStoppedAnimation<Color>(colors.brand),
-              ),
-            ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _descriptionCard(BuildContext context) {
-    final colors = context.colors;
-    final isSet = program.description?.trim().isNotEmpty ?? false;
-    return AppCard(
-      padding: const EdgeInsets.all(16),
-      radius: 22,
-      shadow: true,
+  Widget _heroCard() {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        borderRadius: BorderRadius.circular(28),
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [_blue, _deepBlue],
+        ),
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          SectionLabel(
-            'DESCRIPTION',
-            labelColor: colors.hintContrast,
-            fontSize: 10,
-            letterSpacing: 1,
-          ),
-          const SizedBox(height: 10),
-          Text(
-            _description,
+          const Text(
+            'YOU SELECTED',
             style: TextStyle(
-              color: isSet ? colors.textBody : colors.hintContrast,
+              color: Color(0xE6FFFFFF),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.08,
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            program.name,
+            maxLines: 3,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 22,
+              height: 1.25,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _allowanceTile() {
+    return _infoTile(
+      label: 'ALLOWANCE',
+      value: _allowance,
+      caption: _allowanceCaption,
+      background: const Color(0xFFFFF3D6),
+      labelColor: const Color(0xFF7A4E00),
+      valueColor: const Color(0xFF4A2F00),
+      captionColor: const Color(0xFF7A4E00),
+    );
+  }
+
+  Widget _infoTile({
+    required String label,
+    required String value,
+    required String? caption,
+    required Color background,
+    required Color labelColor,
+    required Color valueColor,
+    required Color captionColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Text(
+            label,
+            style: TextStyle(
+              color: labelColor,
+              fontSize: 11,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.06,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            value,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: valueColor,
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          if (caption != null) ...[
+            const SizedBox(height: 2),
+            Text(
+              caption,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(
+                color: captionColor,
+                fontSize: 12,
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _aboutCard(String description) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE3E8EF)),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Text(
+            'ABOUT THIS PROGRAM',
+            style: TextStyle(
+              color: _muted,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.08,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            description,
+            style: const TextStyle(
+              color: Color(0xFF2B3544),
               fontSize: 14,
-              height: 1.55,
+              height: 1.6,
             ),
           ),
         ],

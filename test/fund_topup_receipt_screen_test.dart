@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scholar_wallet/screens/admin/fund_topup_receipt_screen.dart';
 import 'package:scholar_wallet/theme/app_theme.dart';
-import 'package:scholar_wallet/widgets/receipt_layout.dart';
+import 'package:scholar_wallet/widgets/widgets.dart';
 
 final _completeReceipt = FundTopUpReceiptData(
   amount: 5000,
@@ -31,7 +31,7 @@ void main() {
         home: home,
       );
 
-  testWidgets('shows entered amount, masked account, status, and note',
+  testWidgets('shows allocated amount, available fund, reference, and note',
       (tester) async {
     setCompactViewport(tester);
     await tester.pumpWidget(
@@ -41,10 +41,14 @@ void main() {
     final scrollable = find.byType(Scrollable).first;
 
     expect(find.text('Funds allocated'), findsOneWidget);
-    expect(find.byType(ReceiptHeroCard), findsOneWidget);
+    expect(
+      find.text('Simulation - no real money moved'),
+      findsOneWidget,
+    );
+    expect(find.byType(ReceiptCard), findsOneWidget);
     expect(find.bySemanticsLabel('PHP 5,000.00'), findsOneWidget);
     expect(find.text('•••• 1234'), findsOneWidget);
-    expect(find.text('COMPLETED'), findsOneWidget);
+    expect(find.text('COMPLETED'), findsNothing);
     await tester.scrollUntilVisible(
       find.text(
           'This receipt confirms the funds were added to the payout fund.'),
@@ -56,10 +60,11 @@ void main() {
           'This receipt confirms the funds were added to the payout fund.'),
       findsOneWidget,
     );
-    await tester.ensureVisible(find.text('Entry number'));
+    await tester.ensureVisible(find.text('Reference'));
     expect(find.text('#42'), findsOneWidget);
-    await tester.ensureVisible(find.text('New available fund'));
+    await tester.ensureVisible(find.text('Available fund after'));
     expect(find.text('PHP 15,000.00'), findsOneWidget);
+    expect(find.text('Date and time'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -77,8 +82,9 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Entry number'), findsNothing);
-    expect(find.text('New available fund'), findsNothing);
+    expect(find.text('Reference'), findsNothing);
+    expect(find.text('Available fund after'), findsNothing);
+    expect(find.text('Date and time'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 

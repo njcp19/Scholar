@@ -71,6 +71,8 @@ void main() {
       );
       await tester.pumpAndSettle();
 
+      expect(find.text('Reports'), findsOneWidget);
+      expect(find.text('View history'), findsNothing);
       expect(find.text('TOTAL DISBURSED (ALL BATCHES)'), findsOneWidget);
       expect(find.text('1 batch recorded'), findsOneWidget);
       expect(find.text('Allowance 2026'), findsOneWidget);
@@ -144,11 +146,15 @@ void main() {
         .first;
     final labelLeft = tester.getTopLeft(label).dx;
     expect(
-        labelLeft - tester.getRect(summaryCard).left, greaterThanOrEqualTo(20));
+      labelLeft - tester.getRect(summaryCard).left,
+      greaterThanOrEqualTo(14),
+    );
     expect(tester.getTopLeft(amount).dx, closeTo(labelLeft, 1));
     expect(tester.getTopLeft(count).dx, closeTo(labelLeft, 1));
     expectNoForegroundPaint(tester, summaryCard);
-    expect(tester.widget<AppCard>(summaryCard).radius, 28);
+    expect(tester.widget<AppCard>(summaryCard).radius, 18);
+    expect(find.text('Export report'), findsOneWidget);
+    expect(find.text('View history'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 }

@@ -1,23 +1,39 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 import '../providers/app_state.dart';
 import '../services/scholarship_catalog_service.dart';
 import '../theme/app_theme.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/signup_error_banner.dart';
+import '../widgets/signup_progress.dart';
 import '../widgets/widgets.dart';
 import 'scholarship_details_screen.dart';
+import 'signup_id_photo_screen.dart';
 import 'selfie_flow_screen.dart';
 
 String normalizeNamePart(String value) =>
     value.trim().replaceAll(RegExp(r'\s+'), ' ');
 
-String composeFullName(String firstName, String? middleName, String lastName) {
+String composeFullName(
+  String firstName,
+  String? middleName,
+  String lastName, {
+  String? suffix,
+}) {
   final first = normalizeNamePart(firstName);
   final middle = normalizeNamePart(middleName ?? '');
   final last = normalizeNamePart(lastName);
-  return [first, middle, last].where((part) => part.isNotEmpty).join(' ');
+  final normalizedSuffix = normalizeNamePart(suffix ?? '');
+  return [first, middle, last, normalizedSuffix]
+      .where((part) => part.isNotEmpty)
+      .join(' ');
 }
 
 bool isValidBirthdate(DateTime? birthdate, {DateTime? today}) {
@@ -27,12 +43,88 @@ bool isValidBirthdate(DateTime? birthdate, {DateTime? today}) {
   return !date.isAfter(latest) && !date.isBefore(DateTime(1900, 1, 1));
 }
 
+String friendlySignUpError(
+  Object error, {
+  String? existingMessage,
+}) {
+  final code = error is FirebaseAuthException ? error.code.toLowerCase() : '';
+  final errorText = [
+    error.toString(),
+    if (existingMessage != null) existingMessage,
+  ].join(' ').toLowerCase();
+  final details = '$code $errorText';
+
+  final emailAlreadyUsed = code == 'email-already-in-use' ||
+      (details.contains('email') &&
+          [
+            'already in use',
+            'already registered',
+            'duplicate',
+            'exists',
+            'taken'
+          ].any(details.contains));
+  if (emailAlreadyUsed) {
+    return 'This email is already registered. Try logging in instead.';
+  }
+
+  if (error is SocketException ||
+      error is TimeoutException ||
+      code == 'network-request-failed' ||
+      ['network', 'offline', 'connection', 'timed out', 'timeout']
+          .any(details.contains)) {
+    return 'No connection. Check your internet and try again.';
+  }
+
+  if (code == 'weak-password' ||
+      code == 'invalid-password' ||
+      (details.contains('password') &&
+          ['weak', 'invalid', 'too short'].any(details.contains))) {
+    return 'Password must be at least 6 characters.';
+  }
+
+  if (code == 'invalid-email' || details.contains('invalid email')) {
+    return 'Please enter a valid email address.';
+  }
+
+  if (details.contains('invalid_birthdate') ||
+      details.contains('invalid_name_part')) {
+    return 'Please check your birthdate and name.';
+  }
+
+  if (error is FirebaseAuthException) {
+    switch (code) {
+      case 'user-not-found':
+        return 'No account found for that email.';
+      case 'wrong-password':
+        return 'Incorrect password.';
+      case 'too-many-requests':
+        return 'Too many requests. Please wait a while before trying again.';
+    }
+  }
+
+  if (error is ArgumentError &&
+      details.contains('enter the scholarship you already belong to')) {
+    return 'Enter the scholarship you already belong to.';
+  }
+
+  if (error is StateError &&
+      details.contains('this account was removed by the administrator')) {
+    return 'This account was removed by the administrator. '
+        'You can register again if you need access.';
+  }
+
+  return 'We could not create your account. Please try again. '
+      'If this keeps happening, contact the office.';
+}
+
 class SignupScreen extends StatefulWidget {
   final ScholarshipCatalogService? catalogService;
+  final Future<XFile?> Function()? idPhotoPicker;
 
   const SignupScreen({
     super.key,
     this.catalogService,
+    this.idPhotoPicker,
   });
 
   @override
@@ -48,21 +140,24 @@ class _SignupScreenState extends State<SignupScreen> {
     '5th Year College',
   ];
 
-  static const _academicFieldOrder = [
+  static const _detailsFieldOrder = [
     'lastName',
     'firstName',
     'middleName',
+    'suffix',
     'birthdate',
+    'email',
+    'password',
+    'scholarshipName',
+  ];
+  static const _academicFieldOrder = [
     'studentNo',
     'university',
     'program',
     'yearLevel',
-    'scholarshipName',
   ];
   static const _securityFieldOrder = [
-    'email',
     'confirmEmail',
-    'password',
     'confirm',
     'terms',
   ];
@@ -70,6 +165,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _lastName = TextEditingController();
   final _firstName = TextEditingController();
   final _middleName = TextEditingController();
+  final _suffix = TextEditingController();
   final _birthdateController = TextEditingController();
   final _studentNo = TextEditingController();
   final _university = TextEditingController();
@@ -83,6 +179,7 @@ class _SignupScreenState extends State<SignupScreen> {
   final _fieldKeys = <String, GlobalKey>{
     for (final key in [
       ..._academicFieldOrder,
+      ..._detailsFieldOrder,
       ..._securityFieldOrder,
     ])
       key: GlobalKey(),
@@ -93,11 +190,11 @@ class _SignupScreenState extends State<SignupScreen> {
   bool _obscurePw = true;
   bool _obscureConfirm = true;
   bool _agreed = false;
-  bool _busy = false;
   bool _catalogLoading = false;
   bool _catalogAttempted = false;
   bool _scholarshipTextFallback = false;
   bool _confirmEmailEdited = false;
+  String? _serverError;
   int _step = 0;
   List<ScholarshipCatalogItem> _scholarshipPrograms = [];
   final Map<String, String> _fieldErrors = {};
@@ -109,6 +206,7 @@ class _SignupScreenState extends State<SignupScreen> {
     _lastName.dispose();
     _firstName.dispose();
     _middleName.dispose();
+    _suffix.dispose();
     _birthdateController.dispose();
     _studentNo.dispose();
     _university.dispose();
@@ -128,11 +226,18 @@ class _SignupScreenState extends State<SignupScreen> {
     return null;
   }
 
-  Map<String, String> _academicErrors() {
+  String? _validateDetails() {
+    final errors = _detailsErrors();
+    if (errors.isNotEmpty) return 'Fill in all fields.';
+    return null;
+  }
+
+  Map<String, String> _detailsErrors() {
     final errors = <String, String>{};
     final lastName = normalizeNamePart(_lastName.text);
     final firstName = normalizeNamePart(_firstName.text);
     final middleName = normalizeNamePart(_middleName.text);
+    final suffix = normalizeNamePart(_suffix.text);
     if (lastName.isEmpty || lastName.length > 60) {
       errors['lastName'] = 'Enter a last name (up to 60 characters).';
     }
@@ -142,9 +247,31 @@ class _SignupScreenState extends State<SignupScreen> {
     if (middleName.length > 60) {
       errors['middleName'] = 'Use at most 60 characters.';
     }
+    if (suffix.length > 60) {
+      errors['suffix'] = 'Use at most 60 characters.';
+    }
     if (!isValidBirthdate(_birthdate)) {
       errors['birthdate'] = 'Enter a valid birthdate.';
     }
+    if (_email.text.trim().isEmpty) {
+      errors['email'] = 'This field is required.';
+    } else if (!RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]+$')
+        .hasMatch(_email.text.trim())) {
+      errors['email'] = 'Please enter a valid email address.';
+    }
+    if (_password.text.isEmpty) {
+      errors['password'] = 'This field is required.';
+    } else if (_password.text.length < 6) {
+      errors['password'] = 'Password must be at least 6 characters.';
+    }
+    if (_scholarshipName.text.trim().isEmpty) {
+      errors['scholarshipName'] = 'This field is required.';
+    }
+    return errors;
+  }
+
+  Map<String, String> _academicErrors() {
+    final errors = <String, String>{};
     if (_studentNo.text.trim().isEmpty) {
       errors['studentNo'] = 'This field is required.';
     }
@@ -155,9 +282,6 @@ class _SignupScreenState extends State<SignupScreen> {
       errors['program'] = 'This field is required.';
     }
     if (_yearLevel == null) errors['yearLevel'] = 'Select your year level.';
-    if (_scholarshipName.text.trim().isEmpty) {
-      errors['scholarshipName'] = 'This field is required.';
-    }
     return errors;
   }
 
@@ -176,6 +300,7 @@ class _SignupScreenState extends State<SignupScreen> {
       _birthdate = DateUtils.dateOnly(selected);
       _birthdateController.text = DateFormat('MMM d, yyyy').format(_birthdate!);
       _fieldErrors.remove('birthdate');
+      _serverError = null;
     });
   }
 
@@ -255,29 +380,36 @@ class _SignupScreenState extends State<SignupScreen> {
     });
   }
 
-  void _continueToSecurity() {
-    final error = _validateAcademicDetails();
-    if (error != null) {
+  void _continueToNextStep() {
+    _clearServerError();
+    final order = _step == 0 ? _detailsFieldOrder : _academicFieldOrder;
+    final errors = _step == 0 ? _detailsErrors() : _academicErrors();
+    final validationError =
+        _step == 0 ? _validateDetails() : _validateAcademicDetails();
+    if (validationError != null) {
       setState(() {
         _fieldErrors
           ..clear()
-          ..addAll(_academicErrors());
+          ..addAll(errors);
       });
-      _scrollToFirstError(_academicFieldOrder);
-      showMsg(context, error, error: true);
+      _scrollToFirstError(order);
       return;
     }
     FocusScope.of(context).unfocus();
     setState(() {
-      _fieldErrors.clear();
-      _step = 1;
+      for (final field in order) {
+        _fieldErrors.remove(field);
+      }
+      _step += 1;
     });
     _scrollToTop();
   }
 
-  void _returnToAcademicDetails() {
+  void _returnToPreviousStep() {
     FocusScope.of(context).unfocus();
-    setState(() => _step = 0);
+    setState(() {
+      if (_step > 0) _step -= 1;
+    });
     _scrollToTop();
   }
 
@@ -312,6 +444,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
   void _onFieldChanged(String key) {
     setState(() {
+      _serverError = null;
       _fieldErrors.remove(key);
       if (key == 'confirmEmail') {
         _confirmEmailEdited = true;
@@ -328,8 +461,17 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   void _clearFieldError(String key) {
-    if (_fieldErrors.containsKey(key)) {
-      setState(() => _fieldErrors.remove(key));
+    if (_fieldErrors.containsKey(key) || _serverError != null) {
+      setState(() {
+        _fieldErrors.remove(key);
+        _serverError = null;
+      });
+    }
+  }
+
+  void _clearServerError() {
+    if (_serverError != null) {
+      setState(() => _serverError = null);
     }
   }
 
@@ -351,23 +493,53 @@ class _SignupScreenState extends State<SignupScreen> {
     );
   }
 
-  Future<void> _signup() async {
+  Future<void> _continueToIdPhotoStep() async {
+    _clearServerError();
     final error = _validateAccountSecurity();
     if (error != null) {
+      final errors = _securityErrors();
+      final detailsAreInvalid =
+          errors.containsKey('email') || errors.containsKey('password');
       setState(() {
         _fieldErrors
           ..clear()
-          ..addAll(_securityErrors());
+          ..addAll(errors);
+        if (detailsAreInvalid) _step = 0;
       });
-      _scrollToFirstError(_securityFieldOrder);
-      showMsg(context, error, error: true);
+      _scrollToFirstError(
+        detailsAreInvalid ? _detailsFieldOrder : _securityFieldOrder,
+      );
       return;
     }
     _clearAllFieldErrors();
-    setState(() => _busy = true);
+    FocusScope.of(context).unfocus();
+    final state = context.read<AppState>();
+    final submitted = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SignupIdPhotoScreen(
+          canGoBack: () => !state.auth.hasPendingUploadedIdPhoto,
+          canRetake: () => !state.auth.hasPendingUploadedIdPhoto,
+          pickPhoto: widget.idPhotoPicker,
+          onUsePhoto: _createAccountWithId,
+        ),
+      ),
+    );
+    if (submitted != true || !mounted) return;
+    await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(
+        builder: (_) => SelfieIntroScreen(onSubmitted: state.refreshProfile),
+      ),
+    );
+    if (mounted) Navigator.pop(context);
+  }
+
+  Future<String?> _createAccountWithId(File idPhoto) async {
+    _clearServerError();
+    final auth = context.read<AppState>().auth;
     try {
-      final state = context.read<AppState>();
-      await state.auth.signUp(
+      await auth.signUp(
         fullName: composeFullName(
           _firstName.text,
           _middleName.text,
@@ -380,6 +552,9 @@ class _SignupScreenState extends State<SignupScreen> {
         middleName: normalizeNamePart(_middleName.text).isEmpty
             ? null
             : normalizeNamePart(_middleName.text),
+        suffix: normalizeNamePart(_suffix.text).isEmpty
+            ? null
+            : normalizeNamePart(_suffix.text),
         birthdate: _birthdate!,
         studentNumber: _studentNo.text,
         university: _university.text,
@@ -387,62 +562,14 @@ class _SignupScreenState extends State<SignupScreen> {
         yearLevel: _yearLevel!,
         declaredScholar: true,
         scholarshipName: _scholarshipName.text,
+        idPhoto: idPhoto,
       );
-      if (mounted) {
-        await Navigator.push<bool>(
-          context,
-          MaterialPageRoute(
-            builder: (_) => SelfieIntroScreen(
-              onSubmitted: state.refreshProfile,
-            ),
-          ),
-        );
-        if (mounted) Navigator.pop(context);
-      }
-    } catch (e) {
-      if (mounted) {
-        final friendlyMessage = context.read<AppState>().auth.friendlyError(e);
-        final message = friendlyMessage.contains('INVALID_BIRTHDATE') ||
-                friendlyMessage.contains('INVALID_NAME_PART')
-            ? 'Please check your birthdate and name.'
-            : friendlyMessage;
-        final field = _signupErrorField(message);
-        if (field != null) {
-          setState(() {
-            _step = 0;
-            _fieldErrors[field] = message;
-          });
-          _scrollToFirstError(_academicFieldOrder);
-        }
-        showMsg(context, message, error: true);
-      }
-    } finally {
-      if (mounted) setState(() => _busy = false);
+      return null;
+    } catch (error) {
+      debugPrint('Sign up failed: $error');
+      final existingMessage = auth.friendlyError(error);
+      return friendlySignUpError(error, existingMessage: existingMessage);
     }
-  }
-
-  String? _signupErrorField(String message) {
-    final normalized = message.toLowerCase();
-    if (normalized.contains('student') &&
-        (normalized.contains('duplicate') ||
-            normalized.contains('already') ||
-            normalized.contains('unique') ||
-            normalized.contains('exists') ||
-            normalized.contains('taken'))) {
-      return 'studentNo';
-    }
-    if (normalized.contains('scholarship')) return 'scholarshipName';
-    if (normalized.contains('year level')) return 'yearLevel';
-    if (normalized.contains('university')) return 'university';
-    if (normalized.contains('program')) return 'program';
-    if (normalized.contains('last name')) return 'lastName';
-    if (normalized.contains('first name')) return 'firstName';
-    if (normalized.contains('middle name')) return 'middleName';
-    if (normalized.contains('birthdate')) return 'birthdate';
-    if (normalized.contains('full name') || normalized.contains('full_name')) {
-      return 'firstName';
-    }
-    return null;
   }
 
   void _clearAllFieldErrors() {
@@ -451,35 +578,9 @@ class _SignupScreenState extends State<SignupScreen> {
     }
   }
 
-  int get _passwordStrength {
-    final password = _password.text;
-    if (password.isEmpty || password.length < 8) {
-      return password.isEmpty ? 0 : 1;
-    }
-    if (!RegExp(r'\d').hasMatch(password)) return 2;
-    if (!RegExp(r'[^A-Za-z0-9]').hasMatch(password)) return 3;
-    return 4;
-  }
-
-  String get _passwordStrengthLabel => switch (_passwordStrength) {
-        0 => 'Add a password to see its strength',
-        1 => 'Weak - add more characters',
-        2 => 'Okay - add a number',
-        3 => 'Good password · add a symbol to make it strong',
-        _ => 'Strong password',
-      };
-
-  Color _passwordStrengthColor(BuildContext context) =>
-      switch (_passwordStrength) {
-        0 => context.colors.textBody,
-        1 => context.colors.dangerText,
-        2 => context.colors.warningText,
-        _ => context.colors.successText,
-      };
-
   TextStyle _label(BuildContext context) => GoogleFonts.inter(
-        fontSize: 13,
-        fontWeight: FontWeight.w600,
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
         color: context.colors.textLabel,
       );
 
@@ -489,24 +590,32 @@ class _SignupScreenState extends State<SignupScreen> {
     IconData icon, {
     Widget? suffix,
     String? error,
+    bool showPrefixIcon = true,
+    bool selected = false,
   }) {
     final colors = context.colors;
     return InputDecoration(
       filled: true,
-      fillColor: colors.background,
+      fillColor: colors.surface,
       hintText: hint,
-      hintStyle: GoogleFonts.inter(fontSize: 14, color: colors.hint),
-      prefixIcon: Icon(icon, size: 20, color: colors.textBody),
-      prefixIconConstraints: const BoxConstraints(minWidth: 48),
+      hintStyle: GoogleFonts.inter(fontSize: 16, color: colors.hint),
+      prefixIcon:
+          showPrefixIcon ? Icon(icon, size: 20, color: colors.textBody) : null,
+      prefixIconConstraints:
+          showPrefixIcon ? const BoxConstraints(minWidth: 48) : null,
       suffixIcon: suffix,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       errorText: error,
-      errorStyle: GoogleFonts.inter(fontSize: 12, color: colors.dangerText),
-      border: _border(colors.border),
-      enabledBorder: _border(colors.border),
-      focusedBorder: _border(colors.brand, width: 2),
-      errorBorder: _border(colors.dangerBorder),
-      focusedErrorBorder: _border(colors.dangerBorder, width: 2),
+      errorStyle: GoogleFonts.inter(
+        fontSize: 12,
+        color: const Color(0xFFA32117),
+      ),
+      border: _border(selected ? colors.brand : colors.border, width: 1.5),
+      enabledBorder:
+          _border(selected ? colors.brand : colors.border, width: 1.5),
+      focusedBorder: _border(colors.brand, width: 1.5),
+      errorBorder: _border(const Color(0xFFB42318), width: 1.5),
+      focusedErrorBorder: _border(const Color(0xFFB42318), width: 1.5),
     );
   }
 
@@ -525,12 +634,17 @@ class _SignupScreenState extends State<SignupScreen> {
   }) =>
       Padding(
         key: fieldKey == null ? null : _fieldKeys[fieldKey],
-        padding: EdgeInsets.only(bottom: bottomPadding ? 16 : 0),
+        padding: EdgeInsets.only(bottom: bottomPadding ? 12 : 0),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(label, style: _label(context)),
-            const SizedBox(height: 6),
+            Text(
+              label,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: _label(context),
+            ),
+            const SizedBox(height: 8),
             input,
           ],
         ),
@@ -563,7 +677,7 @@ class _SignupScreenState extends State<SignupScreen> {
           autofillHints: autofillHints,
           onChanged: (_) => _onFieldChanged(key),
           style: GoogleFonts.inter(
-            fontSize: 14,
+            fontSize: 16,
             color: context.colors.textPrimary,
           ),
           decoration: _decoration(
@@ -572,129 +686,202 @@ class _SignupScreenState extends State<SignupScreen> {
             icon,
             error: _fieldErrors[key],
             suffix: suffix,
+            showPrefixIcon: false,
           ),
         ),
         fieldKey: key,
         bottomPadding: bottomPadding,
       );
 
+  Widget _detailsCard(BuildContext context) {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _text(
+                context,
+                'FIRST NAME',
+                'firstName',
+                _firstName,
+                'First name',
+                AppIcons.user,
+                capitalization: TextCapitalization.words,
+                bottomPadding: false,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _text(
+                context,
+                'LAST NAME',
+                'lastName',
+                _lastName,
+                'Last name',
+                AppIcons.user,
+                capitalization: TextCapitalization.words,
+                bottomPadding: false,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Expanded(
+              child: _text(
+                context,
+                'MIDDLE NAME',
+                'middleName',
+                _middleName,
+                'Optional',
+                AppIcons.user,
+                capitalization: TextCapitalization.words,
+                bottomPadding: false,
+              ),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: _text(
+                context,
+                'SUFFIX',
+                'suffix',
+                _suffix,
+                'Optional',
+                AppIcons.user,
+                capitalization: TextCapitalization.words,
+                bottomPadding: false,
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 12),
+        _field(
+          context,
+          'BIRTHDATE',
+          AppTextField(
+            controller: _birthdateController,
+            readOnly: true,
+            onTap: _pickBirthdate,
+            style: GoogleFonts.inter(
+              fontSize: 16,
+              color: context.colors.textPrimary,
+            ),
+            decoration: _decoration(
+              context,
+              'Select date',
+              AppIcons.calendar,
+              error: _fieldErrors['birthdate'],
+              showPrefixIcon: false,
+              suffix: const Icon(
+                AppIcons.chevronDown,
+                size: 20,
+                color: Color(0xFF5B6678),
+              ),
+            ),
+          ),
+          fieldKey: 'birthdate',
+        ),
+        _text(
+          context,
+          'EMAIL',
+          'email',
+          _email,
+          'name@email.com',
+          AppIcons.mail,
+          type: TextInputType.emailAddress,
+        ),
+        _text(
+          context,
+          'PASSWORD',
+          'password',
+          _password,
+          'At least 8 characters',
+          AppIcons.lock,
+          obscure: _obscurePw,
+          suffix: IconButton(
+            tooltip: _obscurePw ? 'Show password' : 'Hide password',
+            icon: Icon(
+              _obscurePw ? AppIcons.eye : AppIcons.eyeOff,
+              size: 20,
+              color: context.colors.textBody,
+            ),
+            onPressed: () => setState(() => _obscurePw = !_obscurePw),
+          ),
+        ),
+        _scholarshipField(context),
+      ],
+    );
+  }
+
   Widget _academicCard(BuildContext context) {
-    final colors = context.colors;
-    return AppCard(
-      padding: const EdgeInsets.all(16),
-      radius: 22,
-      shadow: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          _text(
-            context,
-            'Last name',
-            'lastName',
-            _lastName,
-            'Dela Cruz',
-            AppIcons.user,
-            capitalization: TextCapitalization.words,
-          ),
-          _text(
-            context,
-            'First name',
-            'firstName',
-            _firstName,
-            'Juan',
-            AppIcons.user,
-            capitalization: TextCapitalization.words,
-          ),
-          _text(
-            context,
-            'Middle name (optional)',
-            'middleName',
-            _middleName,
-            'Santos',
-            AppIcons.user,
-            capitalization: TextCapitalization.words,
-          ),
-          _field(
-            context,
-            'Birthdate',
-            AppTextField(
-              controller: _birthdateController,
-              readOnly: true,
-              onTap: _pickBirthdate,
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: context.colors.textPrimary,
-              ),
-              decoration: _decoration(
-                context,
-                'Select birthdate',
-                AppIcons.calendar,
-                error: _fieldErrors['birthdate'],
-              ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _text(
+          context,
+          'Student Number',
+          'studentNo',
+          _studentNo,
+          '20243771',
+          AppIcons.idCard,
+          type: TextInputType.number,
+        ),
+        _text(
+          context,
+          'University / College',
+          'university',
+          _university,
+          'Urdaneta City University',
+          AppIcons.school,
+          capitalization: TextCapitalization.words,
+        ),
+        _text(
+          context,
+          'Program / Course',
+          'program',
+          _program,
+          'B.S. Information Technology',
+          AppIcons.book,
+          capitalization: TextCapitalization.words,
+        ),
+        _field(
+          context,
+          'Year Level',
+          DropdownButtonFormField<String>(
+            initialValue: _yearLevel,
+            isExpanded: true,
+            icon: Icon(
+              AppIcons.chevronDown,
+              color: context.colors.textBody,
             ),
-            fieldKey: 'birthdate',
-          ),
-          _text(
-            context,
-            'Student Number',
-            'studentNo',
-            _studentNo,
-            '20243771',
-            AppIcons.idCard,
-            type: TextInputType.number,
-          ),
-          _text(
-            context,
-            'University / College',
-            'university',
-            _university,
-            'Urdaneta City University',
-            AppIcons.school,
-            capitalization: TextCapitalization.words,
-          ),
-          _text(
-            context,
-            'Program / Course',
-            'program',
-            _program,
-            'B.S. Information Technology',
-            AppIcons.book,
-            capitalization: TextCapitalization.words,
-          ),
-          _field(
-            context,
-            'Year Level',
-            DropdownButtonFormField<String>(
-              initialValue: _yearLevel,
-              isExpanded: true,
-              icon: Icon(AppIcons.chevronDown, color: colors.textBody),
-              style: GoogleFonts.inter(
-                fontSize: 14,
-                color: colors.textPrimary,
-              ),
-              decoration: _decoration(
-                context,
-                'Select year level',
-                AppIcons.award,
-                error: _fieldErrors['yearLevel'],
-              ),
-              items: _yearLevels
-                  .map((year) => DropdownMenuItem(
-                        value: year,
-                        child: Text(year, overflow: TextOverflow.ellipsis),
-                      ))
-                  .toList(),
-              onChanged: (value) {
-                setState(() => _yearLevel = value);
-                _clearFieldError('yearLevel');
-              },
+            style: GoogleFonts.inter(
+              fontSize: 16,
+              color: context.colors.textPrimary,
             ),
-            fieldKey: 'yearLevel',
+            decoration: _decoration(
+              context,
+              'Select year level',
+              AppIcons.award,
+              error: _fieldErrors['yearLevel'],
+            ),
+            items: _yearLevels
+                .map((year) => DropdownMenuItem(
+                      value: year,
+                      child: Text(year, overflow: TextOverflow.ellipsis),
+                    ))
+                .toList(),
+            onChanged: (value) {
+              setState(() => _yearLevel = value);
+              _clearFieldError('yearLevel');
+            },
           ),
-          const SizedBox(height: 12),
-          _scholarshipField(context),
-        ],
-      ),
+          fieldKey: 'yearLevel',
+        ),
+      ],
     );
   }
 
@@ -702,7 +889,7 @@ class _SignupScreenState extends State<SignupScreen> {
     if (_scholarshipTextFallback) {
       return _text(
         context,
-        'Scholarship',
+        'SCHOLARSHIP',
         'scholarshipName',
         _scholarshipName,
         'e.g. CHED Merit Scholarship',
@@ -713,7 +900,7 @@ class _SignupScreenState extends State<SignupScreen> {
 
     return _field(
       context,
-      'Scholarship',
+      'SCHOLARSHIP',
       InkWell(
         key: const ValueKey('scholarship-picker-field'),
         onTap: _catalogLoading ? null : _openScholarshipPicker,
@@ -724,6 +911,15 @@ class _SignupScreenState extends State<SignupScreen> {
             '',
             AppIcons.award,
             error: _fieldErrors['scholarshipName'],
+            showPrefixIcon: false,
+            selected: _scholarshipName.text.isNotEmpty,
+            suffix: Icon(
+              AppIcons.chevronDown,
+              size: 18,
+              color: _scholarshipName.text.isEmpty
+                  ? context.colors.textBody
+                  : context.colors.brand,
+            ),
           ),
           child: Row(
             children: [
@@ -737,10 +933,13 @@ class _SignupScreenState extends State<SignupScreen> {
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: GoogleFonts.inter(
-                    fontSize: 14,
+                    fontSize: 16,
+                    fontWeight: _scholarshipName.text.isEmpty
+                        ? FontWeight.w400
+                        : FontWeight.w600,
                     color: _scholarshipName.text.isEmpty
                         ? context.colors.hint
-                        : context.colors.textPrimary,
+                        : const Color(0xFF1B2433),
                   ),
                 ),
               ),
@@ -753,12 +952,6 @@ class _SignupScreenState extends State<SignupScreen> {
                     color: context.colors.brand,
                   ),
                 )
-              else
-                Icon(
-                  AppIcons.chevronDown,
-                  size: 18,
-                  color: context.colors.textBody,
-                ),
             ],
           ),
         ),
@@ -806,12 +999,11 @@ class _SignupScreenState extends State<SignupScreen> {
     setState(() {
       _scholarshipName.text = selected;
       _fieldErrors.remove('scholarshipName');
+      _serverError = null;
     });
   }
 
   Widget _securityCard(BuildContext context) {
-    final strength = _passwordStrength;
-    final strengthColor = _passwordStrengthColor(context);
     final confirmError = _fieldErrors['confirm'] ??
         (_confirm.text.isNotEmpty && _password.text != _confirm.text
             ? 'Passwords do not match.'
@@ -823,15 +1015,6 @@ class _SignupScreenState extends State<SignupScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          _text(
-            context,
-            'School Email Address',
-            'email',
-            _email,
-            'juandelacruz12@school.edu',
-            AppIcons.mail,
-            type: TextInputType.emailAddress,
-          ),
           Focus(
             onFocusChange: _onConfirmEmailFocusChanged,
             child: _text(
@@ -845,60 +1028,6 @@ class _SignupScreenState extends State<SignupScreen> {
               autofillHints: const [],
             ),
           ),
-          _text(
-            context,
-            'Password',
-            'password',
-            _password,
-            'Enter a password',
-            AppIcons.lock,
-            obscure: _obscurePw,
-            suffix: IconButton(
-              tooltip: _obscurePw ? 'Show password' : 'Hide password',
-              icon: Icon(
-                _obscurePw ? AppIcons.eye : AppIcons.eyeOff,
-                size: 20,
-                color: context.colors.textBody,
-              ),
-              onPressed: () => setState(() => _obscurePw = !_obscurePw),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.only(bottom: 16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  children: List.generate(
-                    4,
-                    (index) => Expanded(
-                      child: Container(
-                        height: 6,
-                        margin: EdgeInsets.only(right: index == 3 ? 0 : 6),
-                        decoration: BoxDecoration(
-                          color: index < strength
-                              ? strengthColor
-                              : context.colors.borderSoft,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                Text(
-                  _passwordStrengthLabel,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: GoogleFonts.inter(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w600,
-                    color: strengthColor,
-                  ),
-                ),
-              ],
-            ),
-          ),
           _field(
             context,
             'Confirm Password',
@@ -908,7 +1037,7 @@ class _SignupScreenState extends State<SignupScreen> {
               textInputAction: TextInputAction.done,
               onChanged: (_) => _onFieldChanged('confirm'),
               style: GoogleFonts.inter(
-                fontSize: 14,
+                fontSize: 16,
                 color: context.colors.textPrimary,
               ),
               decoration: _decoration(
@@ -1038,74 +1167,20 @@ class _SignupScreenState extends State<SignupScreen> {
   }
 
   Widget _progress(BuildContext context) {
-    final colors = context.colors;
-    final stepName = _step == 0 ? 'Academic details' : 'Account security';
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Step ${_step + 1} of 3',
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: colors.textLabel,
-                ),
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: Text(
-                stepName,
-                maxLines: 2,
-                overflow: TextOverflow.ellipsis,
-                textAlign: TextAlign.end,
-                style: GoogleFonts.inter(
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                  color: colors.brand,
-                ),
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: [
-            Expanded(
-              child: _progressBar(colors.brand),
-            ),
-            const SizedBox(width: 8),
-            Expanded(
-              child: _progressBar(
-                _step == 1 ? colors.brand : colors.border,
-              ),
-            ),
-            const SizedBox(width: 8),
-            Expanded(child: _progressBar(colors.border)),
-          ],
-        ),
-      ],
-    );
+    const stepNames = [
+      'Your details',
+      'Academic details',
+      'Account security',
+    ];
+    return SignupProgress(step: _step + 1, label: stepNames[_step]);
   }
-
-  Widget _progressBar(Color color) => Container(
-        height: 8,
-        decoration: BoxDecoration(
-          color: color,
-          borderRadius: BorderRadius.circular(20),
-        ),
-      );
 
   Widget _screenHeading(BuildContext context) {
     final colors = context.colors;
-    final title = _step == 0 ? 'Create Student Account' : 'Secure your account';
-    final subtitle = _step == 0
-        ? 'Register with your academic details to start receiving and tracking your scholarships.'
-        : 'Use your school email and choose a strong password to protect your allowance.';
+    final title = _step == 1 ? 'Academic details' : 'Secure your account';
+    final subtitle = _step == 1
+        ? 'Add your school information to complete your student profile.'
+        : 'Confirm your account details and accept the terms to finish signing up.';
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1134,41 +1209,98 @@ class _SignupScreenState extends State<SignupScreen> {
   Widget _bottomBar(BuildContext context) {
     final colors = context.colors;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 10, 20, 10),
+      padding: EdgeInsets.fromLTRB(20, 10, 20, _step == 0 ? 28 : 10),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
+          if (_serverError != null) ...[
+            SignupErrorBanner(_serverError!),
+            const SizedBox(height: 16),
+          ],
           PrimaryButton(
-            label: _step == 0 ? 'Continue' : 'Create Account',
-            onPressed: _step == 0 ? _continueToSecurity : _signup,
-            loading: _step == 1 && _busy,
+            label: 'Continue',
+            onPressed: _step < 2 ? _continueToNextStep : _continueToIdPhotoStep,
+            loading: false,
             minHeight: 56,
             borderRadius: 18,
+            fontSize: _step == 0 ? 16 : null,
           ),
-          const SizedBox(height: 12),
-          Wrap(
-            alignment: WrapAlignment.center,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Text(
-                'Already have an account? ',
-                style: GoogleFonts.inter(
-                  fontSize: 13,
-                  color: colors.textBody,
-                ),
-              ),
-              InkWell(
-                onTap: () => Navigator.pop(context),
-                child: Text(
-                  'Sign In',
+          if (_step == 2) ...[
+            const SizedBox(height: 12),
+            Wrap(
+              alignment: WrapAlignment.center,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(
+                  'Already have an account? ',
                   style: GoogleFonts.inter(
                     fontSize: 13,
-                    fontWeight: FontWeight.w700,
-                    color: colors.brand,
+                    color: colors.textBody,
                   ),
                 ),
+                InkWell(
+                  onTap: () => Navigator.pop(context),
+                  child: Text(
+                    'Sign In',
+                    style: GoogleFonts.inter(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: colors.brand,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _topBar(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+      child: Row(
+        children: [
+          Material(
+            color: colors.surface,
+            shape: CircleBorder(
+              side: BorderSide(color: colors.borderSoft),
+            ),
+            child: IconButton(
+              onPressed: () {
+                if (_step > 0) {
+                  _returnToPreviousStep();
+                } else {
+                  Navigator.pop(context);
+                }
+              },
+              tooltip: 'Back',
+              constraints: const BoxConstraints.tightFor(
+                width: 44,
+                height: 44,
               ),
-            ],
+              padding: EdgeInsets.zero,
+              icon: Icon(AppIcons.back, color: colors.textPrimary),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Padding(
+              padding: const EdgeInsets.only(right: 44),
+              child: Text(
+                'Create account',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: GoogleFonts.inter(
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                  color: colors.textPrimary,
+                ),
+              ),
+            ),
           ),
         ],
       ),
@@ -1181,59 +1313,32 @@ class _SignupScreenState extends State<SignupScreen> {
     return PopScope(
       canPop: _step == 0,
       onPopInvokedWithResult: (didPop, result) {
-        if (!didPop && _step == 1) _returnToAcademicDetails();
+        if (!didPop && _step > 0) _returnToPreviousStep();
       },
       child: Scaffold(
         backgroundColor: colors.background,
-        appBar: AppBar(
-          backgroundColor: colors.background,
-          surfaceTintColor: Colors.transparent,
-          leadingWidth: 70,
-          leading: Padding(
-            padding: const EdgeInsets.only(left: 26),
-            child: Material(
-              color: colors.surface,
-              shape: CircleBorder(
-                side: BorderSide(color: colors.borderSoft),
-              ),
-              child: IconButton(
-                onPressed: () {
-                  if (_step == 1) {
-                    _returnToAcademicDetails();
-                  } else {
-                    Navigator.pop(context);
-                  }
-                },
-                tooltip: 'Back',
-                constraints: const BoxConstraints.tightFor(
-                  width: 44,
-                  height: 44,
-                ),
-                padding: EdgeInsets.zero,
-                icon: Icon(AppIcons.back, color: colors.textPrimary),
-              ),
-            ),
-          ),
-          title: const Text('Sign up'),
-          actions: const [SizedBox(width: 70)],
-        ),
         body: SafeArea(
           child: Column(
             children: [
+              _topBar(context),
               Expanded(
                 child: SingleChildScrollView(
                   controller: _scrollController,
                   keyboardDismissBehavior:
                       ScrollViewKeyboardDismissBehavior.onDrag,
-                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+                  padding: const EdgeInsets.fromLTRB(20, 14, 20, 24),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       _progress(context),
-                      const SizedBox(height: 28),
-                      _screenHeading(context),
-                      const SizedBox(height: 20),
+                      SizedBox(height: _step == 0 ? 14 : 28),
+                      if (_step != 0) ...[
+                        _screenHeading(context),
+                        const SizedBox(height: 20),
+                      ],
                       if (_step == 0)
+                        _detailsCard(context)
+                      else if (_step == 1)
                         _academicCard(context)
                       else ...[
                         _securityCard(context),

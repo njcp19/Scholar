@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:intl/intl.dart';
 import 'package:share_plus/share_plus.dart';
 
 import '../theme/app_theme.dart';
@@ -133,8 +132,9 @@ class ReceiptHeroCard extends StatelessWidget {
 
 class ReceiptLayout extends StatelessWidget {
   final String heading;
+  final String caption;
+  final bool allocationReceipt;
   final double amount;
-  final DateTime dateTime;
   final List<ReceiptDetailRow> rows;
   final String? note;
   final String footer;
@@ -143,16 +143,14 @@ class ReceiptLayout extends StatelessWidget {
   const ReceiptLayout({
     super.key,
     required this.heading,
+    required this.caption,
+    required this.allocationReceipt,
     required this.amount,
-    required this.dateTime,
     required this.rows,
     this.note,
     required this.footer,
     this.shareSubject = 'Scholar Wallet receipt',
   });
-
-  String get _formattedDate =>
-      DateFormat('MMM d, yyyy · h:mm a').format(dateTime);
 
   List<ReceiptDetailRow> get _visibleRows =>
       rows.where((row) => row.isVisible).toList(growable: false);
@@ -187,188 +185,37 @@ class ReceiptLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: context.colors.background,
-      appBar: AppBar(
-        automaticallyImplyLeading: false,
-        backgroundColor: context.colors.background,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: true,
-        leadingWidth: 70,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 26),
-          child: Material(
-            color: context.colors.surface,
-            shape: CircleBorder(
-              side: BorderSide(color: context.colors.borderSoft),
-            ),
-            child: IconButton(
-              onPressed: () => Navigator.maybePop(context),
-              tooltip: 'Back',
-              constraints: const BoxConstraints.tightFor(
-                width: 44,
-                height: 44,
-              ),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                AppIcons.back,
-                color: context.colors.textPrimary,
-                size: 21,
-              ),
-            ),
+    return ReceiptScaffold(
+      title: heading,
+      subtitle: caption,
+      amount: amount,
+      amountColor:
+          allocationReceipt ? const Color(0xFF0F7B4F) : const Color(0xFF1B2433),
+      rows: [
+        for (final row in _visibleRows)
+          ReceiptRow(
+            label: row.label,
+            value: row.shareValue,
+            valueColor: row.statusLabel?.trim().isNotEmpty == true
+                ? row.statusColor
+                : null,
           ),
-        ),
-        title: Text(
-          'Receipt',
-          style: TextStyle(
-            color: context.colors.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.only(right: 26),
-            child: Material(
-              color: context.colors.surface,
-              shape: CircleBorder(
-                side: BorderSide(color: context.colors.borderSoft),
-              ),
-              child: IconButton(
-                onPressed: () => _share(context),
-                tooltip: 'Share receipt',
-                constraints: const BoxConstraints.tightFor(
-                  width: 44,
-                  height: 44,
-                ),
-                padding: EdgeInsets.zero,
-                icon: Icon(
-                  Icons.share_outlined,
-                  color: context.colors.brand,
-                  size: 21,
-                ),
-              ),
-            ),
-          ),
-        ],
-      ),
-      body: SafeArea(
-        top: false,
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-          children: [
-            _hero,
-            const SizedBox(height: 16),
-            AppCard(
-              radius: 22,
-              shadow: true,
-              padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 6),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  for (var index = 0; index < _visibleRows.length; index++) ...[
-                    if (index > 0)
-                      const Divider(
-                        height: 1,
-                        thickness: 1,
-                        color: Color(0xFFEEF1F6),
-                      ),
-                    _detailRow(context, _visibleRows[index]),
-                  ],
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            PrimaryButton(
-              label: 'Done',
-              icon: AppIcons.check,
-              minHeight: 56,
-              borderRadius: 18,
-              shadow: true,
-              onPressed: () => Navigator.pop(context),
-            ),
-            const SizedBox(height: 10),
-            SecondaryButton(
-              label: 'Share receipt',
-              icon: Icons.share_outlined,
-              foregroundColor: context.colors.brand,
-              iconColor: context.colors.brand,
-              minHeight: 52,
-              borderColor: const Color(0xFFE3E8EF),
-              borderRadius: 18,
-              onPressed: () => _share(context),
-            ),
-            const SizedBox(height: 24),
-            Text(
-              footer,
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: context.colors.textBody,
-                fontSize: 11.5,
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget get _hero => ReceiptHeroCard(
-        heading: heading,
-        amount: amount,
-        dateLabel: _formattedDate,
-      );
-
-  Widget _detailRow(BuildContext context, ReceiptDetailRow row) {
-    final value = row.statusLabel?.trim().isNotEmpty == true
-        ? Align(
-            alignment: Alignment.centerRight,
-            child: StatusChip(
-              row.statusLabel!,
-              color: row.statusColor ?? context.colors.successText,
-              bg: row.statusBackgroundColor ?? context.colors.successBg,
-              borderRadius: 10,
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
-              fontSize: 11,
-              letterSpacing: .3,
-            ),
-          )
-        : Text(
-            row.value!,
-            textAlign: TextAlign.right,
-            style: TextStyle(
-              color: context.colors.textPrimary,
-              fontSize: 13.5,
-              fontWeight: FontWeight.w700,
-            ),
-          );
-
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 13),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            flex: 2,
-            child: Text(
-              row.label,
-              style: TextStyle(
-                color: context.colors.textBody,
-                fontSize: 13.5,
-              ),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: value,
-            ),
-          ),
-        ],
-      ),
+      ],
+      footnote: footer,
+      circleColor:
+          allocationReceipt ? const Color(0xFFE3F6EC) : const Color(0xFFE8F0FB),
+      iconColor:
+          allocationReceipt ? const Color(0xFF0F7B4F) : const Color(0xFF1E5AA8),
+      icon: allocationReceipt ? AppIcons.check : Icons.arrow_upward_rounded,
+      onClose: () {
+        Navigator.maybePop(context);
+      },
+      onDone: () {
+        Navigator.pop(context);
+      },
+      onShare: () {
+        _share(context);
+      },
     );
   }
 }

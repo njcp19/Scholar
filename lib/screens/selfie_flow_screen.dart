@@ -5,6 +5,7 @@ import 'package:flutter/services.dart';
 
 import '../theme/app_theme.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/signup_progress.dart';
 import '../widgets/widgets.dart';
 import '../services/selfie_service.dart';
 
@@ -81,103 +82,102 @@ class _SelfieIntroScreenState extends State<SelfieIntroScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: const Color(0xFFF5F7FA),
       appBar: _SelfieWizardAppBar(onBack: () => Navigator.pop(context)),
-      body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          children: [
-            const _SelfieProgress(),
-            const SizedBox(height: 28),
-            Text(
-              'Take a selfie',
-              style: TextStyle(
-                color: colors.textPrimary,
-                fontSize: 30,
-                fontWeight: FontWeight.w800,
-                height: 1.15,
-              ),
-            ),
-            const SizedBox(height: 8),
-            Text(
-              'One selfie helps the administrator confirm that you are the student who registered.',
-              style: TextStyle(
-                color: colors.textBody,
-                fontSize: 14,
-                height: 1.5,
-              ),
-            ),
-            const SizedBox(height: 20),
-            const _SelfieGuideCard(),
-            const SizedBox(height: 12),
-            const Wrap(
-              spacing: 8,
-              runSpacing: 8,
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
               children: [
-                _SelfieTip(
-                  label: 'Good lighting',
-                  icon: AppIcons.sun,
-                  iconColor: Color(0xFFF0A020),
+                const SignupProgress(step: 5, label: 'Take a selfie'),
+                const SizedBox(height: 26),
+                const Column(
+                  children: [
+                    Text(
+                      'Take a clear selfie',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF1A2530),
+                        fontSize: 22,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    SizedBox(height: 8),
+                    Text(
+                      'This becomes your profile picture and helps the '
+                      'administrator verify you.',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        color: Color(0xFF4A5568),
+                        fontSize: 14,
+                        height: 1.5,
+                      ),
+                    ),
+                  ],
                 ),
-                _SelfieTip(
-                  label: 'No mask or sunglasses',
-                  icon: AppIcons.cancel,
-                  iconColor: Color(0xFF1E5AA8),
+                const SizedBox(height: 24),
+                const _SelfieGuideCard(),
+                const SizedBox(height: 22),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 14,
+                  ),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    border: Border.all(color: const Color(0xFFE3E8EF)),
+                    borderRadius: BorderRadius.circular(22),
+                  ),
+                  child: const Text(
+                    'Face the camera in good light.\n'
+                    'No sunglasses, mask or hat.\n'
+                    'Only you in the photo.',
+                    style: TextStyle(
+                      color: Color(0xFF2B3544),
+                      fontSize: 14,
+                      height: 1.6,
+                    ),
+                  ),
                 ),
-                _SelfieTip(
-                  label: 'Face the camera',
-                  icon: AppIcons.userCheck,
-                  iconColor: Color(0xFF1FB886),
+                const SizedBox(height: 10),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 14,
+                    vertical: 10,
+                  ),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFFFF1D0),
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                  child: const Text(
+                    'You can take this only once. To retake it later, ask the administrator.',
+                    style: TextStyle(
+                      color: Color(0xFF5B3F00),
+                      fontSize: 13,
+                      height: 1.5,
+                    ),
+                  ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
-            AppCard(
-              radius: 18,
-              padding: const EdgeInsets.all(16),
-              backgroundColor: colors.brandTint,
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(AppIcons.shieldCheck, color: colors.brand, size: 22),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Text(
-                      'Used to verify your registration and shown as your profile picture. Only you and an administrator can see it.',
-                      style: TextStyle(
-                        color: colors.brandTintText,
-                        fontSize: 14,
-                        height: 1.45,
-                      ),
-                    ),
-                  ),
-                ],
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+              child: PrimaryButton(
+                label: 'Take selfie',
+                minHeight: 56,
+                borderRadius: 18,
+                fontSize: 16,
+                loading: _openingCamera,
+                onPressed: _openingCamera ? null : _takeSelfie,
               ),
             ),
-            const SizedBox(height: 24),
-            PrimaryButton(
-              label: 'Take selfie',
-              icon: Icons.camera_alt_outlined,
-              minHeight: 56,
-              borderRadius: 18,
-              shadow: true,
-              loading: _openingCamera,
-              onPressed: _openingCamera ? null : _takeSelfie,
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'You can submit your selfie once. An administrator can ask for a new one if needed.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: colors.textBody,
-                fontSize: 13,
-                height: 1.45,
-              ),
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
@@ -238,7 +238,7 @@ class _SelfieReviewScreenState extends State<SelfieReviewScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
           children: [
-            const _SelfieProgress(),
+            const SignupProgress(step: 5, label: 'Take a selfie'),
             const SizedBox(height: 28),
             Text(
               'Review your selfie',
@@ -259,40 +259,29 @@ class _SelfieReviewScreenState extends State<SelfieReviewScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            AppCard(
-              radius: 24,
-              padding: const EdgeInsets.all(14),
-              child: Column(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(20),
-                    child: SizedBox(
-                      width: double.infinity,
-                      height: 280,
-                      child: Image.file(
-                        _photo,
-                        fit: BoxFit.cover,
-                        errorBuilder: (_, __, ___) => ColoredBox(
-                          color: colors.brandTint,
-                          child: Icon(
-                            AppIcons.user,
-                            color: colors.brand.withValues(alpha: .48),
-                            size: 72,
-                          ),
-                        ),
-                      ),
+            Container(
+              width: 240,
+              height: 240,
+              clipBehavior: Clip.antiAlias,
+              decoration: const BoxDecoration(
+                color: Color(0xFFE8F0FB),
+                shape: BoxShape.circle,
+                border: Border.fromBorderSide(
+                  BorderSide(color: Color(0xFF1E5AA8), width: 4),
+                ),
+              ),
+              child: ClipOval(
+                child: Image.file(
+                  _photo,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, __, ___) => const Center(
+                    child: Icon(
+                      AppIcons.user,
+                      color: Color(0xFF1E5AA8),
+                      size: 96,
                     ),
                   ),
-                  const SizedBox(height: 10),
-                  Text(
-                    'Preview of your selfie',
-                    style: TextStyle(
-                      color: colors.textBody,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
-                    ),
-                  ),
-                ],
+                ),
               ),
             ),
             const SizedBox(height: 12),
@@ -442,86 +431,22 @@ class _SelfieWizardAppBar extends StatelessWidget
           style: IconButton.styleFrom(
             fixedSize: const Size.square(44),
             padding: EdgeInsets.zero,
-            backgroundColor: colors.surface,
-            side: BorderSide(color: colors.borderSoft),
+            backgroundColor: Colors.white,
+            side: const BorderSide(color: Color(0xFFE3E8EF)),
             shape: const CircleBorder(),
           ),
-          icon: Icon(AppIcons.back, color: colors.brand),
+          icon: const Icon(AppIcons.back, color: Color(0xFF1A2530)),
         ),
       ),
-      title: Text.rich(
-        TextSpan(
-          children: [
-            TextSpan(
-              text: 'Scholar ',
-              style: TextStyle(
-                color: colors.brand,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-            TextSpan(
-              text: 'Wallet',
-              style: TextStyle(
-                color: colors.accentGold,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ],
+      title: Text(
+        'Create account',
+        style: TextStyle(
+          color: colors.textPrimary,
+          fontSize: 18,
+          fontWeight: FontWeight.w700,
         ),
-        style: const TextStyle(fontSize: 18),
       ),
       actions: const [SizedBox(width: 70)],
-    );
-  }
-}
-
-class _SelfieProgress extends StatelessWidget {
-  const _SelfieProgress();
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Column(
-      children: [
-        Row(
-          children: [
-            Expanded(
-              child: Text(
-                'Step 3 of 3',
-                style: TextStyle(
-                  color: colors.textLabel,
-                  fontSize: 14,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
-            Text(
-              'Verify it’s you',
-              style: TextStyle(
-                color: colors.brand,
-                fontSize: 14,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 8),
-        Row(
-          children: List.generate(
-            3,
-            (index) => Expanded(
-              child: Container(
-                height: 6,
-                margin: EdgeInsets.only(right: index == 2 ? 0 : 6),
-                decoration: BoxDecoration(
-                  color: colors.brand,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-              ),
-            ),
-          ),
-        ),
-      ],
     );
   }
 }
@@ -531,186 +456,30 @@ class _SelfieGuideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    return AppCard(
-      radius: 24,
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        children: [
-          AspectRatio(
-            aspectRatio: 1.28,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: ColoredBox(
-                color: colors.brandTint,
-                child: LayoutBuilder(
-                  builder: (context, constraints) => Stack(
-                    fit: StackFit.expand,
-                    children: [
-                      Positioned(
-                        top: constraints.maxHeight * .255,
-                        left: (constraints.maxWidth -
-                                constraints.maxHeight * .33) /
-                            2,
-                        child: Container(
-                          key: const Key('selfie_head'),
-                          width: constraints.maxHeight * .33,
-                          height: constraints.maxHeight * .33,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF9BB5D3),
-                            shape: BoxShape.circle,
-                          ),
-                        ),
-                      ),
-                      Positioned(
-                        top: constraints.maxHeight * .67,
-                        left: constraints.maxWidth * .285,
-                        child: SizedBox(
-                          key: const Key('selfie_shoulders'),
-                          width: constraints.maxWidth * .43,
-                          height: constraints.maxHeight * .33,
-                          child: const CustomPaint(
-                            painter: _SelfieShouldersPainter(),
-                          ),
-                        ),
-                      ),
-                      CustomPaint(
-                        key: const Key('selfie_oval'),
-                        painter: _OvalGuidePainter(colors.brand),
-                      ),
-                    ],
-                  ),
-                ),
-              ),
-            ),
+    return Center(
+      child: Container(
+        key: const Key('selfie_oval'),
+        width: 240,
+        height: 240,
+        decoration: const BoxDecoration(
+          color: Color(0xFFE8F0FB),
+          shape: BoxShape.circle,
+          border: Border.fromBorderSide(
+            BorderSide(color: Color(0xFF1E5AA8), width: 4),
           ),
-          const SizedBox(height: 10),
-          Text(
-            'Center your face inside the oval',
-            style: TextStyle(
-              color: colors.textBody,
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _SelfieShouldersPainter extends CustomPainter {
-  const _SelfieShouldersPainter();
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final path = Path()
-      ..moveTo(0, size.height)
-      ..lineTo(0, size.height / 2)
-      ..cubicTo(
-        0,
-        size.height * .224,
-        size.width * .224,
-        0,
-        size.width / 2,
-        0,
-      )
-      ..cubicTo(
-        size.width * .776,
-        0,
-        size.width,
-        size.height * .224,
-        size.width,
-        size.height / 2,
-      )
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()..color = const Color(0xFF9BB5D3),
-    );
-  }
-
-  @override
-  bool shouldRepaint(covariant _SelfieShouldersPainter oldDelegate) => false;
-}
-
-class _OvalGuidePainter extends CustomPainter {
-  final Color color;
-
-  const _OvalGuidePainter(this.color);
-
-  @override
-  void paint(Canvas canvas, Size size) {
-    final paint = Paint()
-      ..color = color
-      ..strokeWidth = 2.5
-      ..style = PaintingStyle.stroke;
-    final center = Offset(size.width / 2, size.height / 2);
-    final radiusX = size.width * .27;
-    final radiusY = size.height * .43;
-    const segmentCount = 44;
-    for (var index = 0; index < segmentCount; index += 2) {
-      final start = index * 2 * 3.141592653589793 / segmentCount;
-      final end = (index + 1) * 2 * 3.141592653589793 / segmentCount;
-      canvas.drawArc(
-        Rect.fromCenter(
-          center: center,
-          width: radiusX * 2,
-          height: radiusY * 2,
         ),
-        start,
-        end - start,
-        false,
-        paint,
-      );
-    }
-  }
-
-  @override
-  bool shouldRepaint(covariant _OvalGuidePainter oldDelegate) =>
-      oldDelegate.color != color;
-}
-
-class _SelfieTip extends StatelessWidget {
-  final String label;
-  final IconData icon;
-  final Color iconColor;
-
-  const _SelfieTip({
-    required this.label,
-    required this.icon,
-    required this.iconColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-      decoration: BoxDecoration(
-        color: colors.surface,
-        border: Border.all(color: colors.borderSoft),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(icon, size: 17, color: iconColor),
-          const SizedBox(width: 7),
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 2,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: colors.textLabel,
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-              ),
+        alignment: Alignment.center,
+        child: const KeyedSubtree(
+          key: Key('selfie_shoulders'),
+          child: KeyedSubtree(
+            key: Key('selfie_head'),
+            child: Icon(
+              AppIcons.user,
+              color: Color(0xFF1E5AA8),
+              size: 96,
             ),
           ),
-        ],
+        ),
       ),
     );
   }

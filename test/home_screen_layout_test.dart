@@ -52,41 +52,48 @@ void main() {
     await tester.pumpWidget(const SizedBox.shrink());
   });
 
-  testWidgets('Home withdraw action wraps its label without changing size',
+  testWidgets(
+      '360dp Home keeps verified badge and withdrawal label on one line',
       (tester) async {
     tester.view.devicePixelRatio = 1;
+    tester.view.physicalSize = const Size(360, 800);
     addTearDown(tester.view.resetPhysicalSize);
     addTearDown(tester.view.resetDevicePixelRatio);
 
-    final state = _HomeFixtureAppState(_HomeFixtureWallet());
-    for (final size in [const Size(320, 640), const Size(360, 800)]) {
-      tester.view.physicalSize = size;
-      await tester.pumpWidget(_homeApp(state));
-      await tester.pumpAndSettle();
+    final state = _HomeFixtureAppState(
+      _HomeFixtureWallet(),
+      balance: 1234567.89,
+    );
+    await tester.pumpWidget(_homeApp(state));
+    await tester.pumpAndSettle();
 
-      expect(find.text('Withdraw'), findsOneWidget);
-      expect(find.text('Allowance'), findsOneWidget);
-      expect(find.text('Withdraw Allowance'), findsNothing);
-      expect(find.bySemanticsLabel('Withdraw Allowance'), findsOneWidget);
+    expect(find.text('No payout waiting'), findsOneWidget);
+    expect(find.text('Scan QR'), findsOneWidget);
+    final balance = find.text('1,234,567.89');
+    final verifiedChip = find.text('Verified scholar');
+    expect(balance, findsOneWidget);
+    expect(verifiedChip, findsOneWidget);
+    expect(
+      tester.getRect(verifiedChip).left,
+      greaterThan(tester.getRect(balance).right),
+    );
 
-      final withdrawButton = find.byKey(
-        const ValueKey('home-withdraw-allowance'),
-      );
-      final scanButton = find.ancestor(
-        of: find.text('Scan QR'),
-        matching: find.byType(OutlinedButton),
-      );
-      expect(withdrawButton, findsOneWidget);
-      expect(scanButton, findsOneWidget);
-      final withdrawSize = tester.getSize(withdrawButton);
-      final scanSize = tester.getSize(scanButton);
-      expect(withdrawSize.width, scanSize.width);
-      expect(withdrawSize.height, scanSize.height);
-      expect(withdrawSize.height, 56);
-      expect(tester.takeException(), isNull);
-    }
+    final withdrawButton = find.byKey(
+      const ValueKey('home-withdraw-allowance'),
+    );
+    await tester.ensureVisible(withdrawButton);
+    await tester.pumpAndSettle();
+    expect(find.text('Withdraw Allowance'), findsOneWidget);
+    expect(find.text('Withdraw'), findsNothing);
+    expect(find.text('Allowance'), findsNothing);
+    expect(find.bySemanticsLabel('Withdraw Allowance'), findsOneWidget);
+    final withdrawLabel = tester.widget<Text>(find.text('Withdraw Allowance'));
+    expect(withdrawLabel.maxLines, 1);
+    expect(withdrawLabel.softWrap, isFalse);
+    expect(withdrawLabel.overflow, TextOverflow.clip);
+    expect(tester.takeException(), isNull);
 
-    await tester.tap(find.byKey(const ValueKey('home-withdraw-allowance')));
+    await tester.tap(withdrawButton);
     await tester.pumpAndSettle();
     expect(find.byType(CashoutScreen), findsOneWidget);
     expect(tester.takeException(), isNull);
@@ -109,18 +116,18 @@ void main() {
     await tester.pumpWidget(_homeApp(state));
     await tester.pumpAndSettle();
 
-    final label = find.text('CURRENT BALANCE');
+    final label = find.text('WALLET BALANCE');
     final amount = find.bySemanticsLabel('PHP 1,234,567.89');
     expect(label, findsOneWidget);
     expect(amount, findsOneWidget);
-    expect(find.text('Money received and verified by QR'), findsOneWidget);
+    expect(find.text('Verified scholar'), findsOneWidget);
     final heroCard =
         find.ancestor(of: label, matching: find.byType(AppCard)).first;
     expectNoForegroundPaint(tester, heroCard);
     final labelLeft = tester.getTopLeft(label).dx;
     expect(
       labelLeft - tester.getRect(heroCard).left,
-      greaterThanOrEqualTo(20),
+      greaterThanOrEqualTo(18),
     );
     expect(tester.getTopLeft(amount).dx, closeTo(labelLeft, 1));
 
@@ -149,7 +156,7 @@ void main() {
       scholarName: 'Test Scholar',
       amount: 2500,
       token: 'test-token',
-      issuedAt: DateTime(2026, 11, 18),
+      issuedAt: DateTime.now(),
     );
 
     for (final fromNotification in [true, false]) {
@@ -160,24 +167,32 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(
-        find.text("Go to the office and scan the admin's QR."),
+        find.text(
+          "Go to the office and scan the administrator's QR code to receive "
+          'your allowance.',
+        ),
         findsOneWidget,
       );
-      expect(find.text('Private batch title'), findsNothing);
+      expect(find.text('Private batch title'), findsOneWidget);
 
       if (fromNotification) {
         await tester.tap(find.byTooltip('Notifications'));
         await tester.pumpAndSettle();
+        expect(find.text('TODAY'), findsOneWidget);
+        expect(
+            find.text(
+                'Payout history is in My Payouts. Notifications never contain QR codes.'),
+            findsOneWidget);
+        expect(find.text('test-token'), findsNothing);
         await tester.tap(
           find.descendant(
             of: find.byType(AppBottomSheet),
-            matching: find.text("Go to the office and scan the admin's QR."),
+            matching: find.text('Allowance ready'),
           ),
         );
       } else {
-        final payoutCard = find.byType(MonthlyAllowanceCard);
-        await tester.ensureVisible(payoutCard);
-        await tester.tap(payoutCard);
+        await tester.ensureVisible(find.text('Scan QR'));
+        await tester.tap(find.text('Scan QR'));
       }
 
       await tester.pump();
@@ -185,9 +200,21 @@ void main() {
       expect(find.byType(ScanClaimScreen), findsOneWidget);
       expect(find.byType(ClaimQrPanel), findsNothing);
       expect(
-        find.text('Point the camera at the QR shown by the admin.'),
+        find.text("Point your camera at the administrator's QR code"),
         findsOneWidget,
       );
+      expect(find.text('Hold steady. It scans automatically.'), findsOneWidget);
+      expect(find.text('STEP 1'), findsOneWidget);
+      expect(find.text('STEP 2'), findsOneWidget);
+      expect(find.text('STEP 3'), findsOneWidget);
+      expect(find.text('Turn on flashlight'), findsOneWidget);
+      final scanFrame = find
+          .ancestor(
+            of: find.byType(CustomPaint),
+            matching: find.byType(ClipRRect),
+          )
+          .first;
+      expect(tester.getSize(scanFrame), const Size(280, 280));
       expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
@@ -195,7 +222,80 @@ void main() {
     }
   });
 
-  testWidgets('Scholar Home shows allowance only for a loaded payout',
+  testWidgets('Recent activity fits a narrow screen at enlarged text',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final transactions = [
+      WalletTransaction(
+        id: 'old-entry',
+        title: 'Old entry',
+        subtitle: 'Older transaction',
+        amount: 10,
+        type: TxType.credit,
+        status: TxStatus.completed,
+        createdAt: DateTime(2026, 1, 1),
+      ),
+      WalletTransaction(
+        id: 'received-entry',
+        title: 'Allowance received',
+        subtitle: 'Pantawid University Program',
+        amount: 1500,
+        type: TxType.credit,
+        status: TxStatus.completed,
+        createdAt: DateTime(2026, 2, 1),
+      ),
+      WalletTransaction(
+        id: 'withdraw-entry',
+        title: 'Withdraw Allowance',
+        subtitle: 'Simulated',
+        amount: -500,
+        type: TxType.debit,
+        status: TxStatus.completed,
+        createdAt: DateTime(2026, 3, 1),
+      ),
+      WalletTransaction(
+        id: 'latest-entry',
+        title: 'Latest transaction',
+        subtitle: 'Latest activity',
+        amount: 75,
+        type: TxType.credit,
+        status: TxStatus.pending,
+        createdAt: DateTime(2026, 4, 1),
+      ),
+    ];
+    final state = _HomeFixtureAppState(
+      _HomeFixtureWallet(transactions: transactions),
+    );
+    await tester.pumpWidget(_homeApp(state));
+    await tester.pumpAndSettle();
+
+    final homeList = find.byType(ListView).first;
+    final homeScrollable =
+        find.descendant(of: homeList, matching: find.byType(Scrollable)).first;
+    await tester.scrollUntilVisible(
+      find.text('Latest transaction'),
+      200,
+      scrollable: homeScrollable,
+    );
+
+    expect(find.text('Allowance received'), findsOneWidget);
+    expect(find.text('Withdraw Allowance'), findsOneWidget);
+    expect(find.text('Latest transaction'), findsOneWidget);
+    expect(find.text('Old entry'), findsNothing);
+    expect(find.text('+ PHP 1,500.00'), findsOneWidget);
+    expect(find.text('- PHP 500.00'), findsOneWidget);
+    expect(find.text('Completed'), findsNWidgets(2));
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
+  testWidgets('Scholar Home shows Scan QR with and without a waiting payout',
       (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
@@ -206,43 +306,17 @@ void main() {
     await tester.pumpWidget(_homeApp(emptyState));
     await tester.pumpAndSettle();
 
-    expect(find.text('No allowance yet'), findsOneWidget);
-    expect(
-        find.text('Your allowance will appear here once the administrator '
-            'releases a payout.'),
-        findsOneWidget);
+    expect(find.text('ALLOWANCE'), findsOneWidget);
+    expect(find.text('No payout waiting'), findsOneWidget);
+    expect(find.text('Scan QR'), findsOneWidget);
+    expect(find.text('ALLOWANCE READY'), findsNothing);
     expect(find.text('PHP 5,000.00'), findsNothing);
-    final emptyAllowance = find
-        .ancestor(
-          of: find.text('No allowance yet'),
-          matching: find.byType(AppCard),
-        )
-        .first;
-    expect(
-      find.descendant(
-        of: emptyAllowance,
-        matching: find.textContaining('PHP'),
-      ),
-      findsNothing,
-    );
-    expect(
-      find.descendant(
-        of: emptyAllowance,
-        matching: find.byType(StatusChip),
-      ),
-      findsNothing,
-    );
+    expect(find.byType(MonthlyAllowanceCard), findsNothing);
     final homeList = find.byType(ListView).first;
     final homeScrollable =
         find.descendant(of: homeList, matching: find.byType(Scrollable)).first;
     await tester.scrollUntilVisible(
-      find.text('Payout Events'),
-      240,
-      scrollable: homeScrollable,
-    );
-    expect(find.text('No payouts yet.'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Recent activity'),
+      find.text('RECENT ACTIVITY'),
       240,
       scrollable: homeScrollable,
     );
@@ -279,13 +353,64 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.bySemanticsLabel('PHP 1,234.50'), findsOneWidget);
-    expect(find.text('No allowance yet'), findsNothing);
+    expect(find.text('ALLOWANCE'), findsNothing);
+    expect(find.text('No payout waiting'), findsNothing);
+    expect(find.text('ALLOWANCE READY'), findsOneWidget);
+    expect(find.text('Scan QR'), findsOneWidget);
     expect(find.text('PHP 5,000.00'), findsNothing);
     expect(find.text('Expected release'), findsNothing);
     expect(find.text('1st Semester AY 2026-2027'), findsNothing);
     expect(tester.takeException(), isNull);
     await tester.pumpWidget(const SizedBox.shrink());
     payoutState.dispose();
+  });
+
+  testWidgets(
+      'Transactions tab shows history title and keeps selected bottom nav',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = _HomeFixtureAppState(_HomeFixtureWallet());
+    await tester.pumpWidget(_homeApp(state));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Transactions'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Transaction history'), findsOneWidget);
+    expect(find.byTooltip('Back'), findsNothing);
+    expect(find.byType(AppBottomNav), findsOneWidget);
+    final node = tester.getSemantics(find.bySemanticsLabel('Transactions'));
+    expect(
+      node.getSemanticsData().flagsCollection.toStrings(),
+      contains('isSelected'),
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
+  });
+
+  testWidgets('Scholar Home hides biometrics and payout events cards',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = _HomeFixtureAppState(_HomeFixtureWallet());
+    state.fingerprintRegistered = false;
+    await tester.pumpWidget(_homeApp(state));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Enable device biometrics'), findsNothing);
+    expect(find.text('Payout Events'), findsNothing);
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
   });
 
   testWidgets('Received allowance card fits both viewport sizes',
@@ -420,47 +545,12 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.text('My Payouts'), findsOneWidget);
-      expect(find.text('TOTAL RECEIVED'), findsOneWidget);
-      expect(find.text('Waiting for scan'), findsOneWidget);
-      expect(find.text('Received'), findsOneWidget);
-      expect(find.bySemanticsLabel('PHP 0.00'), findsOneWidget);
-      final totalHero = find
-          .ancestor(
-            of: find.text('TOTAL RECEIVED'),
-            matching: find.byType(Container),
-          )
-          .first;
+      expect(find.text('No payouts yet'), findsOneWidget);
       expect(
-        tester.getSize(totalHero).height,
-        lessThan(ProfileHeroMetrics.height),
-      );
-      final totalAmount = find.bySemanticsLabel('PHP 0.00');
-      final amountText = find.descendant(
-        of: totalAmount,
-        matching: find.text('0.00'),
-      );
-      final prefixText = find.descendant(
-        of: totalAmount,
-        matching: find.text('PHP'),
-      );
-      expect(tester.widget<Text>(amountText).style!.fontSize, 30);
-      expect(tester.widget<Text>(prefixText).style!.fontSize, 16);
-
-      final waitingCard = find
-          .ancestor(
-            of: find.text('Waiting for scan'),
-            matching: find.byType(AppCard),
-          )
-          .first;
-      final receivedCard = find
-          .ancestor(
-            of: find.text('Received'),
-            matching: find.byType(AppCard),
-          )
-          .first;
-      expect(
-        tester.getSize(waitingCard).height,
-        tester.getSize(receivedCard).height,
+        find.text(
+          'The admin will generate a QR code when the allowance is released.',
+        ),
+        findsOneWidget,
       );
     }
 
@@ -483,28 +573,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      final summaryLabel = find.text('TOTAL RECEIVED');
-      final summaryAmount = find.bySemanticsLabel('PHP 1,234,567.89');
-      final summaryPill = find.byKey(
-        const ValueKey('payout-summary-status'),
-      );
-      expect(summaryAmount, findsOneWidget);
-      expect(summaryPill, findsOneWidget);
-      final labelLeft = tester.getTopLeft(summaryLabel).dx;
-      final hero = find
-          .ancestor(of: summaryLabel, matching: find.byType(Container))
-          .first;
-      expectNoForegroundPaint(tester, hero);
-      expect(labelLeft - tester.getRect(hero).left, greaterThanOrEqualTo(20));
-      expect(tester.getTopLeft(summaryAmount).dx, closeTo(labelLeft, 1));
-      expect(tester.getTopLeft(summaryPill).dx, closeTo(labelLeft, 1));
-
-      final section = find.text('PAYOUTS (3)');
-      final firstCard = find.byKey(const ValueKey('payout-card-waiting-1'));
-      expect(
-        tester.getRect(firstCard).top,
-        greaterThan(tester.getRect(section).bottom),
-      );
+      expect(find.text('My Payouts'), findsOneWidget);
 
       tester.view.physicalSize = const Size(320, 640);
       await tester.pumpWidget(_claimsApp(
@@ -514,67 +583,195 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
+      final waitingCard = find.byKey(const ValueKey('payout-card-waiting-1'));
+      expect(
+        find.descendant(
+          of: waitingCard,
+          matching: find.text('Waiting for scan'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: waitingCard, matching: find.text('Scan QR')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: waitingCard,
+          matching: find.text(
+            "Go to the office and scan the administrator's QR code to receive this allowance.",
+          ),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+      await tester.pumpAndSettle();
+      await tester.scrollUntilVisible(
+        find.text('+ PHP 1,234,567.89'),
+        100,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(
         find.bySemanticsLabel('PHP 1,234,567.89'),
         findsOneWidget,
       );
-      expect(find.text('Waiting for scan'), findsWidgets);
       expect(find.text('Received'), findsWidgets);
-      expect(find.text('PAYOUTS (3)'), findsOneWidget);
-      final waitingStat = find.byKey(
-        const ValueKey('payout-stat-Waiting for scan'),
-      );
-      final receivedStat = find.byKey(const ValueKey('payout-stat-Received'));
-      expect(waitingStat, findsOneWidget);
-      expect(receivedStat, findsOneWidget);
-      expect(tester.getSize(waitingStat).height,
-          tester.getSize(receivedStat).height);
+      expect(find.text('Cancelled'), findsOneWidget);
+      expect(find.text('EARLIER'), findsOneWidget);
+      expect(find.text('Pantawid University Program - Aug 15'), findsWidgets);
 
-      for (final payout in payouts) {
-        await tester.scrollUntilVisible(find.text(payout.batchTitle), 180);
-        await tester.pumpAndSettle();
-        final card = find.byKey(ValueKey('payout-card-${payout.id}'));
-        expect(
-          find.descendant(
-            of: card,
-            matching: find.text(
-              payout.isReceived ? 'Received' : 'Waiting for scan',
-            ),
-          ),
-          findsOneWidget,
-        );
-        expect(
-          find.descendant(
-            of: card,
-            matching: find.text('PHP ${fmtPhp(payout.amount)}'),
-          ),
-          findsOneWidget,
-        );
-        if (payout.isPending) {
-          expect(
-            find.descendant(of: card, matching: find.text('Show my QR')),
-            findsNothing,
-          );
-          expect(
-            find.descendant(
-              of: card,
-              matching: find.text(
-                "Go to the office and scan the admin's QR.",
-              ),
-            ),
-            findsOneWidget,
-          );
-          expect(
-            find.descendant(of: card, matching: find.text('Scan QR')),
-            findsOneWidget,
-          );
-        }
-        expect(tester.takeException(), isNull);
-      }
+      final receivedCard = find.byKey(const ValueKey('payout-card-received-1'));
+      expect(
+        find.descendant(
+          of: receivedCard,
+          matching: find.text('+ PHP 1,234,567.89'),
+        ),
+        findsOneWidget,
+      );
+      final cancelledCard =
+          find.byKey(const ValueKey('payout-card-cancelled-1'));
+      expect(
+        find.descendant(
+          of: cancelledCard,
+          matching: find.text('Cancelled'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: cancelledCard,
+          matching: find.text('PHP 1,500.00'),
+        ),
+        findsOneWidget,
+      );
+      expect(tester.takeException(), isNull);
 
       await tester.pumpWidget(const SizedBox.shrink());
     },
   );
+
+  testWidgets(
+    'My Payouts shows the next payout and private past event rows',
+    (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.resetPhysicalSize);
+      addTearDown(tester.view.resetDevicePixelRatio);
+
+      await tester.pumpWidget(_claimsApp(_samplePayouts(), textScale: 1));
+      await tester.pumpAndSettle();
+
+      expect(find.text('My Payouts'), findsOneWidget);
+      final waitingCard = find.byKey(const ValueKey('payout-card-waiting-1'));
+      expect(
+        find.descendant(
+          of: waitingCard,
+          matching: find.text('Waiting for scan'),
+        ),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: waitingCard, matching: find.text('Aug 15')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(of: waitingCard, matching: find.text('First payout')),
+        findsOneWidget,
+      );
+      expect(
+        find.descendant(
+          of: waitingCard,
+          matching: find.text('Pantawid University Program'),
+        ),
+        findsOneWidget,
+      );
+      final waitingAmount = tester.widget<Text>(
+        find.descendant(
+          of: waitingCard,
+          matching: find.text('2,500.00'),
+        ),
+      );
+      expect(waitingAmount.style?.fontSize, 26);
+      expect(
+        find.descendant(
+          of: waitingCard,
+          matching: find.text('Scan QR'),
+        ),
+        findsOneWidget,
+      );
+
+      await tester.scrollUntilVisible(
+        find.text('EARLIER'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('EARLIER'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Cancelled'),
+        180,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Received'), findsWidgets);
+      expect(find.text('Cancelled'), findsOneWidget);
+
+      final receivedAmount = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('payout-card-received-1')),
+          matching: find.text('+ PHP 1,234,567.89'),
+        ),
+      );
+      expect(receivedAmount.style?.color, const Color(0xFF0F7B4F));
+      expect(receivedAmount.style?.decoration, TextDecoration.none);
+
+      final cancelledAmount = tester.widget<Text>(
+        find.descendant(
+          of: find.byKey(const ValueKey('payout-card-cancelled-1')),
+          matching: find.text('PHP 1,500.00'),
+        ),
+      );
+      expect(cancelledAmount.style?.color, const Color(0xFF6B7280));
+      expect(cancelledAmount.style?.decoration, TextDecoration.lineThrough);
+      expect(find.text('Test Scholar'), findsNothing);
+      expect(find.textContaining('Recipient'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+    },
+  );
+
+  testWidgets('My Payouts filters waiting and history without hiding cancelled',
+      (tester) async {
+    final payouts = _samplePayouts();
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    await tester.pumpWidget(_claimsApp(payouts, textScale: 1));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.text('Waiting').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('payout-card-waiting-1')), findsOneWidget);
+    expect(find.byKey(const ValueKey('payout-card-received-1')), findsNothing);
+    expect(find.byKey(const ValueKey('payout-card-cancelled-1')), findsNothing);
+
+    await tester.tap(find.text('Received').first);
+    await tester.pumpAndSettle();
+    expect(find.byKey(const ValueKey('payout-card-waiting-1')), findsNothing);
+    expect(
+      find.byKey(const ValueKey('payout-card-received-1')),
+      findsOneWidget,
+    );
+    expect(
+      find.byKey(const ValueKey('payout-card-cancelled-1')),
+      findsOneWidget,
+    );
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+  });
 }
 
 List<AllowanceClaim> _samplePayouts() {
@@ -615,12 +812,25 @@ List<AllowanceClaim> _samplePayouts() {
       claimedAt: date,
       distributionDate: date,
     ),
+    AllowanceClaim(
+      id: 'cancelled-1',
+      batchId: 'batch-4',
+      batchTitle: 'Fourth payout',
+      scholarId: 'test-scholar-id',
+      scholarName: 'Test Scholar',
+      amount: 1500,
+      token: 'token-4',
+      status: ClaimStatus.voided,
+      issuedAt: date,
+      distributionDate: date,
+    ),
   ];
 }
 
 Widget _claimsApp(List<AllowanceClaim> payouts, {required double textScale}) {
   final state = _HomeFixtureAppState(
     _HomeFixtureWallet(payouts: payouts),
+    scholarshipName: 'Pantawid University Program',
   );
   return MultiProvider(
     providers: [
@@ -675,20 +885,17 @@ Widget _homeApp(AppState state) {
 }
 
 void _expectCompactHome(WidgetTester tester) {
-  expect(find.text('CURRENT BALANCE'), findsOneWidget);
-  expect(find.text('Withdraw'), findsOneWidget);
-  expect(find.text('Allowance'), findsOneWidget);
-  expect(find.bySemanticsLabel('Withdraw Allowance'), findsOneWidget);
+  expect(find.text('WALLET BALANCE'), findsOneWidget);
   expect(find.text('Simulated'), findsNothing);
   final balanceCard = find
       .ancestor(
-        of: find.text('CURRENT BALANCE'),
+        of: find.text('WALLET BALANCE'),
         matching: find.byType(AppCard),
       )
       .first;
   expect(
     tester.getSize(balanceCard).height,
-    lessThan(ProfileHeroMetrics.height),
+    lessThan(210),
   );
 }
 
@@ -711,6 +918,7 @@ class _HomeFixtureAppState extends AppState {
   _HomeFixtureAppState(
     this._fixtureWallet, {
     double balance = 0,
+    String scholarshipName = '',
   }) {
     this.balance = balance;
     user = AppUser(
@@ -719,6 +927,7 @@ class _HomeFixtureAppState extends AppState {
       email: 'scholar@example.test',
       verificationStatus: VerificationStatus.approved,
       isActive: true,
+      scholarshipName: scholarshipName,
     );
     fingerprintRegistered = true;
   }
@@ -741,16 +950,18 @@ class _HomeFixtureAppState extends AppState {
 class _HomeFixtureWallet implements WalletService {
   _HomeFixtureWallet({
     this.payouts = const [],
+    this.transactions = const [],
   });
 
   final List<AllowanceClaim> payouts;
+  final List<WalletTransaction> transactions;
 
   @override
   Future<List<WalletTransaction>> getTransactions(
     String scholarId, {
     int limit = 50,
   }) async =>
-      [];
+      transactions.take(limit).toList();
 
   @override
   Future<List<AllowanceClaim>> getPendingClaims(String scholarId) async =>

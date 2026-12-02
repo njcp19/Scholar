@@ -21,7 +21,7 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen> {
   final _email = TextEditingController();
   final _password = TextEditingController();
-  bool _remember = true;
+  final bool _remember = true;
   bool _obscure = true;
   bool _busy = false;
   bool _bioBusy = false;
@@ -140,10 +140,11 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  TextStyle _fieldLabelStyle(BuildContext context) => TextStyle(
-        fontSize: 13,
+  TextStyle _fieldLabelStyle(BuildContext context) => const TextStyle(
+        fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: context.colors.textLabel,
+        color: Color(0xFF5B6678),
+        letterSpacing: 0.06,
       );
 
   InputDecoration _fieldDecoration(
@@ -155,22 +156,25 @@ class _LoginScreenState extends State<LoginScreen> {
     final colors = context.colors;
     OutlineInputBorder border(Color color, {double width = 1}) =>
         OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: color, width: width),
         );
 
     return InputDecoration(
       filled: true,
-      fillColor: colors.background,
+      fillColor: colors.surface,
       hintText: hint,
-      hintStyle: TextStyle(fontSize: 14, color: colors.hint),
-      prefixIcon: Icon(icon, size: 20, color: colors.textBody),
-      prefixIconConstraints: const BoxConstraints(minWidth: 48),
+      hintStyle: const TextStyle(fontSize: 15, color: Color(0xFF5B6678)),
+      prefixIcon: Padding(
+        padding: const EdgeInsets.only(left: 14, right: 10),
+        child: Icon(icon, size: 18, color: const Color(0xFF8A94A6)),
+      ),
+      prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 48),
       suffixIcon: suffix,
-      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-      border: border(colors.border),
-      enabledBorder: border(colors.border),
-      focusedBorder: border(colors.brand, width: 2),
+      contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+      border: border(const Color(0xFFD5DCE7)),
+      enabledBorder: border(const Color(0xFFD5DCE7)),
+      focusedBorder: border(colors.brand, width: 1.5),
     );
   }
 
@@ -178,178 +182,76 @@ class _LoginScreenState extends State<LoginScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(label, style: _fieldLabelStyle(context)),
-          const SizedBox(height: 7),
+          const SizedBox(height: 6),
           SizedBox(
-            height: 50,
+            height: 52,
             child: input,
           ),
         ],
       );
 
-  Widget _hero(BuildContext context, double height, double topInset) {
-    final colors = context.colors;
-    return SizedBox(
-      height: height,
-      width: double.infinity,
-      child: ClipRRect(
-        borderRadius: const BorderRadius.vertical(
-          bottom: Radius.circular(28),
-        ),
-        child: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topLeft,
-              end: Alignment.bottomRight,
-              colors: [colors.header, colors.heroGradientEnd],
-            ),
-          ),
-          child: Stack(
-            children: [
-              Positioned.fill(
-                child: Padding(
-                  padding: EdgeInsets.fromLTRB(20, topInset + 12, 20, 24),
-                  child: Center(
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Container(
-                          width: 76,
-                          height: 76,
-                          decoration: BoxDecoration(
-                            color: colors.onHeader,
-                            borderRadius: BorderRadius.circular(24),
-                            boxShadow: [
-                              BoxShadow(
-                                color:
-                                    colors.textPrimary.withValues(alpha: .12),
-                                blurRadius: 18,
-                                offset: const Offset(0, 7),
-                              ),
-                            ],
-                          ),
-                          alignment: Alignment.center,
-                          child: Image.asset(
-                            'assets/images/logo.png',
-                            width: 54,
-                            height: 54,
-                            fit: BoxFit.contain,
-                            errorBuilder: (context, error, stackTrace) => Icon(
-                              AppIcons.wallet,
-                              size: 40,
-                              color: colors.brand,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        FittedBox(
-                          fit: BoxFit.scaleDown,
-                          child: Text.rich(
-                            TextSpan(
-                              children: [
-                                TextSpan(
-                                  text: 'Scholar ',
-                                  style: TextStyle(
-                                    fontSize: 36,
-                                    fontWeight: FontWeight.w800,
-                                    color: colors.onHeader,
-                                  ),
-                                ),
-                                TextSpan(
-                                  text: 'Wallet',
-                                  style: TextStyle(
-                                    fontSize: 36,
-                                    fontWeight: FontWeight.w800,
-                                    color: colors.accentGold,
-                                  ),
-                                ),
-                              ],
-                            ),
-                            maxLines: 1,
-                            softWrap: false,
-                          ),
-                        ),
-                        const SizedBox(height: 7),
-                        Text(
-                          'Simplifying financial allowances and expense tracking for your scholar life.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14,
-                            height: 1.4,
-                            color: colors.onHeader.withValues(alpha: .88),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _loginCard(BuildContext context) {
     final colors = context.colors;
-    return AppCard(
-      padding: const EdgeInsets.all(16),
-      radius: 22,
-      shadow: true,
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(28),
+        border: Border.all(color: const Color(0xFFE3E8EF)),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF123F86).withValues(alpha: .10),
+            blurRadius: 32,
+            offset: const Offset(0, 14),
+          ),
+        ],
+      ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(
-            'Welcome back',
-            style: TextStyle(
-              fontSize: 24,
-              fontWeight: FontWeight.w700,
-              color: colors.textPrimary,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            'Log in to see your allowance.',
-            style: TextStyle(fontSize: 14, color: colors.textBody),
-          ),
-          const SizedBox(height: 18),
           _field(
             context,
-            'Email address',
+            'EMAIL',
             AppTextField(
               controller: _email,
               maxLines: 1,
               keyboardType: TextInputType.emailAddress,
               textInputAction: TextInputAction.next,
-              style: TextStyle(fontSize: 14, color: colors.textPrimary),
+              style: TextStyle(fontSize: 15, color: colors.textPrimary),
               decoration: _fieldDecoration(
                 context,
-                hint: 'you@example.com',
-                icon: AppIcons.mail,
+                hint: 'name@email.com',
+                icon: Icons.mail_outline,
               ),
             ),
           ),
-          const SizedBox(height: 16),
+          const SizedBox(height: 14),
           _field(
             context,
-            'Password',
+            'PASSWORD',
             AppTextField(
               controller: _password,
               obscureText: _obscure,
               maxLines: 1,
               textInputAction: TextInputAction.done,
               onSubmitted: (_) => _login(),
-              style: TextStyle(fontSize: 14, color: colors.textPrimary),
+              style: TextStyle(fontSize: 15, color: colors.textPrimary),
               decoration: _fieldDecoration(
                 context,
                 hint: 'Password',
-                icon: AppIcons.lock,
+                icon: Icons.lock_outline,
                 suffix: IconButton(
                   tooltip: _obscure ? 'Show password' : 'Hide password',
-                  icon: Icon(
-                    _obscure ? AppIcons.eye : AppIcons.eyeOff,
-                    size: 20,
-                    color: colors.textBody,
+                  constraints:
+                      const BoxConstraints.tightFor(width: 64, height: 48),
+                  padding: EdgeInsets.zero,
+                  icon: Text(
+                    _obscure ? 'Show' : 'Hide',
+                    style: TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w700,
+                      color: colors.brand,
+                    ),
                   ),
                   onPressed: () => setState(() => _obscure = !_obscure),
                 ),
@@ -357,68 +259,46 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Flexible(
-                child: Row(
-                  children: [
-                    SizedBox(
-                      width: 28,
-                      height: 28,
-                      child: Checkbox(
-                        value: _remember,
-                        activeColor: colors.brand,
-                        checkColor: colors.onHeader,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(7),
-                        ),
-                        side: BorderSide(color: colors.border),
-                        onChanged: (value) =>
-                            setState(() => _remember = value ?? true),
-                      ),
-                    ),
-                    const SizedBox(width: 8),
-                    Flexible(
-                      child: Text(
-                        'Remember me',
-                        style: TextStyle(fontSize: 13, color: colors.textBody),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              const SizedBox(width: 12),
-              InkWell(
-                onTap: _forgot,
+          Align(
+            alignment: Alignment.centerRight,
+            child: InkWell(
+              onTap: _forgot,
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 48),
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 4),
-                  child: Text(
-                    'Forgot password?',
-                    style: TextStyle(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w600,
-                      color: colors.brand,
+                  padding: const EdgeInsets.symmetric(horizontal: 4),
+                  child: Align(
+                    alignment: Alignment.centerRight,
+                    child: Transform.translate(
+                      offset: const Offset(0, -4),
+                      child: Text(
+                        'Forgot password?',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w600,
+                          color: colors.brand,
+                        ),
+                      ),
                     ),
                   ),
                 ),
               ),
-            ],
+            ),
           ),
-          const SizedBox(height: 18),
-          DecoratedBox(
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: [
-                BoxShadow(
-                  color: colors.brand.withValues(alpha: .22),
-                  blurRadius: 18,
-                  offset: const Offset(0, 8),
+          const SizedBox(height: 8),
+          Theme(
+            data: Theme.of(context).copyWith(
+              elevatedButtonTheme: ElevatedButtonThemeData(
+                style: ElevatedButton.styleFrom(
+                  textStyle: const TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
                 ),
-              ],
+              ),
             ),
             child: PrimaryButton(
-              label: 'Login',
+              label: 'Sign in',
               onPressed: _busy ? null : _login,
               loading: _busy,
               backgroundColor: colors.brand,
@@ -452,19 +332,25 @@ class _LoginScreenState extends State<LoginScreen> {
       children: [
         Text(
           "Don't have an account? ",
-          style: TextStyle(fontSize: 13, color: colors.textBody),
+          style: TextStyle(fontSize: 14, color: colors.textBody),
         ),
         InkWell(
           onTap: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const SignupScreen()),
           ),
-          child: Text(
-            'Sign up',
-            style: TextStyle(
-              fontSize: 13,
-              fontWeight: FontWeight.w700,
-              color: colors.brand,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 48),
+            child: Align(
+              alignment: Alignment.center,
+              child: Text(
+                'Sign up as a scholar',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                  color: colors.brand,
+                ),
+              ),
             ),
           ),
         ),
@@ -486,31 +372,53 @@ class _LoginScreenState extends State<LoginScreen> {
             isDark ? Brightness.light : Brightness.dark,
       ),
       child: Scaffold(
-        backgroundColor: colors.background,
+        resizeToAvoidBottomInset: true,
+        backgroundColor: colors.canvas,
         body: SafeArea(
           top: false,
           child: LayoutBuilder(
             builder: (context, constraints) {
-              final textScale = MediaQuery.textScalerOf(context).scale(1);
               final topInset = MediaQuery.paddingOf(context).top;
-              final compact = constraints.maxWidth < 360;
-              final contentHeight = math.max(
-                constraints.maxHeight * .4,
-                (compact ? 320.0 : 280.0) * textScale,
+              final media = MediaQuery.of(context);
+              final textWidth = constraints.maxWidth - 24 - 150;
+              final defaultStyle = DefaultTextStyle.of(context).style;
+              double measureHeroText(String text, TextStyle style) {
+                final painter = TextPainter(
+                  text: TextSpan(
+                    text: text,
+                    style: defaultStyle.merge(style),
+                  ),
+                  textDirection: Directionality.of(context),
+                  textScaler: media.textScaler,
+                )..layout(maxWidth: textWidth);
+                return painter.height;
+              }
+
+              final headlineHeight = measureHeroText(
+                'Welcome back',
+                const TextStyle(
+                  fontSize: 30,
+                  height: 1.15,
+                  fontWeight: FontWeight.w700,
+                ),
               );
-              final heroHeight = contentHeight + topInset;
+              final subtitleHeight = measureHeroText(
+                'Sign in to see your allowance and scan your payout.',
+                const TextStyle(fontSize: 14, height: 1.5),
+              );
+              final heroHeight = math.max(
+                330.0,
+                topInset + 118 + headlineHeight + 8 + subtitleHeight + 40,
+              );
               return SingleChildScrollView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: EdgeInsets.only(
-                  bottom: MediaQuery.paddingOf(context).bottom + 20,
-                ),
                 child: Column(
                   children: [
                     Stack(
                       clipBehavior: Clip.none,
                       children: [
-                        _hero(context, heroHeight, topInset),
+                        _LoginHero(height: heroHeight, topInset: topInset),
                         Padding(
                           padding: EdgeInsets.fromLTRB(
                             20,
@@ -522,8 +430,13 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                       ],
                     ),
+                    const Padding(
+                      padding: EdgeInsets.fromLTRB(20, 20, 20, 0),
+                      child: _LoginFeatureRow(),
+                    ),
+                    const SizedBox(height: 24),
                     Padding(
-                      padding: const EdgeInsets.fromLTRB(20, 18, 20, 0),
+                      padding: const EdgeInsets.fromLTRB(20, 0, 20, 32),
                       child: _signupPrompt(context),
                     ),
                   ],
@@ -535,4 +448,329 @@ class _LoginScreenState extends State<LoginScreen> {
       ),
     );
   }
+}
+
+class _LoginHero extends StatelessWidget {
+  const _LoginHero({required this.height, required this.topInset});
+
+  final double height;
+  final double topInset;
+
+  @override
+  Widget build(BuildContext context) {
+    const heroStart = Color(0xFF1E5AA8);
+    const heroEnd = Color(0xFF123F86);
+    return SizedBox(
+      width: double.infinity,
+      height: height,
+      child: ClipRRect(
+        borderRadius: const BorderRadius.vertical(
+          bottom: Radius.circular(44),
+        ),
+        child: DecoratedBox(
+          decoration: const BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topLeft,
+              end: Alignment.bottomRight,
+              colors: [heroStart, heroEnd],
+            ),
+          ),
+          child: Stack(
+            children: [
+              ExcludeSemantics(
+                child: IgnorePointer(
+                  child: Stack(
+                    children: [
+                      Positioned(
+                        top: -60,
+                        right: -70,
+                        child: _heroCircle(240, Colors.white, .07),
+                      ),
+                      Positioned(
+                        left: -60,
+                        top: 150,
+                        child: _heroCircle(180, Colors.white, .06),
+                      ),
+                      Positioned(
+                        right: 46,
+                        top: 200,
+                        child: _heroCircle(16, const Color(0xFFEFC45F), .9),
+                      ),
+                      Positioned(
+                        left: 52,
+                        top: 86,
+                        child: _heroCircle(10, const Color(0xFFEFC45F), .7),
+                      ),
+                      Positioned(
+                        right: 92,
+                        top: 70,
+                        child: _heroCircle(8, Colors.white, .5),
+                      ),
+                      Positioned(
+                        top: 104,
+                        right: 22,
+                        child: Transform.rotate(
+                          angle: .14,
+                          child: Container(
+                            width: 132,
+                            height: 80,
+                            padding: const EdgeInsets.all(12),
+                            decoration: BoxDecoration(
+                              gradient: const LinearGradient(
+                                begin: Alignment.topLeft,
+                                end: Alignment.bottomRight,
+                                colors: [
+                                  Color(0xFFEFC45F),
+                                  Color(0xFFDDA33B),
+                                ],
+                              ),
+                              borderRadius: BorderRadius.circular(18),
+                              boxShadow: [
+                                BoxShadow(
+                                  color: const Color(0xFF08172F)
+                                      .withValues(alpha: .28),
+                                  blurRadius: 24,
+                                  offset: const Offset(0, 10),
+                                ),
+                              ],
+                            ),
+                            child: Stack(
+                              children: [
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      width: 44,
+                                      height: 8,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF2B1D00)
+                                            .withValues(alpha: .22),
+                                        borderRadius: BorderRadius.circular(4),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 10),
+                                    Container(
+                                      width: 78,
+                                      height: 12,
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFF2B1D00)
+                                            .withValues(alpha: .3),
+                                        borderRadius: BorderRadius.circular(6),
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                                Positioned(
+                                  right: 0,
+                                  bottom: 2,
+                                  child: Container(
+                                    width: 22,
+                                    height: 22,
+                                    decoration: BoxDecoration(
+                                      color: const Color(0xFF2B1D00)
+                                          .withValues(alpha: .15),
+                                      shape: BoxShape.circle,
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                      Positioned(
+                        left: 24,
+                        top: 190,
+                        child: Transform.rotate(
+                          angle: -.14,
+                          child: Container(
+                            width: 56,
+                            height: 56,
+                            decoration: BoxDecoration(
+                              color: Colors.white.withValues(alpha: .16),
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              Icons.qr_code_2_rounded,
+                              color: Colors.white,
+                              size: 28,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: topInset + 40,
+                left: 24,
+                right: 24,
+                child: Row(
+                  children: [
+                    Container(
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(15),
+                      ),
+                      alignment: Alignment.center,
+                      child: const Text(
+                        'S',
+                        style: TextStyle(
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF1E5AA8),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    const Expanded(
+                      child: Text(
+                        'Scholar Wallet',
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.w700,
+                          color: Colors.white,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              Positioned(
+                top: topInset + 118,
+                left: 24,
+                right: 150,
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    const Text(
+                      'Welcome back',
+                      style: TextStyle(
+                        fontSize: 30,
+                        height: 1.15,
+                        fontWeight: FontWeight.w700,
+                        color: Colors.white,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Sign in to see your allowance and scan your payout.',
+                      style: TextStyle(
+                        fontSize: 14,
+                        height: 1.5,
+                        color: Colors.white.withValues(alpha: .82),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _heroCircle(double diameter, Color color, double opacity) => Container(
+        width: diameter,
+        height: diameter,
+        decoration: BoxDecoration(
+          color: color.withValues(alpha: opacity),
+          shape: BoxShape.circle,
+        ),
+      );
+}
+
+class _LoginFeature extends StatelessWidget {
+  const _LoginFeature({
+    required this.label,
+    required this.icon,
+    required this.tileColor,
+    required this.iconColor,
+  });
+
+  final String label;
+  final IconData icon;
+  final Color tileColor;
+  final Color iconColor;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        border: Border.all(color: const Color(0xFFE3E8EF)),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Container(
+            width: 32,
+            height: 32,
+            decoration: BoxDecoration(
+              color: tileColor,
+              borderRadius: BorderRadius.circular(10),
+            ),
+            alignment: Alignment.center,
+            child: Icon(icon, color: iconColor, size: 18),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            style: const TextStyle(
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              color: Color(0xFF1A2530),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _LoginFeatureRow extends StatelessWidget {
+  const _LoginFeatureRow();
+
+  @override
+  Widget build(BuildContext context) => const Row(
+        children: [
+          Expanded(
+            child: _LoginFeature(
+              label: 'Scan to claim',
+              icon: Icons.qr_code_2_rounded,
+              tileColor: Color(0xFFE8F0FB),
+              iconColor: Color(0xFF1E5AA8),
+            ),
+          ),
+          SizedBox(width: 10),
+          Expanded(
+            child: _LoginFeature(
+              label: 'Biometric safe',
+              icon: Icons.fingerprint,
+              tileColor: Color(0xFFFFF3D6),
+              iconColor: Color(0xFF7A4E00),
+            ),
+          ),
+          SizedBox(width: 10),
+          Expanded(
+            child: _LoginFeature(
+              label: 'Track payouts',
+              icon: Icons.account_balance_wallet_outlined,
+              tileColor: Color(0xFFE3F6EC),
+              iconColor: Color(0xFF0F6B45),
+            ),
+          ),
+        ],
+      );
 }

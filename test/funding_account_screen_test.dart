@@ -76,22 +76,28 @@ void main() {
     );
     await tester.pumpAndSettle();
 
+    expect(
+      find.text('Allocate Funds is a simulation. No real money moves.'),
+      findsOneWidget,
+    );
     await tester.tap(find.text('Allocate Funds'));
     await tester.pumpAndSettle();
     await tester.enterText(find.byType(TextField).last, '25000');
     await tester.pumpAndSettle();
 
     final actionLabel = find.text('Allocate PHP 25,000.00');
-    await tester.scrollUntilVisible(
-      actionLabel,
-      240,
-      scrollable: find.byType(Scrollable).last,
-    );
     expect(actionLabel, findsOneWidget);
+    expect(tester.getRect(actionLabel).bottom, lessThan(640));
+    expect(find.text('AMOUNT (PHP)'), findsOneWidget);
+    expect(find.text('From funding account'), findsOneWidget);
+    expect(find.text('Sample Bank - 1234'), findsOneWidget);
+    await tester.drag(find.byType(ListView).last, const Offset(0, -300));
+    await tester.pumpAndSettle();
+    expect(find.text('Available fund now'), findsOneWidget);
+    expect(find.text('Available fund after'), findsOneWidget);
     expect(find.text('Sample Bank'), findsWidgets);
-    expect(find.text('•••• 1234'), findsOneWidget);
+    expect(find.text('Scholar Fund - 1234'), findsOneWidget);
     expect(find.textContaining('real bank'), findsNothing);
-    expect(find.textContaining('No real money'), findsNothing);
     expect(find.byType(TextField), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
@@ -126,8 +132,13 @@ void main() {
     expect(find.text('AVAILABLE FUND'), findsOneWidget);
     final amount = find.bySemanticsLabel('PHP 1,234,567.89');
     expect(amount, findsOneWidget);
-    expect(find.text('Reserved for payouts'), findsOneWidget);
-    expect(find.text('Disbursed so far'), findsOneWidget);
+    expect(find.text('RESERVED'), findsOneWidget);
+    expect(find.text('PAID OUT'), findsOneWidget);
+    expect(find.text('Sample Bank'), findsOneWidget);
+    expect(find.text('Scholar Fund - 1234'), findsOneWidget);
+    expect(find.text('Manage'), findsOneWidget);
+    expect(find.text('ACTIVITY'), findsOneWidget);
+    expect(find.text('Funds allocated'), findsOneWidget);
     expect(find.text('Allocate Funds'), findsOneWidget);
 
     final label = find.text('AVAILABLE FUND');
@@ -140,16 +151,16 @@ void main() {
     final labelLeft = tester.getTopLeft(label).dx;
     expect(
       labelLeft - tester.getRect(summaryCard).left,
-      greaterThanOrEqualTo(20),
+      closeTo(22, 1),
     );
     expect(tester.getTopLeft(amount).dx, closeTo(labelLeft, 1));
 
     expectNoForegroundPaint(tester, summaryCard);
     expect(tester.widget<AppCard>(summaryCard).radius, 28);
 
-    await tester.scrollUntilVisible(find.text('FUND ACTIVITY'), 300);
+    await tester.scrollUntilVisible(find.text('ACTIVITY'), 300);
     await tester.pumpAndSettle();
-    expect(find.text('Allocate Funds'), findsNWidgets(2));
+    expect(find.text('Allocate Funds'), findsOneWidget);
     expect(find.textContaining('Funds allocated'), findsOneWidget);
     expect(find.textContaining('Simulated top-up'), findsNothing);
     expect(tester.takeException(), isNull);

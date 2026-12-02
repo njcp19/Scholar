@@ -12,6 +12,56 @@ import 'package:scholar_wallet/widgets/widgets.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
+  testWidgets('no enrolled biometrics shows setup guidance and home action',
+      (tester) async {
+    final state = _BiometricScreenState(
+      biometricService: _NoEnrolledBiometricService(),
+      registered: false,
+    );
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const FingerprintScreen(required: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Set up biometrics'), findsOneWidget);
+    expect(find.text('HOW TO SET UP'), findsOneWidget);
+    expect(find.text('1. Open your phone Settings'), findsOneWidget);
+    expect(find.text('4. Come back and scan again'), findsOneWidget);
+    expect(find.text('Back to Home'), findsOneWidget);
+    expect(find.text('Open phone settings'), findsNothing);
+    expect(find.text('Set up now'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('no biometric hardware keeps the existing unsupported state',
+      (tester) async {
+    final state = _BiometricScreenState(
+      biometricService: _UnsupportedBiometricService(),
+      registered: false,
+    );
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const FingerprintScreen(required: true),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Set up biometrics'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('enabled biometrics screen fits and scrolls at compact scale',
       (tester) async {
     tester.view.physicalSize = const Size(320, 640);
@@ -109,12 +159,34 @@ class _ReadyBiometricService extends BiometricService {
       [BiometricType.fingerprint];
 }
 
-class _BiometricScreenState extends ChangeNotifier implements AppState {
+class _NoEnrolledBiometricService extends BiometricService {
   @override
-  final BiometricService biometric = _ReadyBiometricService();
+  Future<bool> deviceSupportsBiometrics() async => true;
 
   @override
-  bool fingerprintRegistered = true;
+  Future<List<BiometricType>> enrolledBiometrics() async => [];
+}
+
+class _UnsupportedBiometricService extends BiometricService {
+  @override
+  Future<bool> deviceSupportsBiometrics() async => false;
+
+  @override
+  Future<List<BiometricType>> enrolledBiometrics() async => [];
+}
+
+class _BiometricScreenState extends ChangeNotifier implements AppState {
+  _BiometricScreenState({
+    BiometricService? biometricService,
+    bool registered = true,
+  })  : biometric = biometricService ?? _ReadyBiometricService(),
+        fingerprintRegistered = registered;
+
+  @override
+  final BiometricService biometric;
+
+  @override
+  bool fingerprintRegistered;
 
   @override
   DateTime? fingerprintEnrolledAt = DateTime(2026, 11, 21, 10, 30);

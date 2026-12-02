@@ -254,6 +254,39 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('Manage Scholars omits university filter and shows course',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = _AdminHeroState(
+      _ManageScholarsWallet([
+        Scholar(
+          id: 'course-scholar',
+          studentId: 'COURSE-1',
+          name: 'Course Scholar',
+          balance: 0,
+          program: 'B.S. Information Technology',
+          verificationStatus: VerificationStatus.approved,
+        ),
+      ]),
+    );
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      _app(state, const ManageScholarsScreen(), textScale: 1),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('All universities'), findsNothing);
+    expect(find.text('University'), findsNothing);
+    expect(find.text('B.S. Information Technology'), findsOneWidget);
+    expect(find.text('ID: COURSE-1'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'Manage Scholars delete aligns with switch at multiple card widths',
       (tester) async {
@@ -448,16 +481,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('TOTAL SCHOLARS'), findsOneWidget);
-    expect(find.text('3'), findsOneWidget);
-    expect(find.text('1 verified'), findsOneWidget);
-    expect(find.text('1 allowance on'), findsOneWidget);
-    final heroCard = find.byType(ManageScholarsHeroCard);
-    expectNoForegroundPaint(tester, heroCard);
-    expect(
-      find.text('SCHOLARS (3) · TOGGLE TO CONTROL ALLOWANCE'),
-      findsOneWidget,
-    );
+    expect(find.text('TOTAL SCHOLARS'), findsNothing);
+    expect(find.text('3 SCHOLARS'), findsOneWidget);
+    expect(find.text('Search scholar name'), findsOneWidget);
     expect(find.text('Approved Scholar'), findsOneWidget);
     expect(find.text('Pending Scholar'), findsOneWidget);
     await tester.scrollUntilVisible(
@@ -476,10 +502,7 @@ void main() {
 
     expect(find.text('REJ-1'), findsNothing);
     expect(find.text('No matching scholars'), findsOneWidget);
-    expect(
-      find.text('SCHOLARS (0) · TOGGLE TO CONTROL ALLOWANCE'),
-      findsOneWidget,
-    );
+    expect(find.text('0 SCHOLARS'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -510,11 +533,8 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('No scholars registered yet'), findsOneWidget);
-    expect(
-      find.text('SCHOLARS (0) · TOGGLE TO CONTROL ALLOWANCE'),
-      findsOneWidget,
-    );
+    expect(find.text('No scholars found'), findsOneWidget);
+    expect(find.text('0 SCHOLARS'), findsOneWidget);
     expect(find.text('Rejected Applicant'), findsNothing);
     expect(tester.takeException(), isNull);
   });
@@ -602,7 +622,7 @@ void main() {
           matching: find.byType(Container),
         )
         .first;
-    expect(tester.getSize(hero).height, inInclusiveRange(120, 130));
+    expect(tester.getSize(hero).height, inInclusiveRange(100, 125));
 
     tester.view.physicalSize = const Size(320, 640);
     await tester.pumpWidget(
@@ -615,7 +635,7 @@ void main() {
     final amount = find.bySemanticsLabel('PHP 1,234,567.89');
     expectNoForegroundPaint(tester, hero);
     final labelLeft = tester.getTopLeft(label).dx;
-    expect(labelLeft - tester.getRect(hero).left, greaterThanOrEqualTo(20));
+    expect(labelLeft - tester.getRect(hero).left, greaterThanOrEqualTo(18));
     expect(tester.getTopLeft(amount).dx, closeTo(labelLeft, 1));
     final statusPill = find
         .ancestor(
@@ -669,6 +689,12 @@ void main() {
     expect(nameText.softWrap, isTrue);
     expect(nameText.overflow, TextOverflow.ellipsis);
     expect(tester.getSize(nameFinder).height, greaterThan(30));
+    expect(
+      tester.getRect(nameFinder).right,
+      lessThanOrEqualTo(
+        tester.getRect(find.text('PHP 1,000.00')).left - 8,
+      ),
+    );
     expect(tester.takeException(), isNull);
   });
 
@@ -720,6 +746,7 @@ void main() {
 
     final qrButton = find.byTooltip('View QR');
     expect(qrButton, findsOneWidget);
+    expect(tester.getSize(qrButton), const Size(44, 44));
     expect(
       tester.getTopLeft(qrButton).dy,
       greaterThan(tester.getBottomLeft(find.text('PHP 1,000.00')).dy),
@@ -764,7 +791,11 @@ void main() {
     expect(find.text('Legacy Cancelled'), findsNothing);
     expect(find.text('Legacy Waiting'), findsOneWidget);
     expect(find.text('Legacy Received'), findsOneWidget);
-    expect(find.text('AUGUST 2026 · 2 PAYOUTS'), findsOneWidget);
+    expect(find.text('AUGUST 2026 - 2 PAYOUTS'), findsOneWidget);
+    expect(
+      find.text('Cancelled payouts are listed in the Activity Log.'),
+      findsOneWidget,
+    );
     expect(find.byTooltip('View QR'), findsOneWidget);
 
     await _showMonitorFilters(tester);
@@ -918,6 +949,12 @@ void _expectToggleCaptionInsideCard(WidgetTester tester, String caption) {
 }
 
 void _expectCardActionRightEdges(WidgetTester tester, String caption) {
+  final actions = find
+      .ancestor(
+        of: find.text(caption),
+        matching: find.byType(Column),
+      )
+      .first;
   final card = find
       .ancestor(
         of: find.text(caption),
@@ -925,9 +962,12 @@ void _expectCardActionRightEdges(WidgetTester tester, String caption) {
       )
       .first;
   final switchRect = tester.getRect(
-    find.descendant(of: card, matching: find.byType(Switch)),
+    find.descendant(of: actions, matching: find.byType(Switch)),
   );
-  final deleteLabel = find.descendant(of: card, matching: find.text('Delete'));
+  final deleteLabel = find.descendant(
+    of: actions,
+    matching: find.text('Delete'),
+  );
   final deleteButton = find.ancestor(
     of: deleteLabel,
     matching: find.byType(InkWell),

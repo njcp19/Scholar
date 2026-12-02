@@ -82,37 +82,38 @@ void main() {
       find.text('Do not enter real account numbers; use test data.'),
       findsNothing,
     );
-    expect(find.text('Alex Scholar'), findsOneWidget);
+    expect(find.textContaining('Alex Scholar - 9012'), findsOneWidget);
     expect(find.textContaining('Maya'), findsOneWidget);
     expect(find.textContaining('9012'), findsOneWidget);
+    expect(find.text('Default'), findsOneWidget);
+    expect(find.textContaining('123456789012'), findsNothing);
     expect(find.text('Link account'), findsOneWidget);
 
     final menuButton = find.byType(PopupMenuButton<String>).first;
     await tester.ensureVisible(menuButton);
     final menuButtonRect = tester.getRect(menuButton);
-    final nextCardName = find.text('Morgan Scholar');
-    final nextCardMenuButton = find.byType(PopupMenuButton<String>).last;
+    final nextCardName = find.textContaining('Morgan Scholar - 2109');
+    final nextCardRemoveButton = find.widgetWithText(TextButton, 'Remove');
     await tester.tap(menuButton);
     await tester.pumpAndSettle();
 
-    expect(find.text('Remove'), findsOneWidget);
     final removeItemFinder = find.byType(PopupMenuItem<String>);
+    final popupRemoveLabel =
+        find.descendant(of: removeItemFinder, matching: find.text('Remove'));
+    expect(popupRemoveLabel, findsOneWidget);
     final removeItem = tester.widget<PopupMenuItem<String>>(removeItemFinder);
     expect(removeItem.height, 40);
     expect(removeItem.padding, EdgeInsets.zero);
     final removeRect = tester.getRect(removeItemFinder);
     final removePill = find
-        .ancestor(
-          of: find.text('Remove'),
-          matching: find.byType(Container),
-        )
+        .ancestor(of: popupRemoveLabel, matching: find.byType(Container))
         .first;
     expect(tester.getRect(removePill), removeRect);
     expect(removeRect.height, 40);
     expect(removeRect.top, closeTo(menuButtonRect.bottom, 1));
     expect(removeRect.right, closeTo(menuButtonRect.right, 1));
     expect(removeRect.overlaps(tester.getRect(nextCardName)), isFalse);
-    expect(removeRect.overlaps(tester.getRect(nextCardMenuButton)), isFalse);
+    expect(removeRect.overlaps(tester.getRect(nextCardRemoveButton)), isFalse);
     final popup = tester.widget<PopupMenuButton<String>>(menuButton);
     expect(popup.constraints, const BoxConstraints(minWidth: 0));
     expect(popup.menuPadding, EdgeInsets.zero);

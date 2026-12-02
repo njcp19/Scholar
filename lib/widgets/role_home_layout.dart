@@ -202,7 +202,7 @@ class RoleHomeLayout extends StatelessWidget {
           ),
         ],
       ),
-      bottomNavigationBar: ScholarBottomNavigation(
+      bottomNavigationBar: AppBottomNav(
         currentIndex: navigationIndex,
         items: navigationItems,
         onTap: onNavigationTap,

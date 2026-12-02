@@ -163,36 +163,44 @@ class _ScholarshipProgramDetailsScreenState
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        backgroundColor: colors.background,
+        backgroundColor: const Color(0xFFF5F7FA),
         appBar: AppBar(
-          leadingWidth: 70,
-          leading: Padding(
-            padding: const EdgeInsets.only(left: 26),
-            child: IconButton(
-              onPressed: _saving ? null : () => Navigator.maybePop(context),
-              style: IconButton.styleFrom(
-                fixedSize: const Size(42, 42),
-                padding: EdgeInsets.zero,
-                backgroundColor: colors.surface,
-                foregroundColor: colors.textPrimary,
-                shape: const CircleBorder(),
-                side: BorderSide(color: colors.borderSoft),
-              ),
-              icon: const Icon(AppIcons.back, size: 20),
-            ),
-          ),
-          title: Text(
-            'Program details',
-            style: TextStyle(
-              color: colors.textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
-            ),
-          ),
-          centerTitle: true,
-          backgroundColor: colors.background,
+          automaticallyImplyLeading: false,
+          leadingWidth: 64,
+          backgroundColor: const Color(0xFFF5F7FA),
           surfaceTintColor: Colors.transparent,
           elevation: 0,
+          centerTitle: true,
+          leading: Padding(
+            padding: const EdgeInsets.only(left: 20),
+            child: Material(
+              color: Colors.white,
+              shape: const CircleBorder(
+                side: BorderSide(color: Color(0xFFE3E8EF)),
+              ),
+              child: IconButton(
+                onPressed: _saving ? null : () => Navigator.maybePop(context),
+                tooltip: 'Back',
+                constraints:
+                    const BoxConstraints.tightFor(width: 44, height: 44),
+                padding: EdgeInsets.zero,
+                icon: const Icon(
+                  AppIcons.back,
+                  size: 20,
+                  color: Color(0xFF1B2433),
+                ),
+              ),
+            ),
+          ),
+          title: const Text(
+            'Program details',
+            style: TextStyle(
+              color: Color(0xFF1B2433),
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          actions: const [SizedBox(width: 44)],
         ),
         body: Column(
           children: [
@@ -200,39 +208,44 @@ class _ScholarshipProgramDetailsScreenState
               child: ListView(
                 keyboardDismissBehavior:
                     ScrollViewKeyboardDismissBehavior.onDrag,
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
+                padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
                 children: [
-                  _sectionCard(
-                    context,
-                    label: 'ABOUT',
-                    icon: AppIcons.award,
+                  Text(
+                    widget.program.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF1B2433),
+                      fontSize: 18,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  AppCard(
+                    radius: 22,
+                    shadow: false,
+                    padding: const EdgeInsets.all(16),
+                    backgroundColor: Colors.white,
+                    borderColor: const Color(0xFFE3E8EF),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        Text(
-                          widget.program.name,
-                          style: TextStyle(
-                            color: colors.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _fieldLabel('Description', colors.textLabel),
+                        _fieldLabel('DESCRIPTION', const Color(0xFF5B6678)),
                         TextField(
                           key: const ValueKey('program-description'),
                           controller: _description,
                           enabled: !_saving,
                           maxLength: 600,
                           maxLengthEnforcement: MaxLengthEnforcement.enforced,
-                          maxLines: 4,
-                          minLines: 4,
+                          minLines: 3,
+                          maxLines: 3,
                           scrollPadding: const EdgeInsets.only(bottom: 120),
                           onTapOutside: (_) => FocusScope.of(context).unfocus(),
                           textCapitalization: TextCapitalization.sentences,
                           style: TextStyle(
                             color: colors.textPrimary,
                             fontSize: 14,
+                            height: 1.4,
                           ),
                           decoration: _fieldDecoration(
                             context,
@@ -240,169 +253,16 @@ class _ScholarshipProgramDetailsScreenState
                             alignLabelWithHint: true,
                             contentPadding: const EdgeInsets.symmetric(
                               horizontal: 14,
-                              vertical: 12,
+                              vertical: 8,
                             ),
-                            counterStyle: TextStyle(
-                              color: colors.hintContrast,
+                            counterText: '',
+                            counterStyle: const TextStyle(
+                              color: Color(0xFF5B6678),
                               fontSize: 11,
                             ),
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _sectionCard(
-                    context,
-                    label: 'ALLOWANCE',
-                    icon: AppIcons.wallet,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _fieldLabel('Allowance amount (PHP)', colors.textLabel),
-                        TextField(
-                          key: const ValueKey('program-allowance'),
-                          controller: _allowance,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          scrollPadding: const EdgeInsets.only(bottom: 120),
-                          onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                          style: TextStyle(
-                            color: colors.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          decoration: _fieldDecoration(
-                            context,
-                            hintText: 'Not set yet',
-                            errorText: _allowanceError,
-                            prefixIcon: Padding(
-                              padding:
-                                  const EdgeInsets.only(left: 14, right: 8),
-                              child: Center(
-                                widthFactor: 1,
-                                child: Text(
-                                  'PHP',
-                                  style: TextStyle(
-                                    color: colors.textBody,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            prefixIconConstraints: const BoxConstraints(
-                              minWidth: 54,
-                              minHeight: 52,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 16),
-                        _fieldLabel('Program budget (PHP)', colors.textLabel),
-                        TextField(
-                          key: const ValueKey('program-budget'),
-                          controller: _programBudget,
-                          enabled: !_saving,
-                          keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true,
-                          ),
-                          scrollPadding: const EdgeInsets.only(bottom: 120),
-                          onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                          style: TextStyle(
-                            color: colors.textPrimary,
-                            fontSize: 18,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          decoration: _fieldDecoration(
-                            context,
-                            hintText: 'No budget set',
-                            errorText: _programBudgetError,
-                            prefixIcon: Padding(
-                              padding:
-                                  const EdgeInsets.only(left: 14, right: 8),
-                              child: Center(
-                                widthFactor: 1,
-                                child: Text(
-                                  'PHP',
-                                  style: TextStyle(
-                                    color: colors.textBody,
-                                    fontSize: 14,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                              ),
-                            ),
-                            prefixIconConstraints: const BoxConstraints(
-                              minWidth: 54,
-                              minHeight: 52,
-                            ),
-                          ),
-                        ),
                         const SizedBox(height: 12),
-                        _budgetSummary(context),
-                        const SizedBox(height: 16),
-                        _fieldLabel('Paid every', colors.textLabel),
-                        Row(
-                          children: [
-                            Expanded(
-                              child: Container(
-                                key: const ValueKey('program-frequency'),
-                                height: 52,
-                                padding: const EdgeInsets.all(4),
-                                decoration: BoxDecoration(
-                                  color: colors.surface,
-                                  borderRadius: BorderRadius.circular(16),
-                                  border: Border.all(color: colors.border),
-                                ),
-                                child: Row(
-                                  children: [
-                                    Expanded(
-                                      child: _frequencyOption(
-                                        context,
-                                        label: 'Month',
-                                        value: 'monthly',
-                                      ),
-                                    ),
-                                    Expanded(
-                                      child: _frequencyOption(
-                                        context,
-                                        label: 'Semester',
-                                        value: 'semester',
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                            ),
-                            TextButton(
-                              key: const ValueKey('program-frequency-clear'),
-                              onPressed: _saving
-                                  ? null
-                                  : () =>
-                                      setState(() => _payoutFrequency = null),
-                              style: TextButton.styleFrom(
-                                foregroundColor: colors.brand,
-                                padding:
-                                    const EdgeInsets.symmetric(horizontal: 8),
-                                minimumSize: const Size(0, 40),
-                                tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                              ),
-                              child: const Text('Clear'),
-                            ),
-                          ],
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _sectionCard(
-                    context,
-                    label: 'SUPPORT PERIOD',
-                    icon: AppIcons.calendar,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
                         Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
@@ -410,7 +270,90 @@ class _ScholarshipProgramDetailsScreenState
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _fieldLabel('From year', colors.textLabel),
+                                  _fieldLabel(
+                                    'ALLOWANCE (PHP)',
+                                    const Color(0xFF5B6678),
+                                  ),
+                                  TextField(
+                                    key: const ValueKey('program-allowance'),
+                                    controller: _allowance,
+                                    enabled: !_saving,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                    scrollPadding:
+                                        const EdgeInsets.only(bottom: 120),
+                                    onTapOutside: (_) =>
+                                        FocusScope.of(context).unfocus(),
+                                    style: TextStyle(
+                                      color: colors.textPrimary,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    decoration: _fieldDecoration(
+                                      context,
+                                      hintText: 'Not set yet',
+                                      errorText: _allowanceError,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  Row(
+                                    children: [
+                                      Expanded(
+                                        child: _fieldLabel(
+                                          'PAID',
+                                          const Color(0xFF5B6678),
+                                        ),
+                                      ),
+                                      TextButton(
+                                        key: const ValueKey(
+                                          'program-frequency-clear',
+                                        ),
+                                        onPressed: _saving
+                                            ? null
+                                            : () => setState(
+                                                  () => _payoutFrequency = null,
+                                                ),
+                                        style: TextButton.styleFrom(
+                                          foregroundColor:
+                                              const Color(0xFF1E5AA8),
+                                          minimumSize: const Size(0, 32),
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 4,
+                                          ),
+                                          tapTargetSize:
+                                              MaterialTapTargetSize.shrinkWrap,
+                                        ),
+                                        child: const Text('Clear'),
+                                      ),
+                                    ],
+                                  ),
+                                  _frequencyField(context),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _fieldLabel(
+                                    'SUPPORT FROM',
+                                    const Color(0xFF5B6678),
+                                  ),
                                   _yearDropdown(
                                     key: const ValueKey(
                                       'program-support-from',
@@ -426,28 +369,15 @@ class _ScholarshipProgramDetailsScreenState
                                 ],
                               ),
                             ),
-                            Padding(
-                              padding:
-                                  const EdgeInsets.symmetric(horizontal: 8),
-                              child: SizedBox(
-                                height: 76,
-                                child: Center(
-                                  child: Text(
-                                    'to',
-                                    style: TextStyle(
-                                      color: colors.textBody,
-                                      fontSize: 13,
-                                      fontWeight: FontWeight.w600,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                            ),
+                            const SizedBox(width: 10),
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  _fieldLabel('To year', colors.textLabel),
+                                  _fieldLabel(
+                                    'SUPPORT TO',
+                                    const Color(0xFF5B6678),
+                                  ),
                                   _yearDropdown(
                                     key: const ValueKey('program-support-to'),
                                     value: _supportToYear,
@@ -464,85 +394,111 @@ class _ScholarshipProgramDetailsScreenState
                             ),
                           ],
                         ),
-                        const SizedBox(height: 10),
-                        Text(
-                          _supportSummary,
-                          style: TextStyle(
-                            color: colors.textBody,
-                            fontSize: 12,
-                            height: 1.4,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _sectionCard(
-                    context,
-                    label: 'SLOTS',
-                    icon: AppIcons.users,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
-                        _fieldLabel('Slots', colors.textLabel),
-                        TextField(
-                          key: const ValueKey('program-slots'),
-                          controller: _slots,
-                          keyboardType: TextInputType.number,
-                          scrollPadding: const EdgeInsets.only(bottom: 120),
-                          onTapOutside: (_) => FocusScope.of(context).unfocus(),
-                          style: TextStyle(
-                            color: colors.textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w600,
-                          ),
-                          decoration: _fieldDecoration(
-                            context,
-                            hintText: 'No limit',
-                            errorText: _slotsError,
-                          ),
-                        ),
                         const SizedBox(height: 12),
-                        Align(
-                          alignment: Alignment.centerLeft,
-                          child: Container(
-                            padding: const EdgeInsets.symmetric(
-                              horizontal: 11,
-                              vertical: 7,
-                            ),
-                            decoration: BoxDecoration(
-                              color: colors.brandTint,
-                              borderRadius: BorderRadius.circular(18),
-                            ),
-                            child: Text(
-                              widget.program.slots == null
-                                  ? '${widget.program.slotsTaken} slots used'
-                                  : '${widget.program.slotsTaken} of '
-                                      '${widget.program.slots} slots used',
-                              style: TextStyle(
-                                color: colors.brandTintText,
-                                fontSize: 12,
-                                fontWeight: FontWeight.w700,
+                        Row(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _fieldLabel(
+                                    'SLOTS',
+                                    const Color(0xFF5B6678),
+                                  ),
+                                  TextField(
+                                    key: const ValueKey('program-slots'),
+                                    controller: _slots,
+                                    enabled: !_saving,
+                                    keyboardType: TextInputType.number,
+                                    scrollPadding:
+                                        const EdgeInsets.only(bottom: 120),
+                                    onTapOutside: (_) =>
+                                        FocusScope.of(context).unfocus(),
+                                    style: TextStyle(
+                                      color: colors.textPrimary,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    decoration: _fieldDecoration(
+                                      context,
+                                      hintText: 'No limit',
+                                      errorText: _slotsError,
+                                    ),
+                                  ),
+                                ],
                               ),
                             ),
-                          ),
+                            const SizedBox(width: 10),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: [
+                                  _fieldLabel(
+                                    'PROGRAM BUDGET (PHP)',
+                                    const Color(0xFF5B6678),
+                                  ),
+                                  TextField(
+                                    key: const ValueKey('program-budget'),
+                                    controller: _programBudget,
+                                    enabled: !_saving,
+                                    keyboardType:
+                                        const TextInputType.numberWithOptions(
+                                      decimal: true,
+                                    ),
+                                    scrollPadding:
+                                        const EdgeInsets.only(bottom: 120),
+                                    onTapOutside: (_) =>
+                                        FocusScope.of(context).unfocus(),
+                                    style: TextStyle(
+                                      color: colors.textPrimary,
+                                      fontSize: 16,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                    decoration: _fieldDecoration(
+                                      context,
+                                      hintText: 'No budget set',
+                                      errorText: _programBudgetError,
+                                    ),
+                                  ),
+                                  const SizedBox(height: 4),
+                                  const Text(
+                                    'Leave empty for no limit.',
+                                    style: TextStyle(
+                                      color: Color(0xFF5B6678),
+                                      fontSize: 12,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ],
                         ),
+                        if (_supportError != null ||
+                            _allowanceError != null ||
+                            _slotsError != null)
+                          const SizedBox(height: 4),
                       ],
                     ),
                   ),
+                  const SizedBox(height: 12),
+                  _budgetUseCard(context),
                 ],
               ),
             ),
             SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
                 child: PrimaryButton(
-                  label: 'Save',
+                  label: 'Save changes',
                   onPressed: _saving ? null : _save,
                   loading: _saving,
+                  backgroundColor: const Color(0xFF1E5AA8),
+                  foregroundColor: Colors.white,
                   minHeight: 56,
                   borderRadius: 18,
+                  fontSize: 16,
                 ),
               ),
             ),
@@ -551,6 +507,128 @@ class _ScholarshipProgramDetailsScreenState
       ),
     );
   }
+
+  Widget _frequencyField(BuildContext context) {
+    return Container(
+      key: const ValueKey('program-frequency'),
+      height: 56,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: const Color(0xFFD5DCE7)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: _frequencyOption(
+              context,
+              label: 'Monthly',
+              value: 'monthly',
+            ),
+          ),
+          Expanded(
+            child: _frequencyOption(
+              context,
+              label: 'Semester',
+              value: 'semester',
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _budgetUseCard(BuildContext context) {
+    final hasBudget = _budgetRemaining != null;
+    final totalBudget = hasBudget ? _budgetUsed + _budgetRemaining! : null;
+    final progress = totalBudget == null || totalBudget == 0
+        ? 0.0
+        : (_budgetUsed / totalBudget).clamp(0, 1).toDouble();
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      padding: const EdgeInsets.all(16),
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          const Text(
+            'BUDGET USE',
+            style: TextStyle(
+              color: Color(0xFF5B6678),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .96,
+            ),
+          ),
+          if (hasBudget) ...[
+            const SizedBox(height: 8),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(4),
+              child: LinearProgressIndicator(
+                value: progress,
+                minHeight: 8,
+                backgroundColor: const Color(0xFFE3E8EF),
+                valueColor: const AlwaysStoppedAnimation<Color>(
+                  Color(0xFF1E5AA8),
+                ),
+              ),
+            ),
+          ] else ...[
+            const SizedBox(height: 8),
+            const Text(
+              'No budget set',
+              style: TextStyle(
+                color: Color(0xFF5B6678),
+                fontSize: 13,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          _budgetUseRow('Used', 'PHP ${fmtPhp(_budgetUsed)}'),
+          _budgetUseRow(
+            'Remaining',
+            hasBudget ? 'PHP ${fmtPhp(_budgetRemaining!)}' : 'No budget set',
+          ),
+          _budgetUseRow(
+            'Slots taken',
+            widget.program.slots == null
+                ? '${widget.program.slotsTaken}'
+                : '${widget.program.slotsTaken} of ${widget.program.slots}',
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _budgetUseRow(String label, String value) => Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                label,
+                style: const TextStyle(
+                  color: Color(0xFF5B6678),
+                  fontSize: 13,
+                ),
+              ),
+            ),
+            const SizedBox(width: 12),
+            Text(
+              value,
+              textAlign: TextAlign.right,
+              style: const TextStyle(
+                color: Color(0xFF1B2433),
+                fontSize: 13,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ],
+        ),
+      );
 
   Widget _fieldLabel(String text, Color color) => Padding(
         padding: const EdgeInsets.only(bottom: 8),
@@ -563,104 +641,6 @@ class _ScholarshipProgramDetailsScreenState
           ),
         ),
       );
-
-  Widget _budgetSummary(BuildContext context) {
-    final colors = context.colors;
-    Widget value(String label, String content) => Expanded(
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                label,
-                style: TextStyle(
-                  color: colors.textBody,
-                  fontSize: 11.5,
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                content,
-                style: TextStyle(
-                  color: colors.textPrimary,
-                  fontSize: 13,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-            ],
-          ),
-        );
-    return Container(
-      padding: const EdgeInsets.all(14),
-      decoration: BoxDecoration(
-        color: colors.background,
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Row(
-        children: [
-          value('Used', 'PHP ${fmtPhp(_budgetUsed)}'),
-          const SizedBox(width: 12),
-          value(
-            'Remaining',
-            _budgetRemaining == null
-                ? 'No budget set'
-                : 'PHP ${fmtPhp(_budgetRemaining!)}',
-          ),
-        ],
-      ),
-    );
-  }
-
-  String get _supportSummary {
-    final fromYear = _supportFromYear;
-    final toYear = _supportToYear;
-    if (fromYear == null || toYear == null) return 'Not set yet';
-    return '${ordinalNumber(fromYear)} year to ${ordinalNumber(toYear)} year';
-  }
-
-  Widget _sectionCard(
-    BuildContext context, {
-    required String label,
-    required IconData icon,
-    required Widget child,
-  }) {
-    final colors = context.colors;
-    return AppCard(
-      padding: const EdgeInsets.all(16),
-      radius: 22,
-      shadow: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
-            children: [
-              Container(
-                width: 38,
-                height: 38,
-                decoration: BoxDecoration(
-                  color: colors.brandTint,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                alignment: Alignment.center,
-                child: Icon(icon, color: colors.brand, size: 20),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: SectionLabel(
-                  label,
-                  labelColor: colors.hintContrast,
-                  fontSize: 11,
-                  letterSpacing: 1,
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
-    );
-  }
 
   Widget _frequencyOption(
     BuildContext context, {
@@ -703,6 +683,7 @@ class _ScholarshipProgramDetailsScreenState
     String? errorText,
     bool alignLabelWithHint = false,
     EdgeInsetsGeometry? contentPadding,
+    String? counterText,
     TextStyle? counterStyle,
     Widget? prefixIcon,
     BoxConstraints? prefixIconConstraints,
@@ -723,6 +704,7 @@ class _ScholarshipProgramDetailsScreenState
       alignLabelWithHint: alignLabelWithHint,
       prefixIcon: prefixIcon,
       prefixIconConstraints: prefixIconConstraints,
+      counterText: counterText,
       isDense: true,
       filled: true,
       fillColor: colors.surface,

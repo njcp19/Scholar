@@ -91,6 +91,26 @@ void main() {
       expect(user.selfieRetakeAllowed, isFalse);
     });
 
+    group('ID photo profile fields', () {
+      test('older profile defaults to no ID photo', () {
+        final user = AppUser.fromMap(profile());
+        expect(user.idPhotoPath, isNull);
+        expect(user.idPhotoSubmittedAt, isNull);
+      });
+
+      test('maps submitted ID photo fields', () {
+        final submittedAt = DateTime.parse('2026-11-19T10:30:00Z');
+        final user = AppUser.fromMap({
+          ...profile(),
+          'id_photo_path': 'student-1/id/123.jpg',
+          'id_photo_submitted_at': submittedAt.toIso8601String(),
+        });
+
+        expect(user.idPhotoPath, 'student-1/id/123.jpg');
+        expect(user.idPhotoSubmittedAt, submittedAt);
+      });
+    });
+
     test('maps submitted selfie fields', () {
       final submittedAt = DateTime.parse('2026-11-19T10:30:00Z');
       final user = AppUser.fromMap({
@@ -153,35 +173,33 @@ void main() {
 
   const claim = _ClaimFixture();
   testWidgets(
-      'amount, recipient, payout event and biometric action are visible',
+      'amount, scholarship, payout details and biometric action are visible',
       (tester) async {
+    final state = _VerificationFixtureAppState(
+      AppUser.fromMap({
+        ...profile(),
+        'scholarship_name': 'Pantawid University Program',
+      }),
+    );
+    addTearDown(state.dispose);
     await tester.pumpWidget(MaterialApp(
         theme: AppTheme.light,
-        home: PayoutConfirmationScreen(claim: claim.build())));
-    expect(find.text('Review Allowance Amount'), findsOneWidget);
-    expect(find.text('AMOUNT TO RECEIVE'), findsOneWidget);
+        home: ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: PayoutConfirmationScreen(claim: claim.build()),
+        )));
+    expect(find.text('Confirm payout'), findsOneWidget);
+    expect(find.text('YOU WILL RECEIVE'), findsOneWidget);
     expect(
       find.bySemanticsLabel('Amount to receive, PHP 5,000.00'),
       findsOneWidget,
     );
-    expect(find.text('Payout event'), findsOneWidget);
+    expect(find.text('Pantawid University Program'), findsOneWidget);
+    expect(find.text('Payout'), findsOneWidget);
     expect(find.text('October Allowance'), findsOneWidget);
-    expect(find.text('Recipient'), findsOneWidget);
-    expect(find.text('Test Scholar'), findsOneWidget);
-    expect(find.text('Payout reference'), findsOneWidget);
-    expect(find.text('12'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Continue to Biometrics'),
-      200,
-    );
-    await tester.pumpAndSettle();
-    expect(find.text('Continue to Biometrics'), findsOneWidget);
-    expect(
-      find.textContaining(
-        'This records allowance receipt in Scholar Wallet and adds it to your balance.',
-      ),
-      findsOneWidget,
-    );
+    expect(find.text('Scanned from'), findsOneWidget);
+    expect(find.text("Administrator's QR"), findsOneWidget);
+    expect(find.text('Confirm with biometrics'), findsOneWidget);
     expect(find.byType(TextField), findsNothing);
   });
 
@@ -202,8 +220,6 @@ void main() {
                     },
                     child: const Text('Open'))))));
     await tester.tap(find.text('Open'));
-    await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Cancel'), 200);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Cancel'));
     await tester.pumpAndSettle();
@@ -229,9 +245,7 @@ void main() {
                     child: const Text('Open'))))));
     await tester.tap(find.text('Open'));
     await tester.pumpAndSettle();
-    await tester.scrollUntilVisible(find.text('Continue to Biometrics'), 200);
-    await tester.pumpAndSettle();
-    await tester.tap(find.text('Continue to Biometrics'));
+    await tester.tap(find.text('Confirm with biometrics'));
     await tester.pumpAndSettle();
     expect(result, true);
   });
@@ -257,20 +271,15 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('AMOUNT TO RECEIVE'), findsOneWidget);
+    expect(find.text('YOU WILL RECEIVE'), findsOneWidget);
     expect(tester.takeException(), isNull);
-    expect(find.text('Payout event'), findsOneWidget);
-    expect(find.text('Recipient'), findsOneWidget);
-    expect(find.text('Payout reference'), findsOneWidget);
-    await tester.scrollUntilVisible(
-      find.text('Continue to Biometrics'),
-      200,
-    );
-    await tester.pumpAndSettle();
+    expect(find.text('Payout'), findsOneWidget);
+    expect(find.text('Scanned from'), findsOneWidget);
+    expect(find.text('Confirm with biometrics'), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
-  testWidgets('pending verification screen does not show the old sequence',
+  testWidgets('pending verification shows the current review progress',
       (tester) async {
     tester.view.physicalSize = const Size(360, 640);
     tester.view.devicePixelRatio = 1;
@@ -298,10 +307,175 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('Registration'), findsOneWidget);
-    expect(find.text('Admin verification'), findsOneWidget);
-    expect(find.text('Approved scholar'), findsOneWidget);
+    expect(find.text('Verification'), findsOneWidget);
+    expect(find.text('Pending review'), findsOneWidget);
+    expect(find.text('We are reviewing your registration'), findsOneWidget);
+    expect(
+      find.text(
+        'You can use your wallet once the administrator approves it. '
+        'We will notify you.',
+      ),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(find.text('Decision'), 120);
+    expect(find.text('PROGRESS'), findsOneWidget);
+    expect(find.text('Registration submitted'), findsOneWidget);
+    expect(find.text('Details and selfie received'), findsOneWidget);
+    expect(find.text('Administrator review'), findsOneWidget);
+    expect(find.text('In progress'), findsOneWidget);
+    expect(find.text('Decision'), findsOneWidget);
+    expect(
+      find.text('Approved, or we ask for more information'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(find.text('YOUR SCHOLARSHIP'), 120);
+    expect(find.text('School Merit Award'), findsOneWidget);
+    expect(find.text('Log out'), findsOneWidget);
+    expect(
+      tester.getBottomLeft(find.widgetWithText(OutlinedButton, 'Log out')).dy,
+      lessThanOrEqualTo(640 - 28),
+    );
     expect(find.textContaining('Then: Payout QR'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('pending verification hides an empty scholarship card',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = _VerificationFixtureAppState(
+      AppUser.fromMap({
+        ...profile(),
+        'scholarship_name': '',
+        'selfie_path': 'student-1/selfie.jpg',
+      }),
+    );
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const VerificationScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('YOUR SCHOLARSHIP'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('rejected outcome shows its note and available actions',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const note = 'The submitted documents do not confirm your eligibility.';
+    final state = _VerificationFixtureAppState(
+      AppUser.fromMap({
+        ...profile(status: 'rejected'),
+        'selfie_path': 'student-1/selfie.jpg',
+        'review_notes': note,
+      }),
+    );
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const VerificationScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Not approved'), findsOneWidget);
+    expect(find.text('Your application was not approved'), findsOneWidget);
+    expect(
+      find.text(
+        'The administrator reviewed your details and could not approve them this time.',
+      ),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(find.text('NOTE FROM ADMINISTRATOR'), 120);
+    expect(find.text(note), findsOneWidget);
+    expect(find.text('Contact the office'), findsNothing);
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('information-required outcome shows the loaded note and action',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const note = 'Please attach a copy of your current enrollment form.';
+    final state = _VerificationFixtureAppState(
+      AppUser.fromMap({
+        ...profile(status: 'needs_info'),
+        'selfie_path': 'student-1/selfie.jpg',
+        'review_notes': note,
+      }),
+    );
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const VerificationScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('Action needed'), findsOneWidget);
+    expect(find.text('We need a little more from you'), findsOneWidget);
+    expect(
+      find.text('Please update your details and send them again.'),
+      findsOneWidget,
+    );
+    await tester.scrollUntilVisible(find.text('WHAT TO FIX'), 120);
+    expect(find.text(note), findsOneWidget);
+    expect(find.text('Update my details'), findsOneWidget);
+    expect(find.text('Sign out'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('information-required outcome hides an empty admin note',
+      (tester) async {
+    final state = _VerificationFixtureAppState(
+      AppUser.fromMap({
+        ...profile(status: 'needs_info'),
+        'selfie_path': 'student-1/selfie.jpg',
+      }),
+    );
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const VerificationScreen(),
+        ),
+      ),
+    );
+    await tester.pump();
+
+    expect(find.text('WHAT TO FIX'), findsNothing);
     expect(tester.takeException(), isNull);
   });
 

@@ -124,6 +124,102 @@ void main() {
     );
   });
 
+  testWidgets('request and reject dialogs use the note-entry layout',
+      (tester) async {
+    for (final status in [
+      VerificationStatus.needsInfo,
+      VerificationStatus.rejected,
+    ]) {
+      late BuildContext context;
+      final noteController = TextEditingController(text: 'Review this detail');
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.light,
+          home: Builder(
+            builder: (builderContext) {
+              context = builderContext;
+              return const Scaffold();
+            },
+          ),
+        ),
+      );
+
+      final result = showRegistrationDecisionDialog(
+        context,
+        status: status,
+        scholarName: 'Jamie Scholar',
+        noteController: noteController,
+      );
+      await tester.pumpAndSettle();
+
+      expect(find.byKey(const ValueKey('decision-note')), findsOneWidget);
+      expect(
+          find.text('Tell the scholar what to fix. They will see this note.'),
+          findsOneWidget);
+      expect(
+        tester.getSize(find.byKey(const ValueKey('decision-note'))).height,
+        110,
+      );
+      expect(
+        tester
+            .widgetList<ModalBarrier>(find.byType(ModalBarrier))
+            .any((barrier) => barrier.color == const Color(0x8C0E1A2E)),
+        isTrue,
+      );
+      final actionLabel =
+          status == VerificationStatus.needsInfo ? 'Send request' : 'Reject';
+      expect(
+        tester.getTopLeft(find.text(actionLabel)).dy,
+        greaterThan(
+          tester.getTopLeft(find.byKey(const ValueKey('decision-note'))).dy,
+        ),
+      );
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.byKey(const ValueKey('decision-cancel')));
+      await tester.pumpAndSettle();
+      expect(await result, isFalse);
+      noteController.dispose();
+    }
+  });
+
+  testWidgets('note decision dialog scrolls above the keyboard',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 640);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    late BuildContext context;
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        builder: (context, child) => MediaQuery(
+          data: MediaQuery.of(context).copyWith(
+            viewInsets: const EdgeInsets.only(bottom: 300),
+          ),
+          child: child!,
+        ),
+        home: Builder(
+          builder: (builderContext) {
+            context = builderContext;
+            return const Scaffold();
+          },
+        ),
+      ),
+    );
+
+    showRegistrationDecisionDialog(
+      context,
+      status: VerificationStatus.needsInfo,
+      scholarName: 'Jamie Scholar',
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(SingleChildScrollView), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets(
       'under-review action fits one line and has the wider button at 360dp',
       (tester) async {

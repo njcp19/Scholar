@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'scholarship_program_details_screen.dart';
 import '../../services/scholarship_catalog_service.dart';
 import '../../theme/app_theme.dart';
+import '../../utils/scholarship_formatters.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/widgets.dart';
 
@@ -25,6 +26,7 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
       widget.catalogService ?? ScholarshipCatalogService();
 
   List<ScholarshipCatalogItem> _programs = [];
+  Map<String, ScholarshipProgramBudget> _programBudgets = {};
   final Set<int> _savingIds = {};
   bool _loading = true;
   bool _hasLoaded = false;
@@ -40,10 +42,17 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
 
   Future<void> _load() async {
     try {
-      final programs = await _catalogService.list(includeInactive: true);
+      final results = await Future.wait<dynamic>([
+        _catalogService.list(includeInactive: true),
+        _catalogService.getProgramBudgets(),
+      ]);
       if (!mounted) return;
       setState(() {
-        _programs = programs;
+        _programs = results[0] as List<ScholarshipCatalogItem>;
+        _programBudgets = {
+          for (final budget in results[1] as List<ScholarshipProgramBudget>)
+            budget.programName: budget,
+        };
         _loadError = null;
         _loading = false;
         _hasLoaded = true;
@@ -136,165 +145,245 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
 
   Widget _programCard(ScholarshipCatalogItem program) {
     final saving = _savingIds.contains(program.id);
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.center,
-        children: [
-          Expanded(
-            child: InkWell(
-              onTap: () => _openDetails(program),
-              borderRadius: BorderRadius.circular(12),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(vertical: 4),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      program.name,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      softWrap: true,
-                      style: TextStyle(
-                        color: context.colors.textPrimary,
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    const SizedBox(height: 2),
-                    Text(
-                      program.isActive ? 'Shown in Sign up' : 'Hidden',
-                      style: TextStyle(
-                        color: program.isActive
-                            ? context.colors.successText
-                            : context.colors.textBody,
-                        fontSize: 13,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 8),
-          Tooltip(
-            message: 'Rename scholarship',
-            child: SizedBox(
-              width: 44,
-              height: 44,
-              child: Material(
-                color: Colors.transparent,
-                child: InkWell(
-                  onTap: saving ? null : () => _showEditor(program: program),
-                  customBorder: RoundedRectangleBorder(
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: Center(
-                    child: Container(
-                      width: 40,
-                      height: 40,
-                      decoration: BoxDecoration(
-                        color: Colors.white,
-                        border: Border.all(color: const Color(0xFFE3E8EF)),
-                        borderRadius: BorderRadius.circular(12),
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        AppIcons.edit,
-                        size: 20,
-                        color: context.colors.brand,
-                      ),
+    final budget = _programBudgets[program.name];
+    final hasBudget = budget?.programBudget != null;
+    final allowance = program.allowanceAmount;
+    final frequency = switch (program.payoutFrequency) {
+      'monthly' => ' / month',
+      'semester' => ' / semester',
+      _ => '',
+    };
+    final slotParts = <String>[];
+    if (program.slots != null) {
+      slotParts.add('${program.slotsTaken} of ${program.slots} slots');
+    }
+    if (program.supportFromYear != null && program.supportToYear != null) {
+      slotParts.add(
+        '${ordinalNumber(program.supportFromYear!)} to '
+        '${ordinalNumber(program.supportToYear!)} year',
+      );
+    }
+
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      padding: const EdgeInsets.all(16),
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      onTap: () => _openDetails(program),
+      child: Opacity(
+        opacity: program.isActive ? 1 : .9,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    program.name,
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: const TextStyle(
+                      color: Color(0xFF1B2433),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
                     ),
                   ),
                 ),
+                const SizedBox(width: 8),
+                StatusChip(
+                  program.isActive ? 'Active' : 'Inactive',
+                  color: program.isActive
+                      ? const Color(0xFF0F6B45)
+                      : const Color(0xFF4A5568),
+                  bg: program.isActive
+                      ? const Color(0xFFE3F6EC)
+                      : const Color(0xFFEEF1F6),
+                  borderRadius: 99,
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  fontSize: 12,
+                  letterSpacing: 0,
+                ),
+              ],
+            ),
+            if (program.isActive) ...[
+              const SizedBox(height: 10),
+              Row(
+                children: [
+                  Expanded(
+                    child: _moneyTile(
+                      label: 'ALLOWANCE',
+                      value: allowance == null
+                          ? 'Not set'
+                          : 'PHP ${fmtPhp(allowance)}$frequency',
+                      background: const Color(0xFFFFF3D6),
+                      labelColor: const Color(0xFF7A4E00),
+                      valueColor: const Color(0xFF2B1D00),
+                    ),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: _moneyTile(
+                      label: hasBudget ? 'BUDGET LEFT' : 'BUDGET',
+                      value: !hasBudget
+                          ? 'No budget'
+                          : budget!.budgetRemaining == null
+                              ? 'Unavailable'
+                              : 'PHP ${fmtPhp(budget.budgetRemaining!)}',
+                      background: hasBudget
+                          ? const Color(0xFFE8F0FB)
+                          : const Color(0xFFEEF1F6),
+                      labelColor: hasBudget
+                          ? const Color(0xFF174A8C)
+                          : const Color(0xFF5B6678),
+                      valueColor: hasBudget
+                          ? const Color(0xFF123F86)
+                          : const Color(0xFF4A5568),
+                    ),
+                  ),
+                ],
               ),
+              if (slotParts.isNotEmpty) ...[
+                const SizedBox(height: 10),
+                Text(
+                  slotParts.join(' - '),
+                  style: const TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                  ),
+                ),
+                if (program.slots != null) ...[
+                  const SizedBox(height: 6),
+                  ClipRRect(
+                    borderRadius: BorderRadius.circular(3),
+                    child: LinearProgressIndicator(
+                      value: program.slots! <= 0
+                          ? 0
+                          : (program.slotsTaken / program.slots!)
+                              .clamp(0, 1)
+                              .toDouble(),
+                      minHeight: 6,
+                      backgroundColor: const Color(0xFFE3E8EF),
+                      valueColor: const AlwaysStoppedAnimation<Color>(
+                        Color(0xFF1E5AA8),
+                      ),
+                    ),
+                  ),
+                ],
+              ],
+            ] else ...[
+              const SizedBox(height: 6),
+              const Text(
+                'Not shown in sign-up. Existing scholars keep their record.',
+                style: TextStyle(
+                  color: Color(0xFF5B6678),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+            const SizedBox(height: 8),
+            Row(
+              mainAxisAlignment: MainAxisAlignment.end,
+              children: [
+                Tooltip(
+                  message: 'Rename scholarship',
+                  child: SizedBox(
+                    width: 44,
+                    height: 44,
+                    child: Material(
+                      color: Colors.transparent,
+                      child: InkWell(
+                        onTap:
+                            saving ? null : () => _showEditor(program: program),
+                        customBorder: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(12),
+                        ),
+                        child: Center(
+                          child: Container(
+                            width: 40,
+                            height: 40,
+                            decoration: BoxDecoration(
+                              color: Colors.white,
+                              border:
+                                  Border.all(color: const Color(0xFFE3E8EF)),
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              AppIcons.edit,
+                              size: 20,
+                              color: context.colors.brand,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Semantics(
+                  label:
+                      '${program.isActive ? 'Hide' : 'Show'} ${program.name} in Sign up',
+                  child: Switch.adaptive(
+                    value: program.isActive,
+                    onChanged: saving
+                        ? null
+                        : (active) => _setProgramActive(program, active),
+                  ),
+                ),
+              ],
             ),
-          ),
-          const SizedBox(width: 8),
-          Semantics(
-            label:
-                '${program.isActive ? 'Hide' : 'Show'} ${program.name} in Sign up',
-            child: Switch.adaptive(
-              value: program.isActive,
-              onChanged: saving
-                  ? null
-                  : (active) => _setProgramActive(program, active),
-            ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
 
-  Widget _bodyContent() {
-    if (!_hasLoaded || _loading) {
-      return const Padding(
-        padding: EdgeInsets.symmetric(vertical: 40),
-        child: Center(child: CircularProgressIndicator()),
-      );
-    }
-    if (_loadError != null) {
-      return ErrorCard(
-        message: _loadError!,
-        onRetry: _load,
-      );
-    }
-    if (_programs.isEmpty) {
-      return AppCard(
-        padding: const EdgeInsets.all(16),
-        radius: 22,
-        borderColor: context.colors.borderSoft,
-        child: Column(
-          children: [
-            Text(
-              'No scholarships yet',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: context.colors.textPrimary,
-                fontSize: 18,
-                fontWeight: FontWeight.w800,
-              ),
+  Widget _moneyTile({
+    required String label,
+    required String value,
+    required Color background,
+    required Color labelColor,
+    required Color valueColor,
+  }) {
+    return Container(
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(18),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            maxLines: 1,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: labelColor,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .6,
             ),
-            const SizedBox(height: 8),
-            Text(
-              'Add the scholarships students can choose from.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: context.colors.textBody,
-                fontSize: 14,
-                height: 1.4,
-              ),
-            ),
-          ],
-        ),
-      );
-    }
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        SectionLabel('SCHOLARSHIPS (${_programs.length})'),
-        const SizedBox(height: 10),
-        AppCard(
-          padding: const EdgeInsets.all(16),
-          radius: 22,
-          shadow: true,
-          backgroundColor: Colors.white,
-          borderColor: const Color(0xFFEEF1F6),
-          child: Column(
-            children: [
-              for (var index = 0; index < _programs.length; index++) ...[
-                if (index > 0)
-                  const Divider(
-                    height: 1,
-                    thickness: 1,
-                    color: Color(0xFFEEF1F6),
-                  ),
-                _programCard(_programs[index]),
-              ],
-            ],
           ),
-        ),
-      ],
+          const SizedBox(height: 4),
+          FittedBox(
+            fit: BoxFit.scaleDown,
+            alignment: Alignment.centerLeft,
+            child: Text(
+              value,
+              maxLines: 1,
+              softWrap: false,
+              style: TextStyle(
+                color: valueColor,
+                fontSize: 16,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -308,74 +397,117 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        leadingWidth: 70,
+        leadingWidth: 64,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 26),
+          padding: const EdgeInsets.only(left: 20),
           child: Material(
-            color: context.colors.surface,
-            shape: CircleBorder(
-              side: BorderSide(color: context.colors.borderSoft),
+            color: Colors.white,
+            shape: const CircleBorder(
+              side: BorderSide(color: Color(0xFFE3E8EF)),
             ),
             child: IconButton(
               onPressed: () => Navigator.maybePop(context),
               tooltip: 'Back',
-              constraints: const BoxConstraints.tightFor(
-                width: 42,
-                height: 42,
-              ),
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              icon: Icon(AppIcons.back, color: context.colors.textPrimary),
+              icon: const Icon(
+                AppIcons.back,
+                color: Color(0xFF1B2433),
+                size: 20,
+              ),
             ),
           ),
         ),
-        title: Text(
+        title: const Text(
           'Scholarship Programs',
           style: TextStyle(
-            color: context.colors.textPrimary,
-            fontSize: 17,
-            fontWeight: FontWeight.w800,
+            color: Color(0xFF1B2433),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        actions: const [SizedBox(width: 70)],
+        actions: const [SizedBox(width: 44)],
       ),
       body: Column(
         children: [
           Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(20, 12, 20, 20),
-              children: [
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(20),
-                  decoration: BoxDecoration(
-                    color: context.colors.brandTint,
-                    borderRadius: BorderRadius.circular(28),
-                  ),
-                  child: Text(
-                    'Students pick from this list when they sign up. '
-                    'Turning one off hides it from new sign-ups; existing '
-                    'scholars keep theirs.',
-                    style: TextStyle(
-                      color: context.colors.brand,
-                      fontSize: 14,
-                      height: 1.35,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                _bodyContent(),
-              ],
-            ),
+            child: _loading || !_hasLoaded
+                ? const Center(child: CircularProgressIndicator())
+                : _loadError != null
+                    ? ListView(
+                        padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                        children: [
+                          ErrorCard(
+                            message: _loadError!,
+                            onRetry: _load,
+                          ),
+                        ],
+                      )
+                    : _programs.isEmpty
+                        ? Center(
+                            child: Column(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                Container(
+                                  width: 72,
+                                  height: 72,
+                                  decoration: const BoxDecoration(
+                                    color: Color(0xFFE8F0FB),
+                                    shape: BoxShape.circle,
+                                  ),
+                                  alignment: Alignment.center,
+                                  child: const Icon(
+                                    AppIcons.award,
+                                    size: 30,
+                                    color: Color(0xFF1E5AA8),
+                                  ),
+                                ),
+                                const SizedBox(height: 14),
+                                const Text(
+                                  'No programs yet',
+                                  style: TextStyle(
+                                    color: Color(0xFF1B2433),
+                                    fontSize: 18,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                const SizedBox(height: 6),
+                                const Text(
+                                  'Add a program for students to choose from.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: Color(0xFF5B6678),
+                                    fontSize: 14,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          )
+                        : ListView(
+                            padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
+                            children: [
+                              for (var index = 0;
+                                  index < _programs.length;
+                                  index++) ...[
+                                _programCard(_programs[index]),
+                                if (index < _programs.length - 1)
+                                  const SizedBox(height: 12),
+                              ],
+                            ],
+                          ),
           ),
           SafeArea(
             top: false,
             child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 10, 20, 16),
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
               child: PrimaryButton(
-                label: 'Add scholarship',
+                label: 'Add program',
                 onPressed: () => _showEditor(),
+                backgroundColor: const Color(0xFF1E5AA8),
+                foregroundColor: Colors.white,
                 minHeight: 56,
-                borderRadius: 24,
+                borderRadius: 18,
+                fontSize: 16,
               ),
             ),
           ),
@@ -436,6 +568,162 @@ class _ScholarshipProgramEditorSheetState
   Widget build(BuildContext context) {
     final colors = context.colors;
     final editing = widget.initialName != null;
+    if (!editing) {
+      return PopScope(
+        canPop: !_saving,
+        child: FractionallySizedBox(
+          heightFactor: 1,
+          child: Scaffold(
+            backgroundColor: const Color(0xFFF5F7FA),
+            appBar: AppBar(
+              automaticallyImplyLeading: false,
+              leadingWidth: 64,
+              backgroundColor: const Color(0xFFF5F7FA),
+              surfaceTintColor: Colors.transparent,
+              elevation: 0,
+              centerTitle: true,
+              leading: Padding(
+                padding: const EdgeInsets.only(left: 20),
+                child: Material(
+                  color: Colors.white,
+                  shape: const CircleBorder(
+                    side: BorderSide(color: Color(0xFFE3E8EF)),
+                  ),
+                  child: IconButton(
+                    onPressed: _saving ? null : () => Navigator.pop(context),
+                    tooltip: 'Back',
+                    constraints: const BoxConstraints.tightFor(
+                      width: 44,
+                      height: 44,
+                    ),
+                    padding: EdgeInsets.zero,
+                    icon: const Icon(
+                      AppIcons.back,
+                      size: 20,
+                      color: Color(0xFF1B2433),
+                    ),
+                  ),
+                ),
+              ),
+              title: const Text(
+                'Add program',
+                style: TextStyle(
+                  color: Color(0xFF1B2433),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              actions: const [SizedBox(width: 44)],
+            ),
+            body: ListView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              padding: const EdgeInsets.fromLTRB(20, 22, 20, 100),
+              children: [
+                const Text(
+                  'Use the official name, as students know it.',
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 13,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                const Text(
+                  'PROGRAM NAME',
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .72,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                TextField(
+                  controller: _name,
+                  autofocus: true,
+                  enabled: !_saving,
+                  textCapitalization: TextCapitalization.words,
+                  textInputAction: TextInputAction.done,
+                  onSubmitted: (_) => _save(),
+                  style: const TextStyle(
+                    color: Color(0xFF1B2433),
+                    fontSize: 16,
+                    fontWeight: FontWeight.w600,
+                  ),
+                  decoration: InputDecoration(
+                    hintText: 'Program name',
+                    hintStyle: const TextStyle(
+                      color: Color(0xFF5B6678),
+                      fontSize: 16,
+                      fontWeight: FontWeight.w400,
+                    ),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 18,
+                    ),
+                    filled: true,
+                    fillColor: Colors.white,
+                    border: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                    ),
+                    enabledBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                    ),
+                    focusedBorder: OutlineInputBorder(
+                      borderRadius: BorderRadius.circular(16),
+                      borderSide: const BorderSide(
+                        color: Color(0xFF1E5AA8),
+                        width: 1.5,
+                      ),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 6),
+                const Text(
+                  '2 to 80 characters. Each name can be listed once.',
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            bottomNavigationBar: SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    PrimaryButton(
+                      label: 'Save program',
+                      onPressed: _saving ? null : _save,
+                      loading: _saving,
+                      backgroundColor: const Color(0xFF1E5AA8),
+                      foregroundColor: Colors.white,
+                      minHeight: 56,
+                      borderRadius: 18,
+                      fontSize: 16,
+                    ),
+                    const SizedBox(height: 10),
+                    SecondaryButton(
+                      label: 'Cancel',
+                      onPressed: _saving ? null : () => Navigator.pop(context),
+                      foregroundColor: const Color(0xFF1E5AA8),
+                      borderColor: const Color(0xFFC9D3E3),
+                      minHeight: 52,
+                      borderRadius: 18,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
     return PopScope(
       canPop: !_saving,
       child: AppBottomSheet(

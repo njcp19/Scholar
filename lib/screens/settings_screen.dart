@@ -90,31 +90,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Color _verificationColor(BuildContext context, VerificationStatus status) {
-    return switch (status) {
-      VerificationStatus.approved => context.colors.successText,
-      VerificationStatus.rejected => context.colors.dangerText,
-      VerificationStatus.underReview => context.colors.brand,
-      VerificationStatus.pending ||
-      VerificationStatus.needsInfo =>
-        context.colors.warningText,
-    };
-  }
-
-  Color _verificationBackground(
-    BuildContext context,
-    VerificationStatus status,
-  ) {
-    return switch (status) {
-      VerificationStatus.approved => context.colors.successBg,
-      VerificationStatus.rejected => context.colors.dangerBg,
-      VerificationStatus.underReview => context.colors.brandTint,
-      VerificationStatus.pending ||
-      VerificationStatus.needsInfo =>
-        context.colors.warningBg,
-    };
-  }
-
   Future<void> _openScreen(Widget screen) async {
     await Navigator.push(context, MaterialPageRoute(builder: (_) => screen));
   }
@@ -145,641 +120,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
     }
   }
 
-  Widget _rolePill({
-    required String label,
-    required Color color,
-    required Color background,
-    IconData? icon,
-  }) {
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-      decoration: BoxDecoration(
-        color: background,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (icon != null) ...[
-            Icon(icon, size: 16, color: color),
-            const SizedBox(width: 6),
-          ],
-          Flexible(
-            child: Text(
-              label,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: color,
-                fontSize: 12,
-                fontWeight: FontWeight.w800,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _profileHero({
-    required AppUser? user,
-    required bool isAdmin,
-  }) {
-    final foreground =
-        isAdmin ? context.colors.onHeader : context.colors.balanceHeroText;
-    final gradient = isAdmin
-        ? [context.colors.header, context.colors.heroGradientEnd]
-        : [context.colors.balanceHeroStart, context.colors.balanceHeroEnd];
-    final hasStudentNumber =
-        !isAdmin && user?.studentNumber?.isNotEmpty == true;
-
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.zero,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: ProfileHeroMetrics.gradientBegin,
-          end: ProfileHeroMetrics.gradientEnd,
-          colors: gradient,
-        ),
-        borderRadius: BorderRadius.circular(ProfileHeroMetrics.radius),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  key: const ValueKey('profile_hero_avatar'),
-                  width: 64,
-                  height: 64,
-                  decoration: BoxDecoration(
-                    color: foreground.withValues(alpha: .2),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: isAdmin
-                      ? Container(
-                          width: 52,
-                          height: 52,
-                          decoration: BoxDecoration(
-                            color: context.colors.avatarBackground,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: foreground.withValues(alpha: .65),
-                              width: 3,
-                            ),
-                          ),
-                          alignment: Alignment.center,
-                          child: FittedBox(
-                            fit: BoxFit.scaleDown,
-                            child: Text(
-                              user?.initials ?? '?',
-                              style: TextStyle(
-                                color: context.colors.onGold,
-                                fontSize: 25,
-                                fontWeight: FontWeight.w800,
-                              ),
-                            ),
-                          ),
-                        )
-                      : ProfileAvatar(
-                          user: user,
-                          size: 52,
-                          backgroundColor: context.colors.avatarBackground,
-                          initialsColor: context.colors.onGold,
-                          initialsFontSize: 25,
-                          initialsFontWeight: FontWeight.w800,
-                          borderColor: foreground.withValues(alpha: .65),
-                          borderWidth: 3,
-                        ),
-                ),
-                const SizedBox(width: 14),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        user?.fullName ?? 'Scholar',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: foreground,
-                          fontSize: 21,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        user?.email ?? '',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: foreground,
-                          fontSize: 13,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
-            ),
-            const SizedBox(height: 10),
-            Row(
-              children: [
-                if (hasStudentNumber)
-                  Flexible(
-                    flex: 1,
-                    fit: FlexFit.loose,
-                    child: _heroChip(
-                      'ID: ${user!.studentNumber}',
-                      foreground,
-                      compact: true,
-                    ),
-                  ),
-                if (hasStudentNumber) const SizedBox(width: 8),
-                if (isAdmin)
-                  Flexible(
-                    child: _heroChip(
-                      'Administrator account',
-                      foreground,
-                      compact: true,
-                    ),
-                  )
-                else if (hasStudentNumber)
-                  Flexible(
-                    flex: 2,
-                    fit: FlexFit.loose,
-                    child: _heroChip(
-                      'Scholar account',
-                      foreground,
-                      compact: true,
-                    ),
-                  )
-                else
-                  Flexible(
-                    child: _heroChip(
-                      'Scholar account',
-                      foreground,
-                      compact: true,
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _heroChip(
-    String label,
-    Color foreground, {
-    bool compact = false,
-  }) {
-    return Container(
-      constraints: const BoxConstraints(maxWidth: 250),
-      padding: EdgeInsets.symmetric(
-        horizontal: compact ? 10 : 13,
-        vertical: compact ? 5 : 8,
-      ),
-      decoration: BoxDecoration(
-        color: foreground.withValues(alpha: .16),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Text(
-        label,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: TextStyle(
-          color: foreground,
-          fontSize: 12,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-    );
-  }
-
-  Widget _iconTile(IconData icon, Color tint, Color foreground) {
-    return Container(
-      width: 44,
-      height: 44,
-      decoration: BoxDecoration(
-        color: tint,
-        borderRadius: BorderRadius.circular(14),
-      ),
-      alignment: Alignment.center,
-      child: Icon(icon, color: foreground, size: 23),
-    );
-  }
-
-  Widget _securityCard({
-    required AppState state,
-    required bool isAdmin,
-  }) {
-    final enabled = state.fingerprintRegistered;
-    const biometricLabel = 'Device biometrics';
-    final biometricSubtitle = enabled
-        ? isAdmin
-            ? 'Used to confirm disbursing and cancelling payouts'
-            : 'Used to confirm allowance payouts'
-        : 'Required before you can receive an allowance';
-
-    return AppCard(
-      radius: 22,
-      shadow: true,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          InkWell(
-            onTap: () => _openScreen(const FingerprintScreen()),
-            borderRadius: BorderRadius.circular(16),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(vertical: 14),
-              child: Row(
-                children: [
-                  _iconTile(
-                    AppIcons.fingerprint,
-                    enabled
-                        ? context.colors.successBg
-                        : context.colors.warningBg,
-                    enabled
-                        ? context.colors.successText
-                        : context.colors.warningText,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          biometricLabel,
-                          style: TextStyle(
-                            color: context.colors.textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
-                          ),
-                        ),
-                        const SizedBox(height: 3),
-                        Text(
-                          biometricSubtitle,
-                          style: TextStyle(
-                            color: context.colors.textBody,
-                            fontSize: 12,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  if (enabled)
-                    StatusChip(
-                      'Active',
-                      color: context.colors.successText,
-                      bg: context.colors.successBg,
-                    )
-                  else
-                    ConstrainedBox(
-                      constraints: const BoxConstraints(minWidth: 72),
-                      child: ElevatedButton(
-                        onPressed: () => _openScreen(const FingerprintScreen()),
-                        style: ElevatedButton.styleFrom(
-                          minimumSize: const Size(72, 48),
-                          padding: const EdgeInsets.symmetric(horizontal: 12),
-                          backgroundColor:
-                              Theme.of(context).brightness == Brightness.dark
-                                  ? context.colors.header
-                                  : context.colors.brand,
-                          foregroundColor: context.colors.onHeader,
-                          elevation: 0,
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(16),
-                          ),
-                        ),
-                        child: const Text(
-                          'Set up',
-                          maxLines: 1,
-                          softWrap: false,
-                          style: TextStyle(fontWeight: FontWeight.w700),
-                        ),
-                      ),
-                    ),
-                ],
-              ),
-            ),
-          ),
-          Divider(height: 1, color: context.colors.borderSoft),
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 8),
-            child: Row(
-              children: [
-                _iconTile(
-                  AppIcons.lock,
-                  context.colors.brandTint,
-                  context.colors.brand,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Biometric login',
-                        style: TextStyle(
-                          color: context.colors.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        'Sign in with device biometrics',
-                        style: TextStyle(
-                          color: context.colors.textBody,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                Switch(
-                  value: state.biometricEnabled,
-                  onChanged: (enabled) async {
-                    if (enabled) {
-                      final ok = await _enableBiometricLogin();
-                      if (!ok && mounted) setState(() {});
-                    } else {
-                      await state.disableBiometric();
-                      if (!mounted) return;
-                      showMsg(context, 'Biometric login turned off.');
-                    }
-                  },
-                ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _preferencesCard(AppState state, {required bool isAdmin}) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final appearanceLabel = isDark ? 'Dark mode' : 'Light mode';
-
-    return AppCard(
-      radius: 22,
-      shadow: true,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
-      child: Column(
-        children: [
-          if (isAdmin) ...[
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 12),
-              child: InkWell(
-                borderRadius: BorderRadius.circular(14),
-                onTap: () => _openScreen(const ScholarshipProgramsScreen()),
-                child: Row(
-                  children: [
-                    _iconTile(
-                      AppIcons.award,
-                      context.colors.brandTint,
-                      context.colors.brand,
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            'Scholarship Programs',
-                            style: TextStyle(
-                              color: context.colors.textPrimary,
-                              fontSize: 15,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                          const SizedBox(height: 3),
-                          Text(
-                            'Manage options shown during Sign up',
-                            style: TextStyle(
-                              color: context.colors.textBody,
-                              fontSize: 12,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    Icon(
-                      AppIcons.chevronRight,
-                      color: context.colors.textBody,
-                      size: 18,
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            Divider(height: 1, color: context.colors.borderSoft),
-          ],
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 12),
-            child: Row(
-              children: [
-                _iconTile(
-                  isDark ? AppIcons.moon : AppIcons.sun,
-                  context.colors.brandTint,
-                  context.colors.brand,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Appearance',
-                        style: TextStyle(
-                          color: context.colors.textPrimary,
-                          fontSize: 15,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                      const SizedBox(height: 3),
-                      Text(
-                        appearanceLabel,
-                        style: TextStyle(
-                          color: context.colors.textBody,
-                          fontSize: 12,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                _themeSegment(state, isDark),
-              ],
-            ),
-          ),
-          Divider(height: 1, color: context.colors.borderSoft),
-          if (isAdmin) ...[
-            _shortcutRow(
-              icon: AppIcons.bankAccount,
-              title: 'Funding account',
-              subtitle: 'Account used to allocate funds',
-              screen: const FundingAccountScreen(),
-            ),
-            Divider(height: 1, color: context.colors.borderSoft),
-            _shortcutRow(
-              icon: AppIcons.clock,
-              title: 'Activity log',
-              subtitle: 'Review what happened in the system',
-              screen: const ActivityLogScreen(),
-            ),
-          ] else
-            _shortcutRow(
-              icon: AppIcons.link,
-              title: 'Linked accounts',
-              subtitle: 'Accounts you withdraw your allowance to',
-              screen: const LinkedAccountsScreen(),
-            ),
-        ],
-      ),
-    );
-  }
-
-  Widget _shortcutRow({
-    required IconData icon,
-    required String title,
-    required String subtitle,
-    required Widget screen,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 12),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(14),
-        onTap: () => _openScreen(screen),
-        child: Row(
-          children: [
-            _iconTile(icon, context.colors.brandTint, context.colors.brand),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    title,
-                    style: TextStyle(
-                      color: context.colors.textPrimary,
-                      fontSize: 15,
-                      fontWeight: FontWeight.w800,
-                    ),
-                  ),
-                  const SizedBox(height: 3),
-                  Text(
-                    subtitle,
-                    style: TextStyle(
-                      color: context.colors.textBody,
-                      fontSize: 12,
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            Icon(
-              AppIcons.chevronRight,
-              color: context.colors.textBody,
-              size: 18,
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _themeSegment(AppState state, bool isDark) {
-    return Container(
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: context.colors.borderSoft,
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          _themeButton(
-            icon: AppIcons.sun,
-            selected: !isDark,
-            tooltip: 'Light mode',
-            onTap: () => state.setThemeMode(ThemeMode.light),
-          ),
-          _themeButton(
-            icon: AppIcons.moon,
-            selected: isDark,
-            tooltip: 'Dark mode',
-            onTap: () => state.setThemeMode(ThemeMode.dark),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _themeButton({
-    required IconData icon,
-    required bool selected,
-    required String tooltip,
-    required VoidCallback onTap,
-  }) {
-    return Tooltip(
-      message: tooltip,
-      child: Material(
-        color: selected ? context.colors.surface : Colors.transparent,
-        borderRadius: BorderRadius.circular(20),
-        child: InkWell(
-          onTap: onTap,
-          borderRadius: BorderRadius.circular(20),
-          child: SizedBox(
-            width: 40,
-            height: 40,
-            child: Icon(
-              icon,
-              size: 20,
-              color: selected ? context.colors.brand : context.colors.textBody,
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _navigation(bool isAdmin) {
-    final items = isAdmin
-        ? const [
-            HomeNavigationItem(
-              label: 'Home',
-              icon: AppIcons.homeOutline,
-              activeIcon: AppIcons.home,
-            ),
-            HomeNavigationItem(label: 'Payouts', icon: AppIcons.payouts),
-            HomeNavigationItem(label: 'Scholars', icon: AppIcons.users),
-            HomeNavigationItem(label: 'Profile', icon: AppIcons.user),
-          ]
-        : const [
-            HomeNavigationItem(
-              label: 'Home',
-              icon: AppIcons.homeOutline,
-              activeIcon: AppIcons.home,
-            ),
-            HomeNavigationItem(label: 'Transactions', icon: AppIcons.chart),
-            HomeNavigationItem(label: 'My Payouts', icon: AppIcons.payouts),
-            HomeNavigationItem(label: 'Profile', icon: AppIcons.user),
-          ];
-
-    return ScholarBottomNavigation(
+    return AppBottomNav(
       currentIndex: 3,
-      height: 76,
-      selectedIconPill: true,
-      scaleHeightForText: true,
-      items: items,
+      items: isAdmin ? AppBottomNavItems.admin : AppBottomNavItems.scholar,
       onTap: (index) => _navigate(index, isAdmin),
     );
   }
@@ -789,116 +133,464 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final state = context.watch<AppState>();
     final user = state.user;
     final isAdmin = user?.role == UserRole.admin;
-    final verificationStatus =
-        user?.verificationStatus ?? VerificationStatus.pending;
-    final isVerifiedScholar = verificationStatus == VerificationStatus.approved;
-    final roleLabel = isAdmin
-        ? 'Administrator'
-        : isVerifiedScholar
-            ? 'Verified scholar'
-            : verificationStatus.label;
-    final roleColor = isAdmin
-        ? context.colors.brand
-        : _verificationColor(context, verificationStatus);
-    final roleBackground = isAdmin
-        ? context.colors.brandTint
-        : _verificationBackground(context, verificationStatus);
+    final isVerifiedScholar =
+        user?.verificationStatus == VerificationStatus.approved;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final roleRows = isAdmin
+        ? <Widget>[
+            ProfileRow(
+              icon: AppIcons.bankAccount,
+              iconBackground: const Color(0xFFFFF3D6),
+              iconForeground: const Color(0xFF8A5A00),
+              label: 'Funding account',
+              subtitle: 'Account used to allocate funds',
+              trailing: _profileChevron(),
+              onTap: () => _openScreen(const FundingAccountScreen()),
+              showDivider: true,
+            ),
+            ProfileRow(
+              icon: AppIcons.award,
+              iconBackground: const Color(0xFFE8F0FB),
+              iconForeground: const Color(0xFF1E5AA8),
+              label: 'Scholarship Programs',
+              subtitle: 'Manage options shown during Sign up',
+              trailing: _profileChevron(),
+              onTap: () => _openScreen(const ScholarshipProgramsScreen()),
+              showDivider: true,
+            ),
+            ProfileRow(
+              icon: AppIcons.clock,
+              iconBackground: const Color(0xFFEEF1F6),
+              iconForeground: const Color(0xFF4A5568),
+              label: 'Activity log',
+              subtitle: 'Review what happened in the system',
+              trailing: _profileChevron(),
+              onTap: () => _openScreen(const ActivityLogScreen()),
+            ),
+          ]
+        : <Widget>[
+            ProfileRow(
+              icon: AppIcons.link,
+              iconBackground: const Color(0xFFFFF3D6),
+              iconForeground: const Color(0xFF8A5A00),
+              label: 'Linked accounts',
+              subtitle: 'Accounts you withdraw your allowance to',
+              trailing: _profileChevron(),
+              onTap: () => _openScreen(const LinkedAccountsScreen()),
+            ),
+          ];
 
     return Scaffold(
       backgroundColor: context.colors.background,
-      body: Column(
-        children: [
-          Expanded(
-            child: SafeArea(
-              bottom: false,
-              child: ScrollConfiguration(
-                behavior: const _ProfileScrollBehavior(),
-                child: ListView(
-                  physics: const ClampingScrollPhysics(),
-                  padding: const EdgeInsets.fromLTRB(20, 22, 20, 28),
-                  children: [
-                    Row(
-                      children: [
-                        Expanded(
-                          child: Text(
-                            'Profile',
-                            maxLines: 1,
-                            overflow: TextOverflow.ellipsis,
-                            style: TextStyle(
-                              color: context.colors.textPrimary,
-                              fontSize: 26,
-                              fontWeight: FontWeight.w800,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        Flexible(
-                          child: Align(
-                            alignment: Alignment.centerRight,
-                            child: _rolePill(
-                              label: roleLabel,
-                              color: roleColor,
-                              background: roleBackground,
-                              icon: isAdmin
-                                  ? AppIcons.shieldCheck
-                                  : isVerifiedScholar
-                                      ? AppIcons.check
-                                      : null,
-                            ),
-                          ),
-                        ),
-                      ],
+      body: SafeArea(
+        bottom: false,
+        child: ScrollConfiguration(
+          behavior: const _ProfileScrollBehavior(),
+          child: ListView(
+            physics: const ClampingScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 28, 20, 92),
+            children: [
+              const TabTitle(title: 'Profile'),
+              const SizedBox(height: 14),
+              ProfileIdentityCard(
+                user: user,
+                isAdmin: isAdmin,
+                verified: isVerifiedScholar,
+              ),
+              const SizedBox(height: 14),
+              ProfileSectionLabel(isAdmin ? 'ADMINISTRATION' : 'WALLET'),
+              const SizedBox(height: 8),
+              ProfileListCard(children: roleRows),
+              const SizedBox(height: 14),
+              const ProfileSectionLabel('ACCOUNT'),
+              const SizedBox(height: 8),
+              ProfileListCard(
+                children: [
+                  ProfileRow(
+                    icon: AppIcons.fingerprint,
+                    iconBackground: const Color(0xFFE8F0FB),
+                    iconForeground: const Color(0xFF1E5AA8),
+                    label: 'Biometric confirmation',
+                    subtitle: isAdmin
+                        ? 'Used to confirm disbursing and cancelling payouts'
+                        : 'Used to confirm allowance payouts',
+                    trailing: _OnOffValue(
+                      value: state.fingerprintRegistered,
                     ),
-                    const SizedBox(height: 16),
-                    _profileHero(user: user, isAdmin: isAdmin),
-                    const SizedBox(height: 24),
-                    const SectionLabel('SECURITY'),
-                    const SizedBox(height: 10),
-                    _securityCard(state: state, isAdmin: isAdmin),
-                    const SizedBox(height: 24),
-                    const SectionLabel('PREFERENCES'),
-                    const SizedBox(height: 10),
-                    _preferencesCard(state, isAdmin: isAdmin),
-                    const SizedBox(height: 20),
-                    SizedBox(
-                      height: 52,
-                      child: OutlinedButton.icon(
-                        onPressed: () => confirmLogout(context),
-                        icon: Icon(AppIcons.logout,
-                            color: context.colors.dangerText),
-                        label: Text(
-                          'Sign out',
-                          style: TextStyle(
-                            color: context.colors.dangerText,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        style: OutlinedButton.styleFrom(
-                          side: BorderSide(color: context.colors.danger),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(18),
-                          ),
-                        ),
+                    onTap: () => _openScreen(const FingerprintScreen()),
+                    showDivider: true,
+                  ),
+                  ProfileRow(
+                    icon: AppIcons.lock,
+                    iconBackground: const Color(0xFFEEF1F6),
+                    iconForeground: const Color(0xFF4A5568),
+                    label: 'Biometric login',
+                    subtitle: 'Sign in with device biometrics',
+                    trailing: Switch(
+                      value: state.biometricEnabled,
+                      activeTrackColor: const Color(0xFF1E5AA8),
+                      activeThumbColor: Colors.white,
+                      onChanged: (enabled) async {
+                        if (enabled) {
+                          final ok = await _enableBiometricLogin();
+                          if (!ok && mounted) setState(() {});
+                        } else {
+                          await state.disableBiometric();
+                          if (!context.mounted) return;
+                          showMsg(context, 'Biometric login turned off.');
+                        }
+                      },
+                    ),
+                    showDivider: true,
+                  ),
+                  ProfileRow(
+                    icon: AppIcons.moon,
+                    iconBackground: const Color(0xFFEEF1F6),
+                    iconForeground: const Color(0xFF4A5568),
+                    label: 'Dark mode',
+                    trailing: Switch(
+                      value: isDark,
+                      activeTrackColor: const Color(0xFF1E5AA8),
+                      activeThumbColor: Colors.white,
+                      onChanged: (enabled) => state.setThemeMode(
+                        enabled ? ThemeMode.dark : ThemeMode.light,
                       ),
                     ),
-                    const SizedBox(height: 12),
-                    Text(
-                      'Scholar Wallet v2.0.0',
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: context.colors.textBody,
-                        fontSize: 12,
-                      ),
+                  ),
+                ],
+              ),
+              if (!isAdmin) ...[
+                const SizedBox(height: 10),
+                const Text(
+                  'To retake your selfie, ask the administrator.',
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                    height: 1.5,
+                  ),
+                ),
+              ],
+              const SizedBox(height: 16),
+              SizedBox(
+                height: 52,
+                child: OutlinedButton(
+                  onPressed: () => confirmLogout(context),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFFA32117),
+                    side: const BorderSide(color: Color(0xFFF0B8B2)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
                     ),
-                  ],
+                  ),
+                  child: const Text(
+                    'Log out',
+                    style: TextStyle(
+                      color: Color(0xFFA32117),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
                 ),
               ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: widget.embedded ? null : _navigation(isAdmin),
+    );
+  }
+
+  Widget _profileChevron() => const Icon(
+        AppIcons.chevronRight,
+        color: Color(0xFF5B6678),
+        size: 20,
+      );
+}
+
+class ProfileIdentityCard extends StatelessWidget {
+  final AppUser? user;
+  final bool isAdmin;
+  final bool verified;
+
+  const ProfileIdentityCard({
+    super.key,
+    required this.user,
+    required this.isAdmin,
+    required this.verified,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final programName = user?.scholarshipName.trim() ?? '';
+    final initials = isAdmin
+        ? (user?.fullName.trim().isNotEmpty == true
+            ? user!.fullName.trim()[0].toUpperCase()
+            : '?')
+        : user?.initials ?? '?';
+
+    return AppCard(
+      radius: 28,
+      shadow: false,
+      backgroundColor: context.colors.surface,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: const EdgeInsets.all(22),
+      child: Column(
+        children: [
+          ProfileAvatar(
+            key: const ValueKey('profile_hero_avatar'),
+            user: user,
+            size: 88,
+            backgroundColor:
+                isAdmin ? const Color(0xFFFFF3D6) : const Color(0xFFE8F0FB),
+            initialsColor:
+                isAdmin ? const Color(0xFF7A4E00) : const Color(0xFF174A8C),
+            initialsFontSize: 32,
+            initialsFontWeight: FontWeight.w700,
+            initialsOverride: initials,
+            borderColor: const Color(0xFFDDA33B),
+            borderWidth: 3,
+          ),
+          const SizedBox(height: 12),
+          Text(
+            user?.fullName ?? 'Scholar',
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: context.colors.textPrimary,
+              fontSize: 19,
+              fontWeight: FontWeight.w700,
             ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            user?.email ?? '',
+            textAlign: TextAlign.center,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: TextStyle(
+              color: context.colors.textBody,
+              fontSize: 13,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Wrap(
+            alignment: WrapAlignment.center,
+            spacing: 6,
+            runSpacing: 6,
+            children: [
+              if (isAdmin)
+                const StatusChip(
+                  'Administrator',
+                  color: Color(0xFF174A8C),
+                  bg: Color(0xFFE8F0FB),
+                  borderRadius: 10,
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  fontSize: 12,
+                  letterSpacing: 0,
+                )
+              else ...[
+                if (verified)
+                  const StatusChip(
+                    'Verified',
+                    color: Color(0xFF0F6B45),
+                    bg: Color(0xFFE3F6EC),
+                    borderRadius: 10,
+                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    fontSize: 12,
+                    letterSpacing: 0,
+                  ),
+                if (programName.isNotEmpty) _ProfileProgramChip(programName),
+              ],
+            ],
           ),
         ],
       ),
-      bottomNavigationBar: widget.embedded ? null : _navigation(isAdmin),
+    );
+  }
+}
+
+class _ProfileProgramChip extends StatelessWidget {
+  final String label;
+
+  const _ProfileProgramChip(this.label);
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      constraints: BoxConstraints(
+        maxWidth: MediaQuery.sizeOf(context).width - 100,
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+      decoration: BoxDecoration(
+        color: const Color(0xFFE8F0FB),
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Text(
+        label,
+        maxLines: 2,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: Color(0xFF174A8C),
+          fontSize: 12,
+          fontWeight: FontWeight.w700,
+        ),
+      ),
+    );
+  }
+}
+
+class ProfileSectionLabel extends StatelessWidget {
+  final String label;
+
+  const ProfileSectionLabel(this.label, {super.key});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      label,
+      style: TextStyle(
+        color: Theme.of(context).brightness == Brightness.dark
+            ? context.colors.textBody
+            : const Color(0xFF5B6678),
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+        letterSpacing: 0.72,
+      ),
+    );
+  }
+}
+
+class ProfileListCard extends StatelessWidget {
+  final List<Widget> children;
+
+  const ProfileListCard({super.key, required this.children});
+
+  @override
+  Widget build(BuildContext context) {
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      backgroundColor: context.colors.surface,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      child: Column(children: children),
+    );
+  }
+}
+
+class ProfileRow extends StatelessWidget {
+  final IconData icon;
+  final Color iconBackground;
+  final Color iconForeground;
+  final String label;
+  final String? subtitle;
+  final Widget trailing;
+  final VoidCallback? onTap;
+  final bool showDivider;
+
+  const ProfileRow({
+    super.key,
+    required this.icon,
+    required this.iconBackground,
+    required this.iconForeground,
+    required this.label,
+    this.subtitle,
+    required this.trailing,
+    this.onTap,
+    this.showDivider = false,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      children: [
+        InkWell(
+          onTap: onTap,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 56),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Container(
+                    width: 36,
+                    height: 36,
+                    decoration: BoxDecoration(
+                      color: iconBackground,
+                      borderRadius: BorderRadius.circular(12),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(icon, color: iconForeground, size: 20),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          label,
+                          maxLines: 2,
+                          overflow: TextOverflow.ellipsis,
+                          style: TextStyle(
+                            color: context.colors.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        if (subtitle != null) ...[
+                          const SizedBox(height: 2),
+                          Text(
+                            subtitle!,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: context.colors.textBody,
+                              fontSize: 12,
+                            ),
+                          ),
+                        ],
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  trailing,
+                ],
+              ),
+            ),
+          ),
+        ),
+        if (showDivider)
+          const SizedBox(
+            height: 1,
+            child: ColoredBox(color: Color(0xFFEEF1F6)),
+          ),
+      ],
+    );
+  }
+}
+
+class _OnOffValue extends StatelessWidget {
+  final bool value;
+
+  const _OnOffValue({required this.value});
+
+  @override
+  Widget build(BuildContext context) {
+    return Text(
+      value ? 'On' : 'Off',
+      style: TextStyle(
+        color: value
+            ? const Color(0xFF0F6B45)
+            : Theme.of(context).brightness == Brightness.dark
+                ? context.colors.textBody
+                : const Color(0xFF5B6678),
+        fontSize: 12,
+        fontWeight: FontWeight.w700,
+      ),
     );
   }
 }

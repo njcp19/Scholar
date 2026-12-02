@@ -1,257 +1,291 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../models/models.dart';
-import '../theme/app_theme.dart';
-import '../widgets/widgets.dart';
+import '../providers/app_state.dart';
 import '../widgets/app_icons.dart';
+import '../widgets/widgets.dart';
 
 /// Displays the database amount before the device biometric prompt.
 /// This confirms allowance receipt only. Getting cash is the separate Cash Out feature.
 class PayoutConfirmationScreen extends StatelessWidget {
   final AllowanceClaim claim;
+
   const PayoutConfirmationScreen({super.key, required this.claim});
 
-  @override
-  Widget build(BuildContext context) {
-    final colors = context.colors;
-    final amount = fmtPhp(claim.amount);
-
-    return Scaffold(
-      backgroundColor: colors.background,
-      appBar: AppBar(
-        backgroundColor: colors.background,
-        surfaceTintColor: Colors.transparent,
-        leadingWidth: 70,
-        leading: Padding(
-          padding: const EdgeInsets.only(left: 26),
-          child: Material(
-            color: colors.surface,
-            shape: CircleBorder(
-              side: BorderSide(color: colors.borderSoft),
-            ),
-            child: IconButton(
-              onPressed: () => Navigator.maybePop(context),
-              tooltip: 'Back',
-              constraints: const BoxConstraints.tightFor(
-                width: 44,
-                height: 44,
+  Widget _topBar(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+      child: SizedBox(
+        height: 44,
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 44),
+              child: Text(
+                'Confirm payout',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: Color(0xFF1A2530),
+                  fontSize: 18,
+                  fontWeight: FontWeight.w700,
+                ),
               ),
-              padding: EdgeInsets.zero,
-              icon: Icon(
-                AppIcons.back,
-                color: colors.textPrimary,
+            ),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: Material(
+                color: Colors.white,
+                shape: const CircleBorder(
+                  side: BorderSide(color: Color(0xFFE3E8EF)),
+                ),
+                child: IconButton(
+                  onPressed: () => Navigator.maybePop(context),
+                  tooltip: 'Back',
+                  constraints:
+                      const BoxConstraints.tightFor(width: 44, height: 44),
+                  padding: EdgeInsets.zero,
+                  icon: const Icon(
+                    AppIcons.back,
+                    color: Color(0xFF1A2530),
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _amountCard(String amount, String? scholarshipName) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.all(22),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [Color(0xFFEFC45F), Color(0xFFDDA33B)],
+        ),
+        borderRadius: BorderRadius.circular(28),
+      ),
+      child: Column(
+        children: [
+          const Text(
+            'YOU WILL RECEIVE',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFF2B1D00),
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .96,
+            ),
+          ),
+          const SizedBox(height: 6),
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Semantics(
+                container: true,
+                label: 'Amount to receive, PHP $amount',
+                excludeSemantics: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    const Text(
+                      'PHP',
+                      style: TextStyle(
+                        color: Color(0xFF2B1D00),
+                        fontSize: 16,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 6),
+                    Text(
+                      amount,
+                      style: const TextStyle(
+                        color: Color(0xFF2B1D00),
+                        fontSize: 38,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
-        ),
-        title: const SizedBox(
-          width: 180,
-          child: FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              'Review Allowance Amount',
-              maxLines: 1,
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
+          if (scholarshipName != null && scholarshipName.isNotEmpty) ...[
+            const SizedBox(height: 4),
+            Text(
+              scholarshipName,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF2B1D00),
+                fontSize: 14,
+                fontWeight: FontWeight.w600,
+              ),
             ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _detailsCard() {
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
+      child: Column(
+        children: [
+          _PayoutDetailRow(label: 'Payout', value: claim.batchTitle),
+          const Divider(height: 1, thickness: 1, color: Color(0xFFEEF1F6)),
+          const _PayoutDetailRow(
+            label: 'Scanned from',
+            value: "Administrator's QR",
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pinnedActions(BuildContext context) {
+    return Positioned(
+      left: 20,
+      right: 20,
+      bottom: 0,
+      child: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              SizedBox(
+                width: double.infinity,
+                height: 56,
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context, true),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: const Color(0xFF1E5AA8),
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                    elevation: 0,
+                  ),
+                  child: const Text(
+                    'Confirm with biometrics',
+                    style: TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton(
+                  onPressed: () => Navigator.pop(context, false),
+                  style: OutlinedButton.styleFrom(
+                    foregroundColor: const Color(0xFF1E5AA8),
+                    backgroundColor: Colors.white,
+                    side: const BorderSide(color: Color(0xFFC9D3E3)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: const Text(
+                    'Cancel',
+                    style: TextStyle(
+                      color: Color(0xFF1E5AA8),
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final scholarshipName =
+        context.watch<AppState?>()?.user?.scholarshipName.trim();
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
       body: SafeArea(
-        child: ListView(
-          padding: const EdgeInsets.all(20),
+        bottom: false,
+        child: Stack(
           children: [
-            Container(
-              width: double.infinity,
-              padding: const EdgeInsets.all(24),
-              decoration: BoxDecoration(
-                gradient: const LinearGradient(
-                  begin: Alignment.topLeft,
-                  end: Alignment.bottomRight,
-                  colors: [Color(0xFF1E5AA8), Color(0xFF123F86)],
-                ),
-                borderRadius: BorderRadius.circular(28),
-                boxShadow: [
-                  BoxShadow(
-                    color: colors.cardShadow,
-                    blurRadius: 18,
-                    offset: const Offset(0, 8),
-                  ),
-                ],
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Container(
-                    width: 44,
-                    height: 44,
-                    decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .15),
-                      shape: BoxShape.circle,
-                    ),
-                    alignment: Alignment.center,
-                    child: const Icon(
-                      AppIcons.wallet,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(height: 18),
-                  const Text(
-                    'AMOUNT TO RECEIVE',
-                    style: TextStyle(
-                      color: Color(0xBFFFFFFF),
-                      fontSize: 12,
-                      fontWeight: FontWeight.w700,
-                      letterSpacing: 1,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  HeroAmountText(
-                    prefix: 'PHP',
-                    amount: amount,
-                    color: Colors.white,
-                    semanticsLabel: 'Amount to receive, PHP $amount',
-                  ),
-                  const SizedBox(height: 16),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
+            Column(
+              children: [
+                _topBar(context),
+                Expanded(
+                  child: ListView(
+                    padding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
+                    children: [
+                      _amountCard(
+                        fmtPhp(claim.amount),
+                        scholarshipName,
                       ),
-                      decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .15),
-                        borderRadius: BorderRadius.circular(999),
-                      ),
-                      child: const Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(AppIcons.check, color: Colors.white, size: 15),
-                          SizedBox(width: 6),
-                          Text(
-                            'From the payout record',
-                            style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
+                      const SizedBox(height: 14),
+                      _detailsCard(),
+                      const SizedBox(height: 36),
+                      Center(
+                        child: Container(
+                          width: 96,
+                          height: 96,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFE8F0FB),
+                            shape: BoxShape.circle,
                           ),
-                        ],
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            AppIcons.fingerprint,
+                            color: Color(0xFF1E5AA8),
+                            size: 52,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            AppCard(
-              radius: 22,
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-              borderColor: const Color(0xFFEEF1F6),
-              child: Column(
-                children: [
-                  _PayoutDetailRow(
-                    label: 'Payout event',
-                    value: claim.batchTitle,
-                  ),
-                  const Divider(
-                      height: 1, thickness: 1, color: Color(0xFFEEF1F6)),
-                  _PayoutDetailRow(
-                    label: 'Recipient',
-                    value: claim.scholarName,
-                  ),
-                  const Divider(
-                      height: 1, thickness: 1, color: Color(0xFFEEF1F6)),
-                  _PayoutDetailRow(
-                    label: 'Payout reference',
-                    value: claim.id,
-                    reference: true,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFEAF2FE),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(AppIcons.info, color: Color(0xFF1E5AA8), size: 20),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'The amount comes from the payout record, not from the scanned QR text. It cannot be edited here.',
-                      style: TextStyle(
-                        color: Color(0xFF1A2530),
-                        fontSize: 13,
-                        height: 1.4,
+                      const SizedBox(height: 14),
+                      const Padding(
+                        padding: EdgeInsets.symmetric(horizontal: 28),
+                        child: Text(
+                          'Use your fingerprint or face to confirm that you are the one receiving this allowance.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF4A5568),
+                            fontSize: 14,
+                            height: 1.5,
+                          ),
+                        ),
                       ),
-                    ),
+                    ],
                   ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            Container(
-              padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: const Color(0xFFFFF6E3),
-                border: Border.all(color: const Color(0xFFF3D9A0)),
-                borderRadius: BorderRadius.circular(16),
-              ),
-              child: const Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(AppIcons.shieldCheck,
-                      color: Color(0xFF4A3200), size: 20),
-                  SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Next: confirm using your device biometrics. If you cancel or verification fails, the payout will not be marked received.',
-                      style: TextStyle(
-                        color: Color(0xFF4A3200),
-                        fontSize: 13,
-                        height: 1.4,
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 16),
-            const Text(
-              'This records allowance receipt in Scholar Wallet and adds it to your balance.',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: Color(0xFF6B7686),
-                fontSize: 12,
-              ),
-            ),
-            const SizedBox(height: 24),
-            PrimaryButton(
-              label: 'Continue to Biometrics',
-              icon: AppIcons.fingerprint,
-              onPressed: () => Navigator.pop(context, true),
-              minHeight: 56,
-              borderRadius: 18,
-            ),
-            const SizedBox(height: 8),
-            TextButton(
-              onPressed: () => Navigator.pop(context, false),
-              style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF1E5AA8),
-                minimumSize: const Size(64, 48),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
                 ),
-              ),
-              child: const Text('Cancel'),
+              ],
             ),
+            _pinnedActions(context),
           ],
         ),
       ),
@@ -262,43 +296,39 @@ class PayoutConfirmationScreen extends StatelessWidget {
 class _PayoutDetailRow extends StatelessWidget {
   final String label;
   final String value;
-  final bool reference;
 
   const _PayoutDetailRow({
     required this.label,
     required this.value,
-    this.reference = false,
   });
 
   @override
   Widget build(BuildContext context) {
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 14),
+      padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Expanded(
-            flex: 2,
             child: Text(
               label,
               style: const TextStyle(
-                color: Color(0xFF6B7686),
+                color: Color(0xFF5B6678),
                 fontSize: 14,
               ),
             ),
           ),
-          const SizedBox(width: 12),
-          Expanded(
-            flex: 3,
+          const SizedBox(width: 16),
+          Flexible(
             child: Text(
               value,
               textAlign: TextAlign.right,
-              maxLines: reference ? 1 : 2,
+              maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
                 color: Color(0xFF1A2530),
                 fontSize: 14,
-                fontWeight: FontWeight.w700,
+                fontWeight: FontWeight.w600,
               ),
             ),
           ),

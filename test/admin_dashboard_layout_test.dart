@@ -32,7 +32,7 @@ void main() {
     );
   });
 
-  testWidgets('Admin Home fits at 360dp at standard and enlarged text',
+  testWidgets('Admin Home layout fits at 360dp at standard and enlarged text',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -52,39 +52,35 @@ void main() {
               ),
               child: child!,
             ),
-            home: const AdminDashboardScreen(),
+            home: const AdminDashboardScreen(
+              catalogService: _DashboardCatalogService(
+                programs: [],
+                budgets: [],
+              ),
+            ),
           ),
         ),
       );
       await tester.pump(const Duration(seconds: 1));
+      await tester.pumpAndSettle();
 
       expect(tester.takeException(), isNull);
-      final label = find.text('DISBURSE ALLOWANCE');
-      expect(label, findsOneWidget);
-      expect(
-        find.text(
-          'Generate a payout batch and scholars scan their QR to receive it.',
-        ),
-        findsOneWidget,
-      );
-      final card =
-          find.ancestor(of: label, matching: find.byType(AppCard)).first;
-      expect(tester.widget<AppCard>(card).radius, 28);
-      final labelLeft = tester.getTopLeft(label).dx;
-      expect(
-        labelLeft - tester.getRect(card).left,
-        greaterThanOrEqualTo(20),
-      );
-      expect(
-        tester
-            .getTopLeft(
-              find.text(
-                'Generate a payout batch and scholars scan their QR to receive it.',
-              ),
-            )
-            .dx,
-        closeTo(labelLeft, 1),
-      );
+      expect(find.text('Test Admin'), findsOneWidget);
+      expect(find.text('Welcome back'), findsOneWidget);
+      expect(find.text('Administrator'), findsNothing);
+      expect(find.byTooltip('Notifications'), findsOneWidget);
+      expect(find.text('Payout events'), findsOneWidget);
+      expect(find.text('Reports'), findsOneWidget);
+      expect(find.text('Activity log'), findsOneWidget);
+      expect(find.text('Funding'), findsOneWidget);
+      expect(find.text('Start disbursement'), findsNothing);
+      expect(find.text('Scholarship programs'), findsOneWidget);
+      expect(find.text('Latest payout event'), findsNothing);
+      final shortcutCard = find
+          .ancestor(
+              of: find.text('Payout events'), matching: find.byType(AppCard))
+          .first;
+      expect(tester.widget<AppCard>(shortcutCard).radius, 18);
       await tester.pumpWidget(const SizedBox.shrink());
       state.dispose();
     }
@@ -159,9 +155,9 @@ void main() {
     await tester.ensureVisible(find.text('Scholarship programs'));
 
     expect(find.text('3 active programs'), findsOneWidget);
-    expect(find.text('PHP 15,000.00'), findsOneWidget);
-    expect(find.text('PHP 9,500.00'), findsOneWidget);
-    expect(find.text('PHP 5,500.00'), findsOneWidget);
+    expect(find.text('PHP 15,000'), findsOneWidget);
+    expect(find.text('PHP 9,500'), findsOneWidget);
+    expect(find.text('PHP 5,500'), findsOneWidget);
     expect(find.text('Total budget'), findsOneWidget);
     expect(find.text('Used'), findsOneWidget);
     expect(find.text('Remaining'), findsOneWidget);
@@ -170,12 +166,8 @@ void main() {
     expect(find.text('STEM Scholars'), findsOneWidget);
     expect(find.text('2 of 8 slots'), findsOneWidget);
     expect(find.text('6 of 12 slots'), findsOneWidget);
-    expect(
-      find.text('Programs without a budget are not included'),
-      findsOneWidget,
-    );
     expect(find.text('No budget'), findsOneWidget);
-    expect(find.text('No budget set'), findsNothing);
+    expect(find.text('No budgets set'), findsNothing);
     final healthProgress = tester.widget<LinearProgressIndicator>(
       find.byKey(const ValueKey('admin-program-progress-Health Fund')),
     );
@@ -185,7 +177,7 @@ void main() {
       find.byKey(const ValueKey('admin-program-progress-STEM Scholars')),
     );
     expect(stemProgress.value, closeTo(0.85, 0.001));
-    expect(stemProgress.valueColor!.value, const Color(0xFFF0A020));
+    expect(stemProgress.valueColor!.value, const Color(0xFF1E5AA8));
     expect(tester.takeException(), isNull);
     expect(
       tester
@@ -227,7 +219,7 @@ void main() {
     await tester.ensureVisible(find.text('Scholarship programs'));
 
     expect(find.text('2 active programs'), findsOneWidget);
-    expect(find.text('No budgets set yet'), findsOneWidget);
+    expect(find.text('No budgets set'), findsOneWidget);
     expect(find.text('Community Scholars'), findsOneWidget);
     expect(find.text('Regional Scholars'), findsOneWidget);
     expect(find.text('No budget'), findsNWidgets(2));
@@ -274,7 +266,7 @@ void main() {
     state.dispose();
   });
 
-  testWidgets('long program names wrap at compact width and enlarged text',
+  testWidgets('long program names ellipsize at compact width and enlarged text',
       (tester) async {
     tester.view.physicalSize = const Size(360, 800);
     tester.view.devicePixelRatio = 1;
@@ -300,8 +292,8 @@ void main() {
     await tester.ensureVisible(find.text(programName));
 
     final name = find.text(programName);
-    expect(tester.widget<Text>(name).maxLines, 2);
-    expect(tester.getSize(name).height, greaterThan(24));
+    expect(tester.widget<Text>(name).maxLines, 1);
+    expect(tester.widget<Text>(name).overflow, TextOverflow.ellipsis);
     expect(find.text('13 of 20 slots'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
@@ -381,10 +373,19 @@ void main() {
     expect(
       find.descendant(
         of: statsCard,
-        matching: find.text('PHP 2,000.00 reserved'),
+        matching: find.text('PHP 2,000 reserved'),
       ),
       findsOneWidget,
     );
+    await tester.ensureVisible(find.text('Latest payout event'));
+    expect(
+      find.textContaining(
+        'Payout - PHP 1,000.00 per scholar - 3 recipients',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text('In progress'), findsOneWidget);
+    expect(find.text('1 of 3 received'), findsOneWidget);
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

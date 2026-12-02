@@ -287,6 +287,15 @@ class _VerificationScreenState extends State<VerificationScreen> {
       ),
     ];
 
+    if (status == VerificationStatus.pending && !selfieRequired) {
+      return _pendingVerificationPage(u);
+    }
+    if (!selfieRequired &&
+        (status == VerificationStatus.rejected ||
+            status == VerificationStatus.needsInfo)) {
+      return _verificationOutcomePage(u, status);
+    }
+
     return Scaffold(
       backgroundColor: context.colors.background,
       appBar: AppBar(
@@ -544,6 +553,463 @@ class _VerificationScreenState extends State<VerificationScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _pendingVerificationPage(AppUser user) {
+    final scholarshipName = user.scholarshipName.trim();
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
+      body: Column(
+        children: [
+          Expanded(
+            child: RefreshIndicator(
+              onRefresh: _refresh,
+              child: ListView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                children: [
+                  const Text(
+                    'Verification',
+                    style: TextStyle(
+                      color: Color(0xFF1A2530),
+                      fontSize: 26,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(24),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: const Color(0xFFE3E8EF)),
+                      borderRadius: BorderRadius.circular(28),
+                    ),
+                    child: Column(
+                      children: [
+                        Container(
+                          width: 72,
+                          height: 72,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFFFF1D0),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: const Icon(
+                            AppIcons.clock,
+                            color: Color(0xFF8A5A00),
+                            size: 34,
+                          ),
+                        ),
+                        const SizedBox(height: 14),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 4,
+                          ),
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFFFF1D0),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Text(
+                            'Pending review',
+                            style: TextStyle(
+                              color: Color(0xFF7A4E00),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        const Text(
+                          'We are reviewing your registration',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF1A2530),
+                            fontSize: 20,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'You can use your wallet once the administrator '
+                          'approves it. We will notify you.',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF4A5568),
+                            fontSize: 14,
+                            height: 1.5,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: const Color(0xFFE3E8EF)),
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'PROGRESS',
+                          style: TextStyle(
+                            color: Color(0xFF5B6678),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.08,
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        _pendingProgressStep(
+                          number: 1,
+                          title: 'Registration submitted',
+                          caption: 'Details and selfie received',
+                          done: true,
+                        ),
+                        _progressConnector(),
+                        _pendingProgressStep(
+                          number: 2,
+                          title: 'Administrator review',
+                          caption: 'In progress',
+                          current: true,
+                        ),
+                        _progressConnector(),
+                        _pendingProgressStep(
+                          number: 3,
+                          title: 'Decision',
+                          caption: 'Approved, or we ask for more information',
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (scholarshipName.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFE8F0FB),
+                        borderRadius: BorderRadius.circular(18),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'YOUR SCHOLARSHIP',
+                            style: TextStyle(
+                              color: Color(0xFF174A8C),
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.06,
+                            ),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            scholarshipName,
+                            style: const TextStyle(
+                              color: Color(0xFF123F86),
+                              fontSize: 15,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  if (_error != null) ...[
+                    const SizedBox(height: 12),
+                    ErrorCard(message: _error!, onRetry: _refresh),
+                  ],
+                ],
+              ),
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+              child: SizedBox(
+                width: double.infinity,
+                height: 52,
+                child: OutlinedButton(
+                  onPressed: () => confirmLogout(context),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: const Color(0xFF1E5AA8),
+                    side: const BorderSide(color: Color(0xFFC9D3E3)),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(18),
+                    ),
+                  ),
+                  child: const Text(
+                    'Log out',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _pendingProgressStep({
+    required int number,
+    required String title,
+    required String caption,
+    bool done = false,
+    bool current = false,
+  }) {
+    final circleColor = done
+        ? const Color(0xFF0F7B4F)
+        : current
+            ? const Color(0xFF1E5AA8)
+            : const Color(0xFFE3E8EF);
+    final numberColor =
+        done || current ? Colors.white : const Color(0xFF5B6678);
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          width: 24,
+          height: 24,
+          decoration: BoxDecoration(
+            color: circleColor,
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: done
+              ? const Icon(AppIcons.check, color: Colors.white, size: 16)
+              : Text(
+                  '$number',
+                  style: TextStyle(
+                    color: numberColor,
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                title,
+                style: TextStyle(
+                  color: done || current
+                      ? const Color(0xFF1A2530)
+                      : const Color(0xFF4A5568),
+                  fontSize: 14,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 2),
+              Text(
+                caption,
+                style: const TextStyle(
+                  color: Color(0xFF5B6678),
+                  fontSize: 12,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _progressConnector() {
+    return Container(
+      margin: const EdgeInsets.only(left: 11),
+      width: 2,
+      height: 16,
+      color: const Color(0xFFD5DCE7),
+    );
+  }
+
+  Widget _verificationOutcomePage(
+    AppUser user,
+    VerificationStatus status,
+  ) {
+    final rejected = status == VerificationStatus.rejected;
+    final note = user.reviewNotes.trim();
+    final circleColor =
+        rejected ? const Color(0xFFFDE8E6) : const Color(0xFFFFF1D0);
+    final iconColor =
+        rejected ? const Color(0xFFB42318) : const Color(0xFF7A4E00);
+    final statusLabel = rejected ? 'Not approved' : 'Action needed';
+    final title = rejected
+        ? 'Your application was not approved'
+        : 'We need a little more from you';
+    final body = rejected
+        ? 'The administrator reviewed your details and could not approve them this time.'
+        : 'Please update your details and send them again.';
+    final noteLabel = rejected ? 'NOTE FROM ADMINISTRATOR' : 'WHAT TO FIX';
+
+    return Scaffold(
+      backgroundColor: const Color(0xFFF5F7FA),
+      body: Column(
+        children: [
+          Expanded(
+            child: ListView(
+              padding: const EdgeInsets.fromLTRB(24, 120, 24, 20),
+              children: [
+                Column(
+                  children: [
+                    Container(
+                      width: 88,
+                      height: 88,
+                      decoration: BoxDecoration(
+                        color: circleColor,
+                        shape: BoxShape.circle,
+                      ),
+                      alignment: Alignment.center,
+                      child: Icon(
+                        rejected ? AppIcons.cancel : AppIcons.error,
+                        color: iconColor,
+                        size: 40,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 12,
+                        vertical: 3,
+                      ),
+                      decoration: BoxDecoration(
+                        color: circleColor,
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                      child: Text(
+                        statusLabel,
+                        style: TextStyle(
+                          color: rejected
+                              ? const Color(0xFFA32117)
+                              : const Color(0xFF7A4E00),
+                          fontSize: 12,
+                          fontWeight: FontWeight.w700,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      title,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF1A2530),
+                        fontSize: 24,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 10),
+                    Text(
+                      body,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        color: Color(0xFF4A5568),
+                        fontSize: 14,
+                        height: 1.55,
+                      ),
+                    ),
+                  ],
+                ),
+                if (note.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Container(
+                    width: double.infinity,
+                    padding: const EdgeInsets.all(16),
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: const Color(0xFFE3E8EF)),
+                      borderRadius: BorderRadius.circular(22),
+                    ),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          noteLabel,
+                          style: const TextStyle(
+                            color: Color(0xFF5B6678),
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                            letterSpacing: 0.08,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Text(
+                          note,
+                          style: const TextStyle(
+                            color: Color(0xFF1B2433),
+                            fontSize: 14,
+                            height: 1.55,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ],
+            ),
+          ),
+          SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  if (!rejected)
+                    PrimaryButton(
+                      label: 'Update my details',
+                      onPressed: _busy ? null : () => _correct(user),
+                      minHeight: 56,
+                      borderRadius: 18,
+                      fontSize: 16,
+                    ),
+                  if (!rejected) const SizedBox(height: 10),
+                  SizedBox(
+                    width: double.infinity,
+                    height: 52,
+                    child: OutlinedButton(
+                      onPressed: () => confirmLogout(context),
+                      style: OutlinedButton.styleFrom(
+                        backgroundColor: Colors.white,
+                        foregroundColor: const Color(0xFF1E5AA8),
+                        side: const BorderSide(color: Color(0xFFC9D3E3)),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                      ),
+                      child: const Text(
+                        'Sign out',
+                        style: TextStyle(
+                          fontSize: 15,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }

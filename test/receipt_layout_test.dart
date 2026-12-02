@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scholar_wallet/theme/app_theme.dart';
 import 'package:scholar_wallet/widgets/receipt_layout.dart';
+import 'package:scholar_wallet/widgets/widgets.dart';
 
 void main() {
   void setCompactViewport(WidgetTester tester) {
@@ -22,11 +23,12 @@ void main() {
         home: home,
       );
 
-  ReceiptLayout layout() => ReceiptLayout(
+  ReceiptLayout layout() => const ReceiptLayout(
         heading: 'Receipt test',
+        caption: 'Simulation - test',
+        allocationReceipt: false,
         amount: 125,
-        dateTime: DateTime(2026, 11, 20, 9, 15),
-        rows: const [
+        rows: [
           ReceiptDetailRow(label: 'Missing value'),
           ReceiptDetailRow(label: 'Empty value', value: '  '),
           ReceiptDetailRow(label: 'Visible value', value: 'Available'),
@@ -44,6 +46,46 @@ void main() {
     expect(find.text('Missing value'), findsNothing);
     expect(find.text('Empty value'), findsNothing);
     expect(find.text('Visible value'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('shared receipt scaffold renders content and invokes Done',
+      (tester) async {
+    setCompactViewport(tester);
+    var donePressed = false;
+    await tester.pumpWidget(
+      app(
+        ReceiptScaffold(
+          title: 'Test receipt',
+          subtitle: 'Receipt subtitle',
+          amount: 125,
+          amountColor: const Color(0xFF0F7B4F),
+          rows: const [
+            ReceiptRow(label: 'Program', value: 'Example program'),
+            ReceiptRow(label: 'Reference', value: '#123'),
+          ],
+          footnote: 'Test footnote.',
+          circleColor: const Color(0xFFE3F6EC),
+          iconColor: const Color(0xFF0F7B4F),
+          onDone: () => donePressed = true,
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Test receipt'), findsOneWidget);
+    expect(find.bySemanticsLabel('PHP 125.00'), findsOneWidget);
+    expect(find.text('Program'), findsOneWidget);
+    expect(find.text('Example program'), findsOneWidget);
+    expect(find.text('Reference'), findsOneWidget);
+    expect(find.text('#123'), findsOneWidget);
+    await tester.ensureVisible(find.text('Test footnote.'));
+    expect(find.text('Test footnote.'), findsOneWidget);
+    expect(find.text('Share receipt'), findsNothing);
+
+    await tester.tap(find.text('Done'));
+    await tester.pump();
+    expect(donePressed, isTrue);
     expect(tester.takeException(), isNull);
   });
 

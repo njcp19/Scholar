@@ -1,12 +1,11 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
 import '../providers/app_state.dart';
 import '../theme/app_theme.dart';
-import '../widgets/app_icons.dart';
-import '../widgets/password_reset_scaffold.dart';
 import '../widgets/widgets.dart';
 
 class CheckEmailScreen extends StatefulWidget {
@@ -87,26 +86,40 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
     return 'Resend in $minutes:$seconds';
   }
 
-  Widget _emailPill(BuildContext context) {
-    final colors = context.colors;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: colors.avatarTint.withValues(alpha: .6),
-        borderRadius: BorderRadius.circular(24),
-      ),
-      child: Text(
-        widget.email,
-        maxLines: 1,
-        softWrap: false,
-        overflow: TextOverflow.ellipsis,
-        textAlign: TextAlign.center,
-        style: TextStyle(
-          color: colors.onGold,
-          fontSize: 13.5,
-          fontWeight: FontWeight.w700,
+  Widget _message() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.center,
+      children: [
+        const Text(
+          'We sent a reset link to',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFF4A5568),
+            fontSize: 14,
+            height: 1.55,
+          ),
         ),
-      ),
+        Text(
+          widget.email,
+          textAlign: TextAlign.center,
+          style: const TextStyle(
+            color: Color(0xFF1B2433),
+            fontSize: 16,
+            fontWeight: FontWeight.w700,
+            height: 1.4,
+          ),
+        ),
+        const SizedBox(height: 14),
+        const Text(
+          'Cannot find it? Check your spam folder. The link expires after a short time.',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFF5B6678),
+            fontSize: 13,
+            height: 1.5,
+          ),
+        ),
+      ],
     );
   }
 
@@ -114,7 +127,7 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
     Navigator.of(context).popUntil((route) => route.isFirst);
   }
 
-  Widget _content(BuildContext context) {
+  Widget _resendAction(BuildContext context) {
     final colors = context.colors;
     final canResend = _secondsRemaining == 0 && !_resending;
     final announcement = _secondsRemaining == _cooldownDuration
@@ -123,61 +136,140 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
             ? 'Resend link is available.'
             : null;
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Semantics(
-          liveRegion: announcement != null,
-          label: announcement,
-          child: Semantics(
-            button: true,
-            enabled: canResend,
-            label: 'Resend link',
-            hint: canResend ? null : 'Available when the countdown ends.',
-            onTap: canResend ? _resend : null,
-            child: ExcludeSemantics(
-              child: SecondaryButton(
-                label: _secondsRemaining == 0 ? 'Resend link' : _countdownLabel,
-                onPressed: canResend ? _resend : null,
-                foregroundColor: canResend ? colors.brand : colors.textBody,
-                loading: _resending,
-                minHeight: 52,
-                borderRadius: 18,
+    return Semantics(
+      liveRegion: announcement != null,
+      label: announcement,
+      child: Semantics(
+        button: true,
+        enabled: canResend,
+        label: 'Resend link',
+        hint: canResend ? null : 'Available when the countdown ends.',
+        onTap: canResend ? _resend : null,
+        child: ExcludeSemantics(
+          child: Theme(
+            data: Theme.of(context).copyWith(
+              outlinedButtonTheme: OutlinedButtonThemeData(
+                style: OutlinedButton.styleFrom(
+                  backgroundColor: colors.surface,
+                  textStyle: const TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
               ),
+            ),
+            child: SecondaryButton(
+              label: _secondsRemaining == 0 ? 'Resend link' : _countdownLabel,
+              onPressed: canResend ? _resend : null,
+              foregroundColor: canResend ? colors.brand : colors.textBody,
+              borderColor: const Color(0xFFC9D3E3),
+              loading: _resending,
+              minHeight: 52,
+              borderRadius: 18,
             ),
           ),
         ),
-        const SizedBox(height: 16),
-        InfoBanner(
-          icon: AppIcons.info,
-          message:
-              "Didn't get it? Check your spam folder or try resending the link.",
-          maxLines: 3,
-          backgroundColor: colors.brandTint,
-          iconColor: colors.brand,
-          textColor: colors.brandTintText,
-          borderRadius: 22,
-        ),
-        const SizedBox(height: 8),
-        BackToLoginLink(onPressed: _backToLogin),
-      ],
+      ),
     );
   }
 
   @override
   Widget build(BuildContext context) {
-    return PasswordResetScaffold(
-      icon: PasswordResetHeroIcon(
-        icon: AppIcons.mail,
-        backgroundColor: context.colors.surface,
-        iconColor: context.colors.goldTintText,
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      value: SystemUiOverlayStyle(
+        statusBarColor: colors.canvas,
+        statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+        statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+        systemNavigationBarColor: colors.canvas,
+        systemNavigationBarIconBrightness:
+            isDark ? Brightness.light : Brightness.dark,
       ),
-      title: 'Check your email',
-      subtitle: 'We sent a password reset link to',
-      heroDetail: _emailPill(context),
-      goldHero: true,
-      onBack: _backToLogin,
-      child: _content(context),
+      child: Scaffold(
+        resizeToAvoidBottomInset: true,
+        backgroundColor: colors.canvas,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Expanded(
+                child: SingleChildScrollView(
+                  keyboardDismissBehavior:
+                      ScrollViewKeyboardDismissBehavior.onDrag,
+                  padding: const EdgeInsets.fromLTRB(24, 126, 24, 24),
+                  child: ContentWidth(
+                    maxWidth: 560,
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 88,
+                          height: 88,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFE8F0FB),
+                            shape: BoxShape.circle,
+                          ),
+                          alignment: Alignment.center,
+                          child: Icon(
+                            Icons.mail_outline,
+                            color: colors.brand,
+                            size: 40,
+                          ),
+                        ),
+                        const SizedBox(height: 22),
+                        const Text(
+                          'Check your email',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            color: Color(0xFF1B2433),
+                            fontSize: 26,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        const SizedBox(height: 10),
+                        _message(),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+                child: ContentWidth(
+                  maxWidth: 560,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Theme(
+                        data: Theme.of(context).copyWith(
+                          elevatedButtonTheme: ElevatedButtonThemeData(
+                            style: ElevatedButton.styleFrom(
+                              textStyle: const TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ),
+                        child: PrimaryButton(
+                          label: 'Back to sign in',
+                          onPressed: _backToLogin,
+                          backgroundColor: colors.brand,
+                          minHeight: 56,
+                          borderRadius: 18,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      _resendAction(context),
+                    ],
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
     );
   }
 }

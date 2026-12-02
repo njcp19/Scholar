@@ -35,9 +35,11 @@ VerificationStatus verificationStatusFrom(Object? value) =>
 class AppUser {
   final String id; // Firebase UID == Supabase profiles.id
   final String fullName;
+  final DateTime? createdAt;
   final String? lastName;
   final String? firstName;
   final String? middleName;
+  final String? suffix;
   final DateTime? birthdate;
   final String email;
   final UserRole role;
@@ -54,6 +56,8 @@ class AppUser {
   final String? selfiePath;
   final DateTime? selfieSubmittedAt;
   final bool selfieRetakeAllowed;
+  final String? idPhotoPath;
+  final DateTime? idPhotoSubmittedAt;
 
   bool get canReceiveAllowance =>
       role == UserRole.scholar &&
@@ -67,9 +71,11 @@ class AppUser {
   AppUser({
     required this.id,
     required this.fullName,
+    this.createdAt,
     this.lastName,
     this.firstName,
     this.middleName,
+    this.suffix,
     this.birthdate,
     required this.email,
     this.role = UserRole.scholar,
@@ -86,6 +92,8 @@ class AppUser {
     this.selfiePath,
     this.selfieSubmittedAt,
     this.selfieRetakeAllowed = false,
+    this.idPhotoPath,
+    this.idPhotoSubmittedAt,
     this.biometricRegistered = false,
     this.biometricEnrolledAt,
   });
@@ -100,9 +108,13 @@ class AppUser {
   factory AppUser.fromMap(Map<String, dynamic> m) => AppUser(
         id: m['id'] as String,
         fullName: (m['full_name'] ?? '') as String,
+        createdAt: m['created_at'] is String
+            ? DateTime.tryParse(m['created_at'] as String)?.toLocal()
+            : null,
         lastName: m['last_name'] as String?,
         firstName: m['first_name'] as String?,
         middleName: m['middle_name'] as String?,
+        suffix: m['suffix'] as String?,
         birthdate: m['birthdate'] is String
             ? DateTime.tryParse(m['birthdate'] as String)
             : null,
@@ -123,6 +135,10 @@ class AppUser {
             ? DateTime.tryParse(m['selfie_submitted_at'] as String)
             : null,
         selfieRetakeAllowed: (m['selfie_retake_allowed'] as bool?) ?? false,
+        idPhotoPath: m['id_photo_path'] as String?,
+        idPhotoSubmittedAt: m['id_photo_submitted_at'] is String
+            ? DateTime.tryParse(m['id_photo_submitted_at'] as String)
+            : null,
         biometricRegistered: (m['biometric_registered'] as bool?) ?? false,
         biometricEnrolledAt: m['biometric_enrolled_at'] is String
             ? DateTime.tryParse(m['biometric_enrolled_at'] as String)
@@ -348,6 +364,7 @@ class Scholar {
   final String studentId;
   final String name;
   final double balance;
+  final String? program;
   final String scholarshipName;
   bool active;
   bool selected;
@@ -359,6 +376,7 @@ class Scholar {
     required this.studentId,
     required this.name,
     required this.balance,
+    this.program,
     this.scholarshipName = '',
     this.active = true,
     this.selected = false,
@@ -371,6 +389,7 @@ class Scholar {
         studentId: (m['student_number'] ?? m['student_id'] ?? '') as String,
         name: (m['full_name'] ?? '') as String,
         balance: ((m['balance'] ?? 0) as num).toDouble(),
+        program: m['program'] as String?,
         scholarshipName: (m['scholarship_name'] ?? '') as String,
         active: m['is_active'] == true,
         verificationStatus: verificationStatusFrom(m['verification_status']),

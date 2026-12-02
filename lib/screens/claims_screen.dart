@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 import 'package:provider/provider.dart';
 
-import '../data/demo_allowance_repository.dart';
 import '../models/models.dart';
 import '../providers/app_state.dart';
 import '../theme/app_theme.dart';
@@ -41,6 +40,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
   String? _loadError;
   bool _offline = false;
   ShellTabController? _tabController;
+  String _selectedFilter = 'All';
 
   @override
   void initState() {
@@ -112,162 +112,64 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
     if (ok == true) _load();
   }
 
-  Widget _roundAction({
-    required IconData icon,
-    required String tooltip,
-    required VoidCallback onPressed,
-  }) {
-    return Padding(
-      padding: const EdgeInsets.only(left: 26),
+  Widget _topBar() {
+    return const Padding(
+      padding: EdgeInsets.fromLTRB(20, 28, 20, 0),
+      child: TabTitle(title: 'My Payouts'),
+    );
+  }
+
+  Widget _filterChip(String label) {
+    final selected = _selectedFilter == label;
+    return Semantics(
+      button: true,
+      selected: selected,
+      label: label,
       child: Material(
-        color: context.colors.surface,
-        shape: CircleBorder(
-          side: BorderSide(color: context.colors.borderSoft),
-        ),
-        child: IconButton(
-          onPressed: onPressed,
-          tooltip: tooltip,
-          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
-          padding: EdgeInsets.zero,
-          icon: Icon(icon, color: context.colors.brand, size: 21),
-        ),
-      ),
-    );
-  }
-
-  Widget _hero(double total, int receivedCount) {
-    return Container(
-      width: double.infinity,
-      padding: EdgeInsets.zero,
-      decoration: BoxDecoration(
-        gradient: LinearGradient(
-          begin: ProfileHeroMetrics.gradientBegin,
-          end: ProfileHeroMetrics.gradientEnd,
-          colors: [context.colors.header, context.colors.heroGradientEnd],
-        ),
-        borderRadius: BorderRadius.circular(ProfileHeroMetrics.radius),
-        border: Border.all(
-          color: context.colors.borderSoft,
-          width: HomeActivityRow.recentActivityBorderWidth,
-        ),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Text(
-              'TOTAL RECEIVED',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              textAlign: TextAlign.start,
-              style: TextStyle(
-                color: context.colors.onHeader.withValues(alpha: .92),
-                fontSize: HomeActivityRow.recentActivityTitleFontSize,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 1.2,
-              ),
-            ),
-            const SizedBox(height: 8),
-            HeroAmountText(
-              prefix: 'PHP ',
-              amount: fmtPhp(total),
-              color: context.colors.onHeader,
-            ),
-            if (receivedCount > 0) ...[
-              const SizedBox(height: 8),
-              Container(
-                key: const ValueKey('payout-summary-status'),
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 4,
-                ),
-                decoration: BoxDecoration(
-                  color: context.colors.onHeader.withValues(alpha: .14),
-                  borderRadius: BorderRadius.circular(24),
-                ),
-                child: Wrap(
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  spacing: 6,
-                  children: [
-                    Container(
-                      width: 9,
-                      height: 9,
-                      decoration: BoxDecoration(
-                        color: context.colors.success,
-                        shape: BoxShape.circle,
-                      ),
-                    ),
-                    Text(
-                      '$receivedCount ${receivedCount == 1 ? 'payout' : 'payouts'} verified by QR',
-                      style: TextStyle(
-                        color: context.colors.onHeader,
-                        fontSize: HomeActivityRow.recentActivityDetailFontSize,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _statCard({
-    required String label,
-    required int count,
-    required IconData icon,
-    required Color tileColor,
-    required Color iconColor,
-  }) {
-    return AppCard(
-      key: ValueKey('payout-stat-$label'),
-      radius: HomeActivityRow.recentActivityRadius,
-      shadow: true,
-      padding: const EdgeInsets.symmetric(
-        horizontal: HomeActivityRow.recentActivityHorizontalPadding,
-        vertical: 12,
-      ),
-      borderWidth: HomeActivityRow.recentActivityBorderWidth,
-      child: Row(
-        children: [
-          Container(
-            width: 36,
-            height: 36,
-            decoration: BoxDecoration(
-              color: tileColor,
-              shape: BoxShape.circle,
-            ),
-            alignment: Alignment.center,
-            child: Icon(icon, color: iconColor, size: 22),
+        color: selected ? const Color(0xFF1E5AA8) : Colors.white,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: selected ? const Color(0xFF1E5AA8) : const Color(0xFFE3E8EF),
           ),
-          const SizedBox(width: 11),
-          Expanded(
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: context.colors.textBody,
-                    fontSize: HomeActivityRow.recentActivityTitleFontSize,
-                    fontWeight: FontWeight.w800,
+        ),
+        child: InkWell(
+          onTap: () => setState(() => _selectedFilter = label),
+          customBorder: const StadiumBorder(),
+          child: SizedBox(
+            height: 40,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 18),
+              child: Center(
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: Text(
+                    label,
+                    maxLines: 1,
+                    style: TextStyle(
+                      color: selected ? Colors.white : const Color(0xFF1B2433),
+                      fontSize: 13,
+                      fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+                    ),
                   ),
                 ),
-                const SizedBox(height: 2),
-                StatNumberText(
-                  value: '$count',
-                  color: context.colors.textPrimary,
-                ),
-              ],
+              ),
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _filterBar() {
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Row(
+        children: [
+          Expanded(child: _filterChip('All')),
+          const SizedBox(width: 8),
+          Expanded(child: _filterChip('Waiting')),
+          const SizedBox(width: 8),
+          Expanded(child: _filterChip('Received')),
         ],
       ),
     );
@@ -276,61 +178,54 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
   Widget _skeleton() {
     return ListView(
       physics: const AlwaysScrollableScrollPhysics(),
-      padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
+      padding: const EdgeInsets.fromLTRB(20, 14, 20, 92),
       children: [
         const SkeletonCard(
-          radius: HomeActivityRow.recentActivityRadius,
-          padding: EdgeInsets.symmetric(
-            horizontal: HomeActivityRow.recentActivityHorizontalPadding,
-            vertical: 14,
-          ),
+          radius: 22,
+          padding: EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              SkeletonLine(
-                width: 130,
-                height: HomeActivityRow.recentActivityTitleFontSize,
-              ),
-              SizedBox(height: 2),
-              SkeletonLine(
-                width: 150,
-                height: HomeActivityRow.recentActivityValueFontSize,
-              ),
+              SkeletonBox(width: 150, height: 28, radius: 14),
+              SizedBox(height: 10),
+              SkeletonLine(width: 190, height: 26),
               SizedBox(height: 6),
-              SkeletonBox(width: 170, height: 24, radius: 12),
+              SkeletonLine(width: 160, height: 13),
+              SizedBox(height: 10),
+              SkeletonLine(width: 250, height: 13),
+              SizedBox(height: 12),
+              SkeletonBox(height: 52, radius: 16),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        const Row(
-          children: [
-            Expanded(child: SkeletonBox(height: 78, radius: 22)),
-            SizedBox(width: 12),
-            Expanded(child: SkeletonBox(height: 78, radius: 22)),
-          ],
-        ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 14),
+        const SkeletonLine(width: 90, height: 12),
+        const SizedBox(height: 8),
         SkeletonCard(
+          radius: 22,
+          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
           child: Column(
             children: [
-              for (var index = 0; index < 3; index++) ...[
-                if (index > 0) const SizedBox(height: 16),
+              for (var index = 0; index < 2; index++) ...[
+                if (index > 0)
+                  const Divider(height: 1, color: Color(0xFFEEF1F6)),
                 const Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    SkeletonCircle(diameter: 48),
-                    SizedBox(width: 12),
                     Expanded(
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          SkeletonLine(width: 138, height: 13),
+                          SkeletonLine(width: 138, height: 14),
+                          SizedBox(height: 6),
+                          SkeletonLine(width: 180, height: 12),
                           SizedBox(height: 8),
-                          SkeletonLine(width: 94, height: 11),
+                          SkeletonBox(width: 84, height: 24, radius: 12),
                         ],
                       ),
                     ),
                     SizedBox(width: 12),
-                    SkeletonLine(width: 76, height: 14),
+                    SkeletonLine(width: 110, height: 14),
                   ],
                 ),
               ],
@@ -342,137 +237,228 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
   }
 
   Widget _emptyState() {
-    final expectedDate = DemoAllowanceRepository.instance.expectedReleaseDate;
     return AppCard(
       radius: 22,
-      shadow: true,
+      shadow: false,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       child: Column(
         children: [
           Container(
-            width: 76,
-            height: 76,
-            decoration: BoxDecoration(
-              color: context.colors.brandTint,
+            width: 72,
+            height: 72,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE8F0FB),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: Icon(
+            child: const Icon(
               AppIcons.qrScan,
-              color: context.colors.brand,
-              size: 34,
+              color: Color(0xFF1E5AA8),
+              size: 32,
             ),
           ),
           const SizedBox(height: 16),
-          Text(
-            'No payout issued yet',
+          const Text(
+            'No payouts yet',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: context.colors.textPrimary,
-              fontSize: 17,
-              fontWeight: FontWeight.w800,
+              color: Color(0xFF1B2433),
+              fontSize: 18,
+              fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
-          Text(
+          const Text(
             'The admin will generate a QR code when the allowance is released.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: context.colors.textBody,
-              fontSize: 13,
+              color: Color(0xFF5B6678),
+              fontSize: 14,
             ),
           ),
-          if (expectedDate != null) ...[
-            const SizedBox(height: 16),
-            Wrap(
-              alignment: WrapAlignment.center,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                StatusChip(
-                  'Expected release ${DateFormat('MMM d, yyyy').format(expectedDate)}',
-                  color: context.colors.warningText,
-                  bg: context.colors.warningBg,
-                ),
-              ],
-            ),
-          ],
         ],
       ),
     );
   }
 
-  Widget _claimCard(AllowanceClaim claim) {
+  Widget _waitingCard(AllowanceClaim claim, String? programName) {
+    final date = claim.distributionDate ?? claim.issuedAt;
+    final amount = fmtPhp(claim.amount);
+    return AppCard(
+      key: ValueKey('payout-card-${claim.id}'),
+      radius: 22,
+      shadow: false,
+      gradient: const LinearGradient(
+        begin: Alignment.topLeft,
+        end: Alignment.bottomRight,
+        colors: [Color(0xFFFFF6DD), Color(0xFFFBE7B0)],
+      ),
+      borderColor: const Color(0xFFEFD48A),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Flexible(
+                child: StatusChip(
+                  'Waiting for scan',
+                  color: Color(0xFF7A4E00),
+                  bg: Color(0xFFFFF1D0),
+                  borderColor: Color(0xFFE7C56A),
+                  borderRadius: 12,
+                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  fontSize: 12,
+                  letterSpacing: 0,
+                ),
+              ),
+              const Spacer(),
+              if (date != null)
+                Text(
+                  DateFormat('MMM d').format(date.toLocal()),
+                  style: const TextStyle(
+                    color: Color(0xFF5B4A1F),
+                    fontSize: 12,
+                  ),
+                ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          Text(
+            claim.batchTitle,
+            maxLines: 2,
+            overflow: TextOverflow.ellipsis,
+            style: const TextStyle(
+              color: Color(0xFF1B2433),
+              fontSize: 15,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          SizedBox(
+            width: double.infinity,
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              alignment: Alignment.centerLeft,
+              child: Semantics(
+                container: true,
+                label: 'PHP $amount',
+                excludeSemantics: true,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.baseline,
+                  textBaseline: TextBaseline.alphabetic,
+                  children: [
+                    const Text(
+                      'PHP',
+                      style: TextStyle(
+                        color: Color(0xFF1B2433),
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      amount,
+                      style: const TextStyle(
+                        color: Color(0xFF1B2433),
+                        fontSize: 26,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+          if (programName != null && programName.isNotEmpty) ...[
+            const SizedBox(height: 2),
+            Text(
+              programName,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                color: Color(0xFF5B4A1F),
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+          ],
+          const SizedBox(height: 8),
+          const Text(
+            "Go to the office and scan the administrator's QR code to receive this allowance.",
+            style: TextStyle(
+              color: Color(0xFF3B2E0A),
+              fontSize: 13,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            height: 52,
+            child: ElevatedButton(
+              onPressed: _openScanner,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF123F86),
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+                elevation: 0,
+              ),
+              child: const Text(
+                'Scan QR',
+                style: TextStyle(
+                  fontSize: 15,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _historyRow(AllowanceClaim claim, String? programName) {
     final received = claim.isReceived;
     final cancelled = claim.isVoided;
-    final pending = claim.isPending;
-    final statusLabel = received
-        ? 'Received'
-        : cancelled
-            ? 'Cancelled'
-            : 'Waiting for scan';
-    final statusColor = received
-        ? context.colors.successText
-        : cancelled
-            ? context.colors.dangerText
-            : context.colors.warningText;
-    final statusBackground = received
-        ? context.colors.successBg
-        : cancelled
-            ? context.colors.dangerBg
-            : context.colors.warningBg;
-    final icon = received
-        ? AppIcons.checkCircle
-        : cancelled
-            ? AppIcons.cancel
-            : AppIcons.clock;
-    final when = received ? claim.claimedAt : claim.issuedAt;
-    final academicPeriod =
-        DemoAllowanceRepository.instance.academicPeriodFor(claim.batchTitle);
+    final when = claim.distributionDate ?? claim.claimedAt ?? claim.issuedAt;
+    final captionParts = <String>[
+      if (programName != null && programName.isNotEmpty) programName,
+      if (when != null) DateFormat('MMM d').format(when.toLocal()),
+    ];
+    final amountLabel = cancelled
+        ? 'PHP ${fmtPhp(claim.amount)}'
+        : '+ PHP ${fmtPhp(claim.amount)}';
+    final statusLabel = received ? 'Received' : 'Cancelled';
+    final statusColor =
+        received ? const Color(0xFF0F6B45) : context.colors.dangerText;
+    final statusBackground =
+        received ? const Color(0xFFE3F6EC) : context.colors.dangerBg;
 
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: AppCard(
-        key: ValueKey('payout-card-${claim.id}'),
-        radius: HomeActivityRow.recentActivityRadius,
-        shadow: true,
-        onTap: received
-            ? () => Navigator.push<void>(
-                  context,
-                  MaterialPageRoute<void>(
-                    builder: (_) => PayoutReceiptScreen(claim: claim),
-                  ),
-                )
-            : null,
-        borderColor:
-            pending ? context.colors.accentGold : context.colors.borderSoft,
-        borderWidth: HomeActivityRow.recentActivityBorderWidth,
-        padding: const EdgeInsets.symmetric(
-          horizontal: 14,
-          vertical: 14,
-        ),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
+    return KeyedSubtree(
+      key: ValueKey('payout-card-${claim.id}'),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: received
+              ? () => Navigator.push<void>(
+                    context,
+                    MaterialPageRoute<void>(
+                      builder: (_) => PayoutReceiptScreen(claim: claim),
+                    ),
+                  )
+              : null,
+          borderRadius: BorderRadius.circular(14),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 14),
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: received
-                        ? context.colors.successBg
-                        : cancelled
-                            ? context.colors.dangerBg
-                            : context.colors.warningBg,
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Icon(icon, color: statusColor, size: 22),
-                ),
-                const SizedBox(width: 12),
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -481,114 +467,113 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                         claim.batchTitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          color: context.colors.textPrimary,
-                          fontSize: HomeActivityRow.recentActivityTitleFontSize,
-                          fontWeight: FontWeight.w800,
+                        style: const TextStyle(
+                          color: Color(0xFF1B2433),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
                         ),
                       ),
-                      if (when != null) ...[
+                      if (captionParts.isNotEmpty) ...[
                         const SizedBox(height: 2),
                         Text(
-                          DateFormat('MMM d, yyyy · h:mm a')
-                              .format(when.toLocal()),
-                          maxLines: 1,
+                          captionParts.join(' - '),
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: TextStyle(
-                            color: context.colors.textBody,
-                            fontSize:
-                                HomeActivityRow.recentActivityDetailFontSize,
+                          style: const TextStyle(
+                            color: Color(0xFF5B6678),
+                            fontSize: 12,
                           ),
                         ),
                       ],
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                SizedBox(
-                  width: 118,
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: [
-                      SizedBox(
-                        width: double.infinity,
-                        child: FittedBox(
-                          fit: BoxFit.scaleDown,
-                          alignment: Alignment.centerRight,
-                          child: Text(
-                            'PHP ${fmtPhp(claim.amount)}',
-                            maxLines: 1,
-                            style: TextStyle(
-                              color: received
-                                  ? context.colors.successText
-                                  : cancelled
-                                      ? context.colors.textBody
-                                      : context.colors.textPrimary,
-                              fontSize:
-                                  HomeActivityRow.recentActivityValueFontSize,
-                              fontWeight: FontWeight.w800,
-                              decoration: cancelled
-                                  ? TextDecoration.lineThrough
-                                  : TextDecoration.none,
-                            ),
-                          ),
-                        ),
-                      ),
                       const SizedBox(height: 6),
                       StatusChip(
                         statusLabel,
                         color: statusColor,
                         bg: statusBackground,
+                        borderRadius: 12,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 4,
+                        ),
+                        fontSize: 12,
+                        letterSpacing: 0,
                       ),
                     ],
                   ),
                 ),
+                const SizedBox(width: 12),
+                ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 150),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.topRight,
+                    child: Semantics(
+                      container: true,
+                      label: 'PHP ${fmtPhp(claim.amount)}',
+                      excludeSemantics: true,
+                      child: Text(
+                        amountLabel,
+                        maxLines: 1,
+                        style: TextStyle(
+                          color: received
+                              ? const Color(0xFF0F7B4F)
+                              : const Color(0xFF6B7280),
+                          fontSize: 14,
+                          fontWeight: FontWeight.w700,
+                          decoration: cancelled
+                              ? TextDecoration.lineThrough
+                              : TextDecoration.none,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
               ],
             ),
-            if (claim.distributionDate != null) ...[
-              const SizedBox(height: 8),
-              Text(
-                'Distribution date: '
-                '${DateFormat('MMM d, yyyy').format(claim.distributionDate!.toLocal())}',
-                style: TextStyle(
-                  color: context.colors.textBody,
-                  fontSize: 12,
-                ),
-              ),
-            ],
-            if (academicPeriod != null) ...[
-              const SizedBox(height: 8),
-              Wrap(
-                spacing: 6,
-                runSpacing: 6,
-                children: [
-                  StatusChip(
-                    academicPeriod,
-                    color: context.colors.textPrimary,
-                    bg: context.colors.brandTint,
-                  ),
-                ],
-              ),
-            ],
-            if (pending) ...[
-              const SizedBox(height: 8),
-              Text(
-                "Go to the office and scan the admin's QR.",
-                style: TextStyle(
-                  color: context.colors.textBody,
-                  fontSize: 13,
-                ),
-              ),
-              const SizedBox(height: 10),
-              PrimaryButton(
-                label: 'Scan QR',
-                icon: AppIcons.qrScan,
-                minHeight: 46,
-                borderRadius: 16,
-                onPressed: _openScanner,
-              ),
-            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _historyCard(
+    List<AllowanceClaim> historyClaims,
+    String? programName,
+  ) {
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
+      child: Column(
+        children: [
+          for (var index = 0; index < historyClaims.length; index++) ...[
+            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            _historyRow(historyClaims[index], programName),
           ],
+        ],
+      ),
+    );
+  }
+
+  Widget _filteredEmptyState() {
+    final label = _selectedFilter == 'Waiting'
+        ? 'No waiting payouts'
+        : 'No received payouts';
+    return AppCard(
+      radius: 22,
+      shadow: false,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      padding: const EdgeInsets.all(24),
+      child: Text(
+        label,
+        textAlign: TextAlign.center,
+        style: const TextStyle(
+          color: Color(0xFF5B6678),
+          fontSize: 14,
+          fontWeight: FontWeight.w600,
         ),
       ),
     );
@@ -596,111 +581,106 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final pendingCount = _claims.where((claim) => claim.isPending).length;
-    final receivedClaims = _claims.where((claim) => claim.isReceived).toList();
-    final totalReceived = receivedClaims.fold<double>(
-      0,
-      (sum, claim) => sum + claim.amount,
-    );
+    final programName = context.watch<AppState>().user?.scholarshipName.trim();
+    final waitingClaims = _claims.where((claim) => claim.isPending).toList();
+    final historyClaims = _claims.where((claim) => !claim.isPending).toList();
+    final showWaiting =
+        _selectedFilter == 'All' || _selectedFilter == 'Waiting';
+    final showHistory =
+        _selectedFilter == 'All' || _selectedFilter == 'Received';
+    final visibleWaitingClaims =
+        showWaiting ? waitingClaims : const <AllowanceClaim>[];
+    final visibleHistoryClaims =
+        showHistory ? historyClaims : const <AllowanceClaim>[];
 
     return Scaffold(
-      backgroundColor: context.colors.background,
-      appBar: AppBar(
-        automaticallyImplyLeading: !widget.embedded,
-        backgroundColor: context.colors.background,
-        surfaceTintColor: Colors.transparent,
-        elevation: 0,
-        centerTitle: !widget.embedded,
-        titleSpacing: widget.embedded ? 20 : 0,
-        leadingWidth: 70,
-        title: Text(
-          'My Payouts',
-          style: TextStyle(
-            color: context.colors.textPrimary,
-            fontSize: widget.embedded ? 26 : 17,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
-        leading: widget.embedded
-            ? null
-            : _roundAction(
-                icon: AppIcons.back,
-                tooltip: 'Back',
-                onPressed: () => Navigator.maybePop(context),
-              ),
-      ),
-      body: RefreshIndicator(
-        onRefresh: _load,
-        child: ScrollConfiguration(
-          behavior: const _ClaimsNoStretchScrollBehavior(),
-          child: AppInitialLoadView(
-            firstLoadPending: !_hasLoaded,
-            skeleton: _skeleton(),
-            child: ListView(
-              physics: const AlwaysScrollableScrollPhysics(
-                parent: ClampingScrollPhysics(),
-              ),
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 28),
-              children: [
-                if (_loadError != null && _claims.isEmpty)
-                  ErrorCard(
-                    message: _offline
-                        ? 'Check your connection and try again. Your balance and payouts are not changed.'
-                        : _loadError!,
-                    onRetry: _retry,
-                    prominent: true,
-                    offline: _offline,
-                  )
-                else ...[
-                  if (_loadError != null) ...[
-                    ErrorCard(
-                      message: _offline
-                          ? 'Check your connection and try again. Your balance and payouts are not changed.'
-                          : _loadError!,
-                      onRetry: _retry,
-                      offline: _offline,
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                  _hero(totalReceived, receivedClaims.length),
-                  const SizedBox(height: 16),
-                  IntrinsicHeight(
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
+      backgroundColor: const Color(0xFFF5F7FA),
+      body: SafeArea(
+        bottom: false,
+        child: Column(
+          children: [
+            _topBar(),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _load,
+                child: ScrollConfiguration(
+                  behavior: const _ClaimsNoStretchScrollBehavior(),
+                  child: AppInitialLoadView(
+                    firstLoadPending: !_hasLoaded,
+                    skeleton: _skeleton(),
+                    child: ListView(
+                      physics: const AlwaysScrollableScrollPhysics(
+                        parent: ClampingScrollPhysics(),
+                      ),
+                      padding: const EdgeInsets.fromLTRB(20, 14, 20, 92),
                       children: [
-                        Expanded(
-                          child: _statCard(
-                            label: 'Waiting for scan',
-                            count: pendingCount,
-                            icon: AppIcons.clock,
-                            tileColor: context.colors.warningBg,
-                            iconColor: context.colors.warningText,
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: _statCard(
-                            label: 'Received',
-                            count: receivedClaims.length,
-                            icon: AppIcons.checkCircle,
-                            tileColor: context.colors.successBg,
-                            iconColor: context.colors.successText,
-                          ),
-                        ),
+                        _filterBar(),
+                        if (_loadError != null && _claims.isEmpty)
+                          ErrorCard(
+                            message: _offline
+                                ? 'Check your connection and try again. Your balance and payouts are not changed.'
+                                : _loadError!,
+                            onRetry: _retry,
+                            prominent: true,
+                            offline: _offline,
+                          )
+                        else ...[
+                          if (_loadError != null) ...[
+                            ErrorCard(
+                              message: _offline
+                                  ? 'Check your connection and try again. Your balance and payouts are not changed.'
+                                  : _loadError!,
+                              onRetry: _retry,
+                              offline: _offline,
+                            ),
+                            const SizedBox(height: 12),
+                          ],
+                          if (_claims.isEmpty)
+                            _emptyState()
+                          else if (visibleWaitingClaims.isEmpty &&
+                              visibleHistoryClaims.isEmpty)
+                            _filteredEmptyState()
+                          else ...[
+                            for (var index = 0;
+                                index < visibleWaitingClaims.length;
+                                index++) ...[
+                              _waitingCard(
+                                  visibleWaitingClaims[index], programName),
+                              if (index < visibleWaitingClaims.length - 1)
+                                const SizedBox(height: 14),
+                            ],
+                            if (visibleHistoryClaims.isNotEmpty) ...[
+                              const SizedBox(height: 14),
+                              const Text(
+                                'EARLIER',
+                                style: TextStyle(
+                                  color: Color(0xFF5B6678),
+                                  fontSize: 12,
+                                  fontWeight: FontWeight.w700,
+                                  letterSpacing: .72,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              _historyCard(visibleHistoryClaims, programName),
+                              const SizedBox(height: 10),
+                              const Text(
+                                'You only see events for your own program.',
+                                style: TextStyle(
+                                  color: Color(0xFF5B6678),
+                                  fontSize: 12,
+                                  height: 1.5,
+                                ),
+                              ),
+                            ],
+                          ],
+                        ],
                       ],
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  SectionLabel('PAYOUTS (${_claims.length})'),
-                  const SizedBox(height: 8),
-                  if (_claims.isEmpty)
-                    _emptyState()
-                  else
-                    ..._claims.map(_claimCard),
-                ],
-              ],
+                ),
+              ),
             ),
-          ),
+          ],
         ),
       ),
     );

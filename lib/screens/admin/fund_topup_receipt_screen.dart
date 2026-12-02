@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
-import '../../theme/app_theme.dart';
 import '../../widgets/receipt_layout.dart';
 import '../../widgets/widgets.dart';
 
@@ -38,35 +37,30 @@ class FundTopUpReceiptScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReceiptLayout(
       heading: 'Funds allocated',
+      caption: 'Simulation - no real money moved',
+      allocationReceipt: true,
       amount: data.amount,
-      dateTime: data.dateTime,
       shareSubject: 'Allocate Funds receipt',
       rows: [
-        const ReceiptDetailRow(label: 'Type', value: 'Allocate Funds'),
         ReceiptDetailRow(
           label: 'Funding account',
           value: '•••• ${data.fundingAccountLast4}',
         ),
-        ReceiptDetailRow(
-          label: 'Date',
-          value: DateFormat('MMM d, yyyy · h:mm a').format(data.dateTime),
-        ),
-        if (_entryNumber != null)
-          ReceiptDetailRow(
-            label: 'Entry number',
-            value: '#$_entryNumber',
-          ),
         if (data.newAvailableFund != null)
           ReceiptDetailRow(
-            label: 'New available fund',
+            label: 'Available fund after',
             value: 'PHP ${fmtPhp(data.newAvailableFund!)}',
           ),
         ReceiptDetailRow(
-          label: 'Status',
-          statusLabel: 'COMPLETED',
-          statusColor: context.colors.successText,
-          statusBackgroundColor: context.colors.successBg,
+          label: 'Date and time',
+          value: DateFormat('MMM d, yyyy · h:mm a')
+              .format(data.dateTime.toLocal()),
         ),
+        if (_entryNumber != null)
+          ReceiptDetailRow(
+            label: 'Reference',
+            value: '#$_entryNumber',
+          ),
       ],
       footer: 'This receipt confirms the funds were added to the payout fund.',
     );

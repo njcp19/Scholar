@@ -8,6 +8,7 @@ import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../widgets/app_icons.dart';
 import 'admin/issue_payout_screen.dart';
+import 'admin/payout_event_detail_screen.dart';
 
 /// Payout events are existing disbursement batches, not attendance events.
 /// No generic event QR is accepted by the allowance scanner.
@@ -19,6 +20,7 @@ class PayoutEventsScreen extends StatefulWidget {
 
 class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
   List<Map<String, dynamic>> _events = [];
+  List<AllowanceClaim> _adminClaims = const [];
   bool _hasLoaded = false;
   String? _error;
   bool _offline = false;
@@ -34,7 +36,12 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
       final state = context.read<AppState>();
       List<Map<String, dynamic>> events;
       if (state.user!.role == UserRole.admin) {
-        events = await state.wallet.getDisbursements();
+        final results = await Future.wait<dynamic>([
+          state.wallet.getDisbursements(),
+          state.wallet.getAllClaims(),
+        ]);
+        events = results[0] as List<Map<String, dynamic>>;
+        _adminClaims = results[1] as List<AllowanceClaim>;
       } else {
         // RLS returns only this scholar's claims. No recipient list is exposed.
         final claims = await state.wallet.getMyClaims(state.user!.id);
@@ -197,6 +204,8 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
     Map<String, dynamic> event, {
     required bool admin,
   }) {
+    if (admin) return _adminEventCard(event);
+
     final status = _statusPresentation(event['status']?.toString());
     final successful = status.background == context.colors.successBg;
     final waiting = status.label == 'Waiting';
@@ -350,6 +359,251 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
     );
   }
 
+  Widget _adminEventCard(Map<String, dynamic> event) {
+    final summary = PayoutEventSummary.fromMap(event);
+    final claims =
+        _adminClaims.where((claim) => claim.batchId == summary.batchId);
+    final hasWaiting = claims.any((claim) => claim.isPending);
+    final eventClaims = _adminClaims
+        .where((claim) => claim.batchId == summary.batchId)
+        .toList();
+    final allReceived = eventClaims.isNotEmpty &&
+        eventClaims.length >= summary.recipientCount &&
+        eventClaims.every((claim) => claim.isReceived);
+    final statusLabel = hasWaiting
+        ? 'Waiting for scan'
+        : allReceived
+            ? 'Received'
+            : 'In progress';
+    final statusColor =
+        allReceived ? const Color(0xFF0F6B45) : const Color(0xFF7A4E00);
+    final statusBackground =
+        allReceived ? const Color(0xFFE3F6EC) : const Color(0xFFFFF1D0);
+
+    return AppCard(
+      radius: 24,
+      shadow: false,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      onTap: () async {
+        await Navigator.push(
+          context,
+          MaterialPageRoute(
+            builder: (_) => PayoutEventDetailScreen(event: summary),
+          ),
+        );
+        await _load();
+      },
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      summary.title,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF1B2433),
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      summary.programName,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF5B6678),
+                        fontSize: 12,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(width: 8),
+              StatusChip(
+                statusLabel,
+                color: statusColor,
+                bg: statusBackground,
+                borderRadius: 99,
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                fontSize: 12,
+                letterSpacing: 0,
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          _eventSummaryRow(
+            'Scholars',
+            summary.recipientCount.toString(),
+          ),
+          const SizedBox(height: 4),
+          _eventSummaryRow(
+            'Total',
+            'PHP ${fmtPhp(summary.amountPerScholar * summary.recipientCount)}',
+            valueWeight: FontWeight.w700,
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _eventSummaryRow(
+    String label,
+    String value, {
+    FontWeight valueWeight = FontWeight.w400,
+  }) {
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          label,
+          style: const TextStyle(
+            color: Color(0xFF5B6678),
+            fontSize: 13,
+          ),
+        ),
+        Text(
+          value,
+          style: TextStyle(
+            color: const Color(0xFF1B2433),
+            fontSize: 13,
+            fontWeight: valueWeight,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _adminEmptyState() {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 72,
+          height: 72,
+          decoration: const BoxDecoration(
+            color: Color(0xFFE8F0FB),
+            shape: BoxShape.circle,
+          ),
+          alignment: Alignment.center,
+          child: const Icon(
+            AppIcons.calendar,
+            color: Color(0xFF1E5AA8),
+            size: 32,
+          ),
+        ),
+        const SizedBox(height: 16),
+        const Text(
+          'No payout events yet',
+          textAlign: TextAlign.center,
+          style: TextStyle(
+            color: Color(0xFF1B2433),
+            fontSize: 18,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _adminBody() {
+    final events = _newestFirst();
+    return RefreshIndicator(
+      onRefresh: _load,
+      child: AppInitialLoadView(
+        firstLoadPending: !_hasLoaded,
+        skeleton: ListView(
+          physics: const AlwaysScrollableScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+          children: [
+            for (var index = 0; index < 3; index++) ...[
+              const _PayoutEventSkeleton(showRecipients: true),
+              const SizedBox(height: 12),
+            ],
+          ],
+        ),
+        child: LayoutBuilder(
+          builder: (context, constraints) => ListView(
+            physics: const AlwaysScrollableScrollPhysics(),
+            padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
+            children: [
+              if (_error != null) ...[
+                _errorCard(),
+                const SizedBox(height: 12),
+              ],
+              if (events.isEmpty && _error == null)
+                SizedBox(
+                  height: constraints.maxHeight - 38,
+                  child: Center(child: _adminEmptyState()),
+                )
+              else
+                for (final event in events) ...[
+                  _adminEventCard(event),
+                  const SizedBox(height: 12),
+                ],
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _scholarBody() {
+    final events = _newestFirst();
+    return ClipRect(
+      child: ScrollConfiguration(
+        behavior: const _PayoutEventsScrollBehavior(),
+        child: RefreshIndicator(
+          onRefresh: _load,
+          child: AppInitialLoadView(
+            firstLoadPending: !_hasLoaded,
+            skeleton: ListView(
+              physics: const AlwaysScrollableScrollPhysics(),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                _infoCard(),
+                const SizedBox(height: 16),
+                for (var index = 0; index < 2; index++) ...[
+                  const _PayoutEventSkeleton(showRecipients: false),
+                  const SizedBox(height: 16),
+                ],
+              ],
+            ),
+            child: ListView(
+              clipBehavior: Clip.hardEdge,
+              physics: const ClampingScrollPhysics(
+                parent: AlwaysScrollableScrollPhysics(),
+              ),
+              padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+              children: [
+                _infoCard(),
+                if (_error != null) ...[
+                  const SizedBox(height: 16),
+                  _errorCard(),
+                ],
+                if (events.isEmpty && _error == null) ...[
+                  const SizedBox(height: 16),
+                  _emptyState(),
+                ] else if (events.isNotEmpty)
+                  ..._eventWidgets(events, admin: false),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _infoCard() {
     return InfoBanner(
       icon: AppIcons.info,
@@ -452,33 +706,8 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
   @override
   Widget build(BuildContext context) {
     final admin = context.watch<AppState>().user?.role == UserRole.admin;
-    final events = _newestFirst();
     return Scaffold(
       backgroundColor: context.colors.background,
-      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
-      floatingActionButton: admin
-          ? Padding(
-              padding: const EdgeInsets.only(right: 4, bottom: 4),
-              child: SizedBox(
-                height: 52,
-                child: FloatingActionButton.extended(
-                  heroTag: 'payout-events-issue-payout',
-                  tooltip: 'Issue payout',
-                  materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  onPressed: _openIssuePayout,
-                  backgroundColor: context.colors.brand,
-                  foregroundColor: context.colors.onHeader,
-                  elevation: 8,
-                  shape: const StadiumBorder(),
-                  icon: const Icon(AppIcons.plus, size: 22),
-                  label: const Text(
-                    'Issue payout',
-                    style: TextStyle(fontSize: 15, fontWeight: FontWeight.w800),
-                  ),
-                ),
-              ),
-            )
-          : null,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leadingWidth: 70,
@@ -500,7 +729,7 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
         centerTitle: true,
         titleSpacing: 0,
         title: const Text(
-          'Payout Events',
+          'Payout events',
           style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
         ),
         backgroundColor: context.colors.background,
@@ -509,48 +738,24 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: ClipRect(
-        child: ScrollConfiguration(
-          behavior: const _PayoutEventsScrollBehavior(),
-          child: RefreshIndicator(
-            onRefresh: _load,
-            child: AppInitialLoadView(
-              firstLoadPending: !_hasLoaded,
-              skeleton: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: EdgeInsets.fromLTRB(20, 16, 20, admin ? 96 : 24),
-                children: [
-                  _infoCard(),
-                  const SizedBox(height: 16),
-                  for (var index = 0; index < 2; index++) ...[
-                    _PayoutEventSkeleton(showRecipients: admin),
-                    const SizedBox(height: 16),
-                  ],
-                ],
-              ),
-              child: ListView(
-                clipBehavior: Clip.hardEdge,
-                physics: const ClampingScrollPhysics(
-                  parent: AlwaysScrollableScrollPhysics(),
+      body: admin ? _adminBody() : _scholarBody(),
+      bottomNavigationBar: admin
+          ? SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                child: PrimaryButton(
+                  label: 'Issue payout',
+                  onPressed: _openIssuePayout,
+                  minHeight: 56,
+                  borderRadius: 16,
+                  fontSize: 15,
+                  backgroundColor: const Color(0xFF1E5AA8),
+                  foregroundColor: Colors.white,
                 ),
-                padding: EdgeInsets.fromLTRB(20, 16, 20, admin ? 96 : 24),
-                children: [
-                  _infoCard(),
-                  if (_error != null) ...[
-                    const SizedBox(height: 16),
-                    _errorCard(),
-                  ],
-                  if (events.isEmpty && _error == null) ...[
-                    const SizedBox(height: 16),
-                    _emptyState(),
-                  ] else if (events.isNotEmpty)
-                    ..._eventWidgets(events, admin: admin),
-                ],
               ),
-            ),
-          ),
-        ),
-      ),
+            )
+          : null,
     );
   }
 }

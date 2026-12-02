@@ -74,6 +74,79 @@ void main() {
     await _openShortcut<FundingAccountScreen>(tester, 'Funding account');
     await _openShortcut<ActivityLogScreen>(tester, 'Activity log');
   });
+
+  testWidgets('scholar profile uses shared layout and scholar-only content',
+      (tester) async {
+    _setProfileViewport(tester);
+    final state = AppState()
+      ..user = AppUser(
+        id: 'scholar-profile',
+        fullName: 'Test Scholar',
+        email: 'scholar@example.test',
+        scholarshipName: 'Pantawid University Program',
+        verificationStatus: VerificationStatus.approved,
+      );
+    addTearDown(state.dispose);
+
+    await _pumpProfile(tester, state);
+
+    expect(find.text('Linked accounts'), findsOneWidget);
+    expect(find.text('Funding account'), findsNothing);
+    expect(find.byType(ProfileIdentityCard), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('To retake your selfie, ask the administrator.'),
+      findsOneWidget,
+    );
+    expect(find.text('Biometric confirmation'), findsOneWidget);
+    expect(find.text('Biometric login'), findsOneWidget);
+    expect(find.text('Dark mode'), findsOneWidget);
+    expect(find.text('Change password'), findsNothing);
+    expect(find.text('Log out'), findsOneWidget);
+  });
+
+  testWidgets('admin profile uses shared layout and admin-only content',
+      (tester) async {
+    _setProfileViewport(tester);
+    final state = AppState()
+      ..user = AppUser(
+        id: 'admin-profile',
+        fullName: 'Test Admin',
+        email: 'admin@example.test',
+        role: UserRole.admin,
+      );
+    addTearDown(state.dispose);
+
+    await _pumpProfile(tester, state);
+
+    expect(find.text('Funding account'), findsOneWidget);
+    expect(find.text('Scholarship Programs'), findsOneWidget);
+    expect(find.byType(ProfileIdentityCard), findsOneWidget);
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('To retake your selfie, ask the administrator.'),
+      findsNothing,
+    );
+    expect(find.text('Linked accounts'), findsNothing);
+    expect(find.text('Biometric confirmation'), findsOneWidget);
+    expect(find.text('Biometric login'), findsOneWidget);
+    expect(find.text('Dark mode'), findsOneWidget);
+    expect(find.text('Change password'), findsNothing);
+    expect(find.text('Log out'), findsOneWidget);
+  });
+}
+
+void _setProfileViewport(WidgetTester tester) {
+  tester.view.physicalSize = const Size(390, 844);
+  tester.view.devicePixelRatio = 1;
+  addTearDown(tester.view.resetPhysicalSize);
+  addTearDown(tester.view.resetDevicePixelRatio);
 }
 
 Future<void> _pumpProfile(WidgetTester tester, AppState state) async {

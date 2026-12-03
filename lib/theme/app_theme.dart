@@ -2,13 +2,28 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:google_fonts/google_fonts.dart';
 
-/// Colors that differ between the light and dark themes.
+/// Semantic colors used by shared widgets and screens in both themes.
 ///
 /// Read them with `context.colors.surface`, `context.colors.textPrimary`, etc.
-/// Brand/status colors that look fine on both backgrounds (gold, green, red,
-/// amber, muted grey) stay as constants on [AppTheme].
 @immutable
 class AppColors extends ThemeExtension<AppColors> {
+  static const goldHeroText = Color(0xFF2B1D00);
+  static const authHeroShadow = Color(0xFF08172F);
+  static const scannerBackground = Color(0xFF0E1A2E);
+  static const scannerFrameStart = Color(0xFF1B2B45);
+  static const scannerFrameEnd = Color(0xFF13203A);
+  static const scannerFrameOverlay = Color(0x2113203A);
+  static const scannerGold = Color(0xFFEFC45F);
+  static const scannerGoldLine = Color(0xD9EFC45F);
+  static const scannerGoldWash = Color(0x33EFC45F);
+  static const scannerText = Color(0xFFFFFFFF);
+  static const scannerLoadingOverlay = Color(0x940E1A2E);
+  static const scannerMutedText = Color(0xFFC5D0E2);
+  static const scannerErrorBackground = Color(0xFF3B2630);
+  static const scannerErrorText = Color(0xFFFFB4AB);
+  static const mediaViewerBackground = Color(0xFF000000);
+  static const mediaViewerControls = Color(0xFFFFFFFF);
+
   final Color canvas; // full-screen background (login)
   final Color background; // scaffold background
   final Color surface; // cards, inputs, app bars
@@ -19,6 +34,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color textPrimary; // headings & body text
   final Color textBody; // secondary paragraph text
   final Color textLabel; // form labels
+  final Color textDisabled;
   final Color hint; // input hints
   final Color hintContrast; // accessible hint and muted icon color
   final Color brand; // blue used for text / icons / links
@@ -28,6 +44,7 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color balanceHeroEnd;
   final Color balanceHeroText;
   final Color successText;
+  final Color successBannerText;
   final Color warningText;
   final Color dangerText;
   final Color brandTint; // tinted backgrounds for brand icon tiles
@@ -61,8 +78,38 @@ class AppColors extends ThemeExtension<AppColors> {
   final Color warning;
   final Color cardShadow;
   final Color modalScrim;
+  final Color dialogBarrier;
   final Color sheetHandle;
   final Color qrFrame;
+  final Color onPrimary;
+  final Color tabTitleText;
+  final Color navPill;
+  final Color navInactive;
+  final Color secondaryButtonText;
+  final Color receiptTextPrimary;
+  final Color receiptTextSecondary;
+  final Color receiptSuccessText;
+  final Color receiptSuccessBg;
+  final Color receiptBrandBg;
+  final Color receiptSecondaryFill;
+  final Color receiptSecondaryBorder;
+  final Color signupProgressInactive;
+  final Color signupProgressLabel;
+  final Color errorBannerBg;
+  final Color errorBannerBorder;
+  final Color errorBannerText;
+  final Color qrModule;
+  final Color receiptSeparator;
+  final Color navShadow;
+  final Color dangerButtonFill;
+  final Color payoutCancelFill;
+  final Color dangerActionText;
+  final Color dialogShadow;
+  final Color scholarshipSupportText;
+  final Color scholarshipAllowanceBg;
+  final Color scholarshipAllowanceLabel;
+  final Color scholarshipAllowanceValue;
+  final Color scholarshipDetailBody;
 
   const AppColors({
     required this.canvas,
@@ -75,6 +122,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.textPrimary,
     required this.textBody,
     required this.textLabel,
+    required this.textDisabled,
     required this.hint,
     required this.hintContrast,
     required this.brand,
@@ -84,6 +132,7 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.balanceHeroEnd,
     required this.balanceHeroText,
     required this.successText,
+    required this.successBannerText,
     required this.warningText,
     required this.dangerText,
     required this.brandTint,
@@ -117,9 +166,59 @@ class AppColors extends ThemeExtension<AppColors> {
     required this.warning,
     required this.cardShadow,
     required this.modalScrim,
+    required this.dialogBarrier,
     required this.sheetHandle,
     required this.qrFrame,
+    required this.onPrimary,
+    required this.tabTitleText,
+    required this.navPill,
+    required this.navInactive,
+    required this.secondaryButtonText,
+    required this.receiptTextPrimary,
+    required this.receiptTextSecondary,
+    required this.receiptSuccessText,
+    required this.receiptSuccessBg,
+    required this.receiptBrandBg,
+    required this.receiptSecondaryFill,
+    required this.receiptSecondaryBorder,
+    required this.signupProgressInactive,
+    required this.signupProgressLabel,
+    required this.errorBannerBg,
+    required this.errorBannerBorder,
+    required this.errorBannerText,
+    required this.qrModule,
+    required this.receiptSeparator,
+    required this.navShadow,
+    required this.dangerButtonFill,
+    required this.payoutCancelFill,
+    required this.dangerActionText,
+    required this.dialogShadow,
+    required this.scholarshipSupportText,
+    required this.scholarshipAllowanceBg,
+    required this.scholarshipAllowanceLabel,
+    required this.scholarshipAllowanceValue,
+    required this.scholarshipDetailBody,
   });
+
+  Color get divider => borderSoft;
+  Color get textSecondary => textBody;
+  Color get textHint => hint;
+  Color get primary => brand;
+  Color get chipReceivedBg => successBg;
+  Color get chipReceivedText => successText;
+  Color get chipWaitingBg => warningBg;
+  Color get chipWaitingText => warningText;
+  Color get chipCancelledBg => dangerBg;
+  Color get chipCancelledText => dangerText;
+  Color get chipProgramBg => brandTint;
+  Color get chipProgramText => brandTintText;
+  Color get chipNeutralBg => filterCountBackground;
+  Color get chipNeutralText => textBody;
+  Color get errorText => dangerText;
+  Color get navFill => surface;
+  Color get navBorder => border;
+  Color get navActive => brand;
+  Color get skeleton => skeletonBase;
 
   static const light = AppColors(
     canvas: Color(0xFFF5F7FA),
@@ -132,6 +231,7 @@ class AppColors extends ThemeExtension<AppColors> {
     textPrimary: Color(0xFF1A2530),
     textBody: Color(0xFF4A5568),
     textLabel: Color(0xFF3A4556),
+    textDisabled: Color(0xFF6B7280),
     hint: Color(0xFF6B7686),
     hintContrast: Color(0xFF6B7686),
     brand: Color(0xFF1E5AA8),
@@ -141,6 +241,7 @@ class AppColors extends ThemeExtension<AppColors> {
     balanceHeroEnd: Color(0xFFDDA33B),
     balanceHeroText: Color(0xFF342507),
     successText: Color(0xFF08734D),
+    successBannerText: Color(0xFF0F6B45),
     warningText: Color(0xFF765000),
     dangerText: Color(0xFFA52A2A),
     brandTint: Color(0xFFEAF2FE),
@@ -174,45 +275,77 @@ class AppColors extends ThemeExtension<AppColors> {
     warning: Color(0xFFF0A020),
     cardShadow: Color(0x140E2946),
     modalScrim: Color(0xFF0F1B2D),
+    dialogBarrier: Color(0xFF0E1A2E),
     sheetHandle: Color(0xFFD5DCE8),
     qrFrame: Color(0xFFFFFFFF),
+    onPrimary: Color(0xFFFFFFFF),
+    tabTitleText: Color(0xFF1B2433),
+    navPill: Color(0xFFE8F0FB),
+    navInactive: Color(0xFF5B6678),
+    secondaryButtonText: Color(0xFF1A2530),
+    receiptTextPrimary: Color(0xFF1B2433),
+    receiptTextSecondary: Color(0xFF5B6678),
+    receiptSuccessText: Color(0xFF0F7B4F),
+    receiptSuccessBg: Color(0xFFE3F6EC),
+    receiptBrandBg: Color(0xFFE8F0FB),
+    receiptSecondaryFill: Color(0xFFFFFFFF),
+    receiptSecondaryBorder: Color(0xFFC9D3E3),
+    signupProgressInactive: Color(0xFFD5DCE7),
+    signupProgressLabel: Color(0xFF5B6678),
+    errorBannerBg: Color(0xFFFDE8E6),
+    errorBannerBorder: Color(0xFFF2B8B2),
+    errorBannerText: Color(0xFFA32117),
+    qrModule: Color(0xFF1A2530),
+    receiptSeparator: Color(0xFFD5DCE7),
+    navShadow: Color(0x0F123F86),
+    dangerButtonFill: Color(0xFFC41E1E),
+    payoutCancelFill: Color(0xFFB42318),
+    dangerActionText: Color(0xFFFFFFFF),
+    dialogShadow: Color(0x1F000000),
+    scholarshipSupportText: Color(0xFF174A8C),
+    scholarshipAllowanceBg: Color(0xFFFFF3D6),
+    scholarshipAllowanceLabel: Color(0xFF7A4E00),
+    scholarshipAllowanceValue: Color(0xFF4A2F00),
+    scholarshipDetailBody: Color(0xFF2B3544),
   );
 
   static const dark = AppColors(
-    canvas: Color(0xFF0F141B),
-    background: Color(0xFF0F141B),
-    surface: Color(0xFF1A212B),
-    border: Color(0xFF2E3846),
-    borderSoft: Color(0xFF252E3B),
-    skeletonBase: Color(0xFF2B3442),
-    skeletonHighlight: Color(0xFF394455),
-    textPrimary: Color(0xFFE8EDF4),
-    textBody: Color(0xFFB4BDCB),
-    textLabel: Color(0xFFC9D1DC),
-    hint: Color(0xFF6B7587),
-    hintContrast: Color(0xFFA6B0BF),
-    brand: Color(0xFF1E5AA8),
-    heroGradientEnd: Color(0xFF103C70),
-    receiptHeroEnd: Color(0xFF0D2F5E),
-    balanceHeroStart: Color(0xFFD9AD4F),
-    balanceHeroEnd: Color(0xFFBF8928),
-    balanceHeroText: Color(0xFF241A08),
-    successText: Color(0xFF54D6A4),
-    warningText: Color(0xFFF4B942),
-    dangerText: Color(0xFFF07575),
-    brandTint: Color(0xFF1D3554),
-    brandTintText: Color(0xFFA8C6ED),
-    filterCountBackground: Color(0xFF303744),
-    infoRequiredBg: Color(0xFF423113),
-    infoRequiredText: Color(0xFFF3C969),
-    dangerOutline: Color(0xFF6A3A3E),
-    dangerFeedbackText: Color(0xFFF2B1B1),
-    header: Color(0xFF14467F),
+    canvas: Color(0xFF0E1A2E),
+    background: Color(0xFF0E1A2E),
+    surface: Color(0xFF16233A),
+    border: Color(0xFF243654),
+    borderSoft: Color(0xFF243654),
+    skeletonBase: Color(0xFF243654),
+    skeletonHighlight: Color(0x8C243654),
+    textPrimary: Color(0xFFEAF0FA),
+    textBody: Color(0xFF9AA8BF),
+    textLabel: Color(0xFF9AA8BF),
+    textDisabled: Color(0xFF9AA8BF),
+    hint: Color(0xFF7F8FA8),
+    hintContrast: Color(0xFF9AA8BF),
+    brand: Color(0xFF5C9BEA),
+    heroGradientEnd: Color(0xFF123F86),
+    receiptHeroEnd: Color(0xFF123F86),
+    balanceHeroStart: Color(0xFFEFC45F),
+    balanceHeroEnd: Color(0xFFDDA33B),
+    balanceHeroText: Color(0xFF2B1D00),
+    successText: Color(0xFF7BE0AE),
+    successBannerText: Color(0xFF7BE0AE),
+    warningText: Color(0xFFF2CC6B),
+    dangerText: Color(0xFFF4A59D),
+    brandTint: Color(0xFF1B2F52),
+    brandTintText: Color(0xFF9CC2F5),
+    filterCountBackground: Color(0xFF1E2C45),
+    infoRequiredBg: Color(0xFF3A2C0F),
+    infoRequiredText: Color(0xFFF2CC6B),
+    dangerOutline: Color(0xFF6B2B25),
+    dangerFeedbackText: Color(0xFFF4A59D),
+    header: Color(0xFF1E5AA8),
     authHeroStart: Color(0xFF1E579B),
     authHeroEnd: Color(0xFF103763),
     onHeader: Color(0xFFFFFFFF),
     scanGradientStart: Color(0xFF08162D),
-    onGold: Color(0xFF342507),
+    onGold: Color(0xFF2B1D00),
     avatarBackground: Color(0xFF453719),
     avatarTint: Color(0xFF3A301D),
     avatarText: Color(0xFFF1DDA8),
@@ -220,19 +353,49 @@ class AppColors extends ThemeExtension<AppColors> {
     goldTintBorder: Color(0xFF5C4A28),
     goldTintText: Color(0xFFF3E4BD),
     accentGold: Color(0xFFE6B85D),
-    successBg: Color(0xFF10352A),
-    dangerBg: Color(0xFF3A1D1F),
-    dangerBorder: Color(0xFF6A3A3E),
-    warningBg: Color(0xFF3A2D12),
-    warningBorder: Color(0xFF5C4A28),
+    successBg: Color(0xFF173B2C),
+    dangerBg: Color(0xFF3C1B18),
+    dangerBorder: Color(0xFF6B2B25),
+    warningBg: Color(0xFF3A2C0F),
+    warningBorder: Color(0xFF3A2C0F),
     success: Color(0xFF1FB886),
-    successAccent: Color(0xFF1FB886),
+    successAccent: Color(0xFF7BE0AE),
     danger: Color(0xFFF07575),
     warning: Color(0xFFF4B942),
     cardShadow: Color(0x33000000),
-    modalScrim: Color(0xFF0F1B2D),
+    modalScrim: Color(0xFF000000),
+    dialogBarrier: Color(0xFF000000),
     sheetHandle: Color(0xFF3A4658),
     qrFrame: Color(0xFFFFFFFF),
+    onPrimary: Color(0xFF08172F),
+    tabTitleText: Color(0xFFEAF0FA),
+    navPill: Color(0xFF1B2F52),
+    navInactive: Color(0xFF9AA8BF),
+    secondaryButtonText: Color(0xFF5C9BEA),
+    receiptTextPrimary: Color(0xFFEAF0FA),
+    receiptTextSecondary: Color(0xFF9AA8BF),
+    receiptSuccessText: Color(0xFF7BE0AE),
+    receiptSuccessBg: Color(0xFF173B2C),
+    receiptBrandBg: Color(0xFF1B2F52),
+    receiptSecondaryFill: Color(0x00000000),
+    receiptSecondaryBorder: Color(0xFF243654),
+    signupProgressInactive: Color(0xFF243654),
+    signupProgressLabel: Color(0xFF9AA8BF),
+    errorBannerBg: Color(0xFF3C1B18),
+    errorBannerBorder: Color(0xFF6B2B25),
+    errorBannerText: Color(0xFFF4A59D),
+    qrModule: Color(0xFF1A2530),
+    receiptSeparator: Color(0xFF243654),
+    navShadow: Color(0x33000000),
+    dangerButtonFill: Color(0xFF6B2B25),
+    payoutCancelFill: Color(0xFF6B2B25),
+    dangerActionText: Color(0xFFF4A59D),
+    dialogShadow: Color(0x33000000),
+    scholarshipSupportText: Color(0xFF9CC2F5),
+    scholarshipAllowanceBg: Color(0xFF2A2415),
+    scholarshipAllowanceLabel: Color(0xFFF3E4BD),
+    scholarshipAllowanceValue: Color(0xFFF3E4BD),
+    scholarshipDetailBody: Color(0xFFEAF0FA),
   );
 
   @override
@@ -247,6 +410,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? textPrimary,
     Color? textBody,
     Color? textLabel,
+    Color? textDisabled,
     Color? hint,
     Color? hintContrast,
     Color? brand,
@@ -256,6 +420,7 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? balanceHeroEnd,
     Color? balanceHeroText,
     Color? successText,
+    Color? successBannerText,
     Color? warningText,
     Color? dangerText,
     Color? brandTint,
@@ -289,8 +454,38 @@ class AppColors extends ThemeExtension<AppColors> {
     Color? warning,
     Color? cardShadow,
     Color? modalScrim,
+    Color? dialogBarrier,
     Color? sheetHandle,
     Color? qrFrame,
+    Color? onPrimary,
+    Color? tabTitleText,
+    Color? navPill,
+    Color? navInactive,
+    Color? secondaryButtonText,
+    Color? receiptTextPrimary,
+    Color? receiptTextSecondary,
+    Color? receiptSuccessText,
+    Color? receiptSuccessBg,
+    Color? receiptBrandBg,
+    Color? receiptSecondaryFill,
+    Color? receiptSecondaryBorder,
+    Color? signupProgressInactive,
+    Color? signupProgressLabel,
+    Color? errorBannerBg,
+    Color? errorBannerBorder,
+    Color? errorBannerText,
+    Color? qrModule,
+    Color? receiptSeparator,
+    Color? navShadow,
+    Color? dangerButtonFill,
+    Color? payoutCancelFill,
+    Color? dangerActionText,
+    Color? dialogShadow,
+    Color? scholarshipSupportText,
+    Color? scholarshipAllowanceBg,
+    Color? scholarshipAllowanceLabel,
+    Color? scholarshipAllowanceValue,
+    Color? scholarshipDetailBody,
   }) =>
       AppColors(
         canvas: canvas ?? this.canvas,
@@ -303,6 +498,7 @@ class AppColors extends ThemeExtension<AppColors> {
         textPrimary: textPrimary ?? this.textPrimary,
         textBody: textBody ?? this.textBody,
         textLabel: textLabel ?? this.textLabel,
+        textDisabled: textDisabled ?? this.textDisabled,
         hint: hint ?? this.hint,
         hintContrast: hintContrast ?? this.hintContrast,
         brand: brand ?? this.brand,
@@ -312,6 +508,7 @@ class AppColors extends ThemeExtension<AppColors> {
         balanceHeroEnd: balanceHeroEnd ?? this.balanceHeroEnd,
         balanceHeroText: balanceHeroText ?? this.balanceHeroText,
         successText: successText ?? this.successText,
+        successBannerText: successBannerText ?? this.successBannerText,
         warningText: warningText ?? this.warningText,
         dangerText: dangerText ?? this.dangerText,
         brandTint: brandTint ?? this.brandTint,
@@ -346,8 +543,45 @@ class AppColors extends ThemeExtension<AppColors> {
         warning: warning ?? this.warning,
         cardShadow: cardShadow ?? this.cardShadow,
         modalScrim: modalScrim ?? this.modalScrim,
+        dialogBarrier: dialogBarrier ?? this.dialogBarrier,
         sheetHandle: sheetHandle ?? this.sheetHandle,
         qrFrame: qrFrame ?? this.qrFrame,
+        onPrimary: onPrimary ?? this.onPrimary,
+        tabTitleText: tabTitleText ?? this.tabTitleText,
+        navPill: navPill ?? this.navPill,
+        navInactive: navInactive ?? this.navInactive,
+        secondaryButtonText: secondaryButtonText ?? this.secondaryButtonText,
+        receiptTextPrimary: receiptTextPrimary ?? this.receiptTextPrimary,
+        receiptTextSecondary: receiptTextSecondary ?? this.receiptTextSecondary,
+        receiptSuccessText: receiptSuccessText ?? this.receiptSuccessText,
+        receiptSuccessBg: receiptSuccessBg ?? this.receiptSuccessBg,
+        receiptBrandBg: receiptBrandBg ?? this.receiptBrandBg,
+        receiptSecondaryFill: receiptSecondaryFill ?? this.receiptSecondaryFill,
+        receiptSecondaryBorder:
+            receiptSecondaryBorder ?? this.receiptSecondaryBorder,
+        signupProgressInactive:
+            signupProgressInactive ?? this.signupProgressInactive,
+        signupProgressLabel: signupProgressLabel ?? this.signupProgressLabel,
+        errorBannerBg: errorBannerBg ?? this.errorBannerBg,
+        errorBannerBorder: errorBannerBorder ?? this.errorBannerBorder,
+        errorBannerText: errorBannerText ?? this.errorBannerText,
+        qrModule: qrModule ?? this.qrModule,
+        receiptSeparator: receiptSeparator ?? this.receiptSeparator,
+        navShadow: navShadow ?? this.navShadow,
+        dangerButtonFill: dangerButtonFill ?? this.dangerButtonFill,
+        payoutCancelFill: payoutCancelFill ?? this.payoutCancelFill,
+        dangerActionText: dangerActionText ?? this.dangerActionText,
+        dialogShadow: dialogShadow ?? this.dialogShadow,
+        scholarshipSupportText:
+            scholarshipSupportText ?? this.scholarshipSupportText,
+        scholarshipAllowanceBg:
+            scholarshipAllowanceBg ?? this.scholarshipAllowanceBg,
+        scholarshipAllowanceLabel:
+            scholarshipAllowanceLabel ?? this.scholarshipAllowanceLabel,
+        scholarshipAllowanceValue:
+            scholarshipAllowanceValue ?? this.scholarshipAllowanceValue,
+        scholarshipDetailBody:
+            scholarshipDetailBody ?? this.scholarshipDetailBody,
       );
 
   @override
@@ -365,6 +599,7 @@ class AppColors extends ThemeExtension<AppColors> {
       textPrimary: l(textPrimary, other.textPrimary),
       textBody: l(textBody, other.textBody),
       textLabel: l(textLabel, other.textLabel),
+      textDisabled: l(textDisabled, other.textDisabled),
       hint: l(hint, other.hint),
       hintContrast: l(hintContrast, other.hintContrast),
       brand: l(brand, other.brand),
@@ -374,6 +609,7 @@ class AppColors extends ThemeExtension<AppColors> {
       balanceHeroEnd: l(balanceHeroEnd, other.balanceHeroEnd),
       balanceHeroText: l(balanceHeroText, other.balanceHeroText),
       successText: l(successText, other.successText),
+      successBannerText: l(successBannerText, other.successBannerText),
       warningText: l(warningText, other.warningText),
       dangerText: l(dangerText, other.dangerText),
       brandTint: l(brandTint, other.brandTint),
@@ -408,15 +644,58 @@ class AppColors extends ThemeExtension<AppColors> {
       warning: l(warning, other.warning),
       cardShadow: l(cardShadow, other.cardShadow),
       modalScrim: l(modalScrim, other.modalScrim),
+      dialogBarrier: l(dialogBarrier, other.dialogBarrier),
       sheetHandle: l(sheetHandle, other.sheetHandle),
       qrFrame: l(qrFrame, other.qrFrame),
+      onPrimary: l(onPrimary, other.onPrimary),
+      tabTitleText: l(tabTitleText, other.tabTitleText),
+      navPill: l(navPill, other.navPill),
+      navInactive: l(navInactive, other.navInactive),
+      secondaryButtonText: l(secondaryButtonText, other.secondaryButtonText),
+      receiptTextPrimary: l(receiptTextPrimary, other.receiptTextPrimary),
+      receiptTextSecondary: l(receiptTextSecondary, other.receiptTextSecondary),
+      receiptSuccessText: l(receiptSuccessText, other.receiptSuccessText),
+      receiptSuccessBg: l(receiptSuccessBg, other.receiptSuccessBg),
+      receiptBrandBg: l(receiptBrandBg, other.receiptBrandBg),
+      receiptSecondaryFill: l(receiptSecondaryFill, other.receiptSecondaryFill),
+      receiptSecondaryBorder:
+          l(receiptSecondaryBorder, other.receiptSecondaryBorder),
+      signupProgressInactive:
+          l(signupProgressInactive, other.signupProgressInactive),
+      signupProgressLabel: l(signupProgressLabel, other.signupProgressLabel),
+      errorBannerBg: l(errorBannerBg, other.errorBannerBg),
+      errorBannerBorder: l(errorBannerBorder, other.errorBannerBorder),
+      errorBannerText: l(errorBannerText, other.errorBannerText),
+      qrModule: l(qrModule, other.qrModule),
+      receiptSeparator: l(receiptSeparator, other.receiptSeparator),
+      navShadow: l(navShadow, other.navShadow),
+      dangerButtonFill: l(dangerButtonFill, other.dangerButtonFill),
+      payoutCancelFill: l(payoutCancelFill, other.payoutCancelFill),
+      dangerActionText: l(dangerActionText, other.dangerActionText),
+      dialogShadow: l(dialogShadow, other.dialogShadow),
+      scholarshipSupportText:
+          l(scholarshipSupportText, other.scholarshipSupportText),
+      scholarshipAllowanceBg:
+          l(scholarshipAllowanceBg, other.scholarshipAllowanceBg),
+      scholarshipAllowanceLabel:
+          l(scholarshipAllowanceLabel, other.scholarshipAllowanceLabel),
+      scholarshipAllowanceValue:
+          l(scholarshipAllowanceValue, other.scholarshipAllowanceValue),
+      scholarshipDetailBody:
+          l(scholarshipDetailBody, other.scholarshipDetailBody),
     );
   }
 }
 
 extension AppColorsContext on BuildContext {
   /// Theme-aware colors: `context.colors.surface`.
-  AppColors get colors => Theme.of(this).extension<AppColors>()!;
+  AppColors get colors {
+    final theme = Theme.of(this);
+    return theme.extension<AppColors>() ??
+        (theme.brightness == Brightness.dark
+            ? AppColors.dark
+            : AppColors.light);
+  }
 }
 
 /// Central design tokens matching the Figma mockups.
@@ -453,9 +732,11 @@ class AppTheme {
     final scheme = ColorScheme.fromSeed(
       seedColor: primaryBlue,
       brightness: brightness,
-      primary: c.brand,
+      primary: c.primary,
       secondary: accentGold,
       surface: c.surface,
+    ).copyWith(
+      onPrimary: c.onPrimary,
     );
 
     // IMPORTANT: pass the brightness-matching base text theme, otherwise
@@ -468,6 +749,7 @@ class AppTheme {
       brightness: brightness,
       colorScheme: scheme,
       scaffoldBackgroundColor: c.background,
+      dividerColor: c.divider,
       textTheme: GoogleFonts.interTextTheme(baseText),
       extensions: [c],
     );
@@ -479,8 +761,15 @@ class AppTheme {
         centerTitle: true,
         toolbarHeight: 56,
         iconTheme: IconThemeData(color: c.textPrimary),
-        systemOverlayStyle:
-            isDark ? SystemUiOverlayStyle.light : SystemUiOverlayStyle.dark,
+        systemOverlayStyle: SystemUiOverlayStyle(
+          statusBarColor: c.surface,
+          statusBarIconBrightness: isDark ? Brightness.light : Brightness.dark,
+          statusBarBrightness: isDark ? Brightness.dark : Brightness.light,
+          systemNavigationBarColor: c.background,
+          systemNavigationBarIconBrightness:
+              isDark ? Brightness.light : Brightness.dark,
+          systemNavigationBarDividerColor: c.border,
+        ),
         titleTextStyle: GoogleFonts.inter(
           fontSize: 17,
           fontWeight: FontWeight.w800,
@@ -515,10 +804,18 @@ class AppTheme {
           borderSide: BorderSide(color: c.dangerBorder, width: 2),
         ),
       ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: c.surface,
+        modalBarrierColor: isDark ? Colors.black.withValues(alpha: .6) : null,
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: c.surface,
+        barrierColor: isDark ? Colors.black.withValues(alpha: .6) : null,
+      ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
           backgroundColor: c.brand,
-          foregroundColor: Colors.white,
+          foregroundColor: c.onPrimary,
           minimumSize: const Size.fromHeight(56),
           elevation: 0,
           shape: RoundedRectangleBorder(

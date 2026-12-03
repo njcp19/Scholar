@@ -78,7 +78,7 @@ void main() {
 
     expect(
       find.text('Allocate Funds is a simulation. No real money moves.'),
-      findsOneWidget,
+      findsNothing,
     );
     await tester.tap(find.text('Allocate Funds'));
     await tester.pumpAndSettle();

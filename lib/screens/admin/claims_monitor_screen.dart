@@ -307,10 +307,10 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
       shadow: false,
       borderColor: Colors.transparent,
       padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF1E5AA8), Color(0xFF123F86)],
+        colors: [context.colors.header, context.colors.heroGradientEnd],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -318,7 +318,7 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
           Text(
             'TOTAL PAID OUT',
             style: TextStyle(
-              color: Colors.white.withValues(alpha: .9),
+              color: context.colors.onHeader.withValues(alpha: .9),
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: .96,
@@ -339,10 +339,10 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    const Text(
+                    Text(
                       'PHP',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: context.colors.onHeader,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -350,8 +350,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                     const SizedBox(width: 6),
                     Text(
                       fmtPhp(totalPaid),
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.colors.onHeader,
                         fontSize: 28,
                         fontWeight: FontWeight.w700,
                       ),
@@ -366,7 +366,7 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withValues(alpha: .14),
+                color: context.colors.onHeader.withValues(alpha: .14),
                 borderRadius: BorderRadius.circular(20),
               ),
               child: FittedBox(
@@ -378,8 +378,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                     Container(
                       width: 7,
                       height: 7,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFF5BE0A5),
+                      decoration: BoxDecoration(
+                        color: context.colors.successAccent,
                         shape: BoxShape.circle,
                       ),
                     ),
@@ -387,8 +387,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                     Text(
                       '$receivedCount '
                       '${receivedCount == 1 ? 'payout' : 'payouts'} verified by QR',
-                      style: const TextStyle(
-                        color: Colors.white,
+                      style: TextStyle(
+                        color: context.colors.onHeader,
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
                       ),
@@ -414,8 +414,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
     return AppCard(
       radius: 18,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -447,10 +447,10 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                   textBaseline: TextBaseline.alphabetic,
                   children: [
                     if (hasCurrencyPrefix)
-                      const Text(
+                      Text(
                         'PHP',
                         style: TextStyle(
-                          color: Color(0xFF1B2433),
+                          color: context.colors.textPrimary,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -459,7 +459,7 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                     Text(
                       amount,
                       style: TextStyle(
-                        color: const Color(0xFF1B2433),
+                        color: context.colors.textPrimary,
                         fontSize: reserved ? 15 : 20,
                         fontWeight: FontWeight.w700,
                       ),
@@ -482,7 +482,9 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
         label: Text(
           label,
           style: TextStyle(
-            color: selected ? Colors.white : const Color(0xFF1B2433),
+            color: selected
+                ? context.colors.onPrimary
+                : context.colors.textPrimary,
             fontSize: 13,
             fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
           ),
@@ -494,10 +496,10 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
         labelPadding: const EdgeInsets.symmetric(horizontal: 18),
         shape: const StadiumBorder(),
         side: BorderSide(
-          color: selected ? const Color(0xFF1E5AA8) : const Color(0xFFE3E8EF),
+          color: selected ? context.colors.brand : context.colors.border,
         ),
-        backgroundColor: Colors.white,
-        selectedColor: const Color(0xFF1E5AA8),
+        backgroundColor: context.colors.surface,
+        selectedColor: context.colors.brand,
       ),
     );
   }
@@ -562,13 +564,13 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Column(
         children: [
           for (var index = 0; index < claims.length; index++) ...[
-            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            if (index > 0) Divider(height: 1, color: context.colors.borderSoft),
             _claimRow(claims[index], programEvent: false),
           ],
         ],
@@ -590,8 +592,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Column(
         children: [
@@ -605,8 +607,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                       programName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF174A8C),
+                      style: TextStyle(
+                        color: context.colors.brandTintText,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                       ),
@@ -617,8 +619,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                       '$recipients ${recipients == 1 ? 'recipient' : 'recipients'}',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF5B6678),
+                      style: TextStyle(
+                        color: context.colors.textBody,
                         fontSize: 12,
                       ),
                     ),
@@ -634,8 +636,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                     icon: const Icon(AppIcons.qrCode, size: 18),
                     label: const Text('Show event QR'),
                     style: TextButton.styleFrom(
-                      foregroundColor: const Color(0xFF174A8C),
-                      backgroundColor: const Color(0xFFE8F0FB),
+                      foregroundColor: context.colors.brandTintText,
+                      backgroundColor: context.colors.brandTint,
                       padding: const EdgeInsets.symmetric(horizontal: 14),
                       minimumSize: const Size(0, 40),
                       shape: RoundedRectangleBorder(
@@ -652,9 +654,9 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          const Divider(height: 1, color: Color(0xFFEEF1F6)),
+          Divider(height: 1, color: context.colors.borderSoft),
           for (var index = 0; index < event.claims.length; index++) ...[
-            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            if (index > 0) Divider(height: 1, color: context.colors.borderSoft),
             _claimRow(event.claims[index], programEvent: true),
           ],
         ],
@@ -695,8 +697,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                     displayDate,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF5B6678),
+                    style: TextStyle(
+                      color: context.colors.textBody,
                       fontSize: 12,
                     ),
                   ),
@@ -759,7 +761,7 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                 else if (!programEvent && claim.isPending) ...[
                   const SizedBox(height: 6),
                   Material(
-                    color: const Color(0xFFE8F0FB),
+                    color: context.colors.brandTint,
                     borderRadius: BorderRadius.circular(14),
                     child: IconButton(
                       onPressed: () => _showQr(claim),
@@ -769,9 +771,9 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                         height: 44,
                       ),
                       padding: EdgeInsets.zero,
-                      icon: const Icon(
+                      icon: Icon(
                         AppIcons.qrCode,
-                        color: Color(0xFF1E5AA8),
+                        color: context.colors.brand,
                         size: 20,
                       ),
                     ),
@@ -870,8 +872,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.all(28),
       child: EmptyState(
         icon: AppIcons.qrCode,
@@ -965,7 +967,7 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                             child: _statCard(
                               label: 'Waiting',
                               value: '$waiting',
-                              labelColor: const Color(0xFF7A4E00),
+                              labelColor: context.colors.warningText,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -974,7 +976,7 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                             child: _statCard(
                               label: 'Received',
                               value: '${receivedClaims.length}',
-                              labelColor: const Color(0xFF0F6B45),
+                              labelColor: context.colors.successText,
                             ),
                           ),
                           const SizedBox(width: 10),
@@ -983,7 +985,7 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                             child: _statCard(
                               label: 'Reserved',
                               value: 'PHP ${fmtPhp(reserved)}',
-                              labelColor: const Color(0xFF174A8C),
+                              labelColor: context.colors.brandTintText,
                               reserved: true,
                             ),
                           ),
@@ -1037,8 +1039,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                           child: Text(
                             '${DateFormat('MMMM yyyy').format(section.date.toLocal()).toUpperCase()} - '
                             '${section.count} ${section.count == 1 ? 'PAYOUT' : 'PAYOUTS'}',
-                            style: const TextStyle(
-                              color: Color(0xFF5B6678),
+                            style: TextStyle(
+                              color: context.colors.textBody,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               letterSpacing: .72,
@@ -1054,10 +1056,10 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                       ],
                   ],
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Cancelled payouts are listed in the Activity Log.',
                     style: TextStyle(
-                      color: Color(0xFF5B6678),
+                      color: context.colors.textBody,
                       fontSize: 12,
                     ),
                   ),

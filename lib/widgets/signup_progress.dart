@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+import '../theme/app_theme.dart';
+
 class SignupProgress extends StatelessWidget {
   final int step;
   final String label;
@@ -13,6 +15,7 @@ class SignupProgress extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -26,8 +29,8 @@ class SignupProgress extends StatelessWidget {
                   height: 6,
                   decoration: BoxDecoration(
                     color: index < step
-                        ? const Color(0xFF1E5AA8)
-                        : const Color(0xFFD5DCE7),
+                        ? colors.primary
+                        : colors.signupProgressInactive,
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -39,7 +42,7 @@ class SignupProgress extends StatelessWidget {
         Text(
           'Step $step of 5 - $label',
           style: GoogleFonts.inter(
-            color: const Color(0xFF5B6678),
+            color: colors.signupProgressLabel,
             fontSize: 14,
           ),
         ),

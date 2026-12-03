@@ -317,7 +317,10 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                 gradient: LinearGradient(
                   begin: Alignment.topLeft,
                   end: Alignment.bottomRight,
-                  colors: [Color(0xFF1B2B45), Color(0xFF13203A)],
+                  colors: [
+                    AppColors.scannerFrameStart,
+                    AppColors.scannerFrameEnd,
+                  ],
                 ),
               ),
             ),
@@ -334,7 +337,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                   return const SizedBox.shrink();
                 },
               ),
-            const ColoredBox(color: Color(0x2113203A)),
+            const ColoredBox(color: AppColors.scannerFrameOverlay),
             if (!_reduceMotion)
               AnimatedBuilder(
                 animation: _scanLine,
@@ -346,7 +349,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                 ),
                 child: const DecoratedBox(
                   decoration: BoxDecoration(
-                    color: Color(0xD9EFC45F),
+                    color: AppColors.scannerGoldLine,
                     borderRadius: BorderRadius.all(Radius.circular(2)),
                   ),
                   child: SizedBox(height: 3),
@@ -359,7 +362,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                 right: 28,
                 child: const DecoratedBox(
                   decoration: BoxDecoration(
-                    color: Color(0xD9EFC45F),
+                    color: AppColors.scannerGoldLine,
                     borderRadius: BorderRadius.all(Radius.circular(2)),
                   ),
                   child: SizedBox(height: 3),
@@ -368,16 +371,16 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
             const IgnorePointer(
               child: CustomPaint(
                 painter: _ScanFramePainter(
-                  color: Color(0xFFEFC45F),
+                  color: AppColors.scannerGold,
                 ),
               ),
             ),
             if (_handling)
               const ColoredBox(
-                color: Color(0x940E1A2E),
+                color: AppColors.scannerLoadingOverlay,
                 child: Center(
                   child: CircularProgressIndicator(
-                    color: Color(0xFFEFC45F),
+                    color: AppColors.scannerGold,
                   ),
                 ),
               ),
@@ -397,7 +400,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: const Color(0xFF0E1A2E),
+        backgroundColor: AppColors.scannerBackground,
         body: SafeArea(
           child: ContentWidth(
             child: Stack(
@@ -419,7 +422,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                 overflow: TextOverflow.ellipsis,
                                 textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.scannerText,
                                   fontSize: 18,
                                   fontWeight: FontWeight.w700,
                                 ),
@@ -454,7 +457,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                     'QR code',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      color: Colors.white,
+                                      color: AppColors.scannerText,
                                       fontSize: 20,
                                       fontWeight: FontWeight.w700,
                                       height: 1.3,
@@ -469,7 +472,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                     'with your fingerprint or face.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
-                                      color: Color(0xFFC5D0E2),
+                                      color: AppColors.scannerMutedText,
                                       fontSize: 14,
                                       height: 1.5,
                                     ),
@@ -484,7 +487,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                   'Hold steady. It scans automatically.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: Color(0xFFC5D0E2),
+                                    color: AppColors.scannerMutedText,
                                     fontSize: 13,
                                   ),
                                 ),
@@ -523,9 +526,10 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                     icon: AppIcons.cameraOff,
                                     message:
                                         'Camera is not available on this device. Enter your payout code below.',
-                                    backgroundColor: Color(0xFF3B2630),
-                                    iconColor: Color(0xFFFFB4AB),
-                                    textColor: Color(0xFFFFB4AB),
+                                    backgroundColor:
+                                        AppColors.scannerErrorBackground,
+                                    iconColor: AppColors.scannerErrorText,
+                                    textColor: AppColors.scannerErrorText,
                                     maxLines: 4,
                                   ),
                                 ],
@@ -534,9 +538,10 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                   InfoBanner(
                                     icon: AppIcons.error,
                                     message: _message!,
-                                    backgroundColor: const Color(0xFF3B2630),
-                                    iconColor: const Color(0xFFFFB4AB),
-                                    textColor: const Color(0xFFFFB4AB),
+                                    backgroundColor:
+                                        AppColors.scannerErrorBackground,
+                                    iconColor: AppColors.scannerErrorText,
+                                    textColor: AppColors.scannerErrorText,
                                     maxLines: 4,
                                   ),
                                 ],
@@ -567,9 +572,10 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                         child: OutlinedButton(
                           onPressed: torchAvailable ? _toggleTorch : null,
                           style: OutlinedButton.styleFrom(
-                            foregroundColor: Colors.white,
+                            foregroundColor: AppColors.scannerText,
                             side: BorderSide(
-                              color: Colors.white.withValues(alpha: .3),
+                              color:
+                                  AppColors.scannerText.withValues(alpha: .3),
                             ),
                             backgroundColor: Colors.transparent,
                             shape: RoundedRectangleBorder(
@@ -585,7 +591,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                     ? AppIcons.flashlight
                                     : AppIcons.flashlightOff,
                                 size: 20,
-                                color: Colors.white,
+                                color: AppColors.scannerText,
                               ),
                               const SizedBox(width: 10),
                               Flexible(
@@ -598,7 +604,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                     maxLines: 1,
                                     softWrap: false,
                                     style: const TextStyle(
-                                      color: Colors.white,
+                                      color: AppColors.scannerText,
                                       fontSize: 15,
                                       fontWeight: FontWeight.w600,
                                     ),
@@ -624,9 +630,11 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .08),
+        color: AppColors.scannerText.withValues(alpha: .08),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        border: Border.all(
+          color: AppColors.scannerText.withValues(alpha: .16),
+        ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -634,7 +642,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
           Text(
             label,
             style: const TextStyle(
-              color: Color(0xFFEFC45F),
+              color: AppColors.scannerGold,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: .72,
@@ -644,7 +652,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
           Text(
             instruction,
             style: const TextStyle(
-              color: Colors.white,
+              color: AppColors.scannerText,
               fontSize: 13,
               height: 1.4,
             ),
@@ -712,13 +720,15 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
           ? ElevatedButton(
               onPressed: onPressed,
               style: ElevatedButton.styleFrom(
-                backgroundColor: Colors.white.withValues(alpha: .1),
+                backgroundColor: AppColors.scannerText.withValues(alpha: .1),
                 foregroundColor: foreground,
                 minimumSize: const Size.fromHeight(48),
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 elevation: 0,
                 shape: shape.copyWith(
-                  side: BorderSide(color: Colors.white.withValues(alpha: .3)),
+                  side: BorderSide(
+                    color: AppColors.scannerText.withValues(alpha: .3),
+                  ),
                 ),
               ),
               child: content,
@@ -749,9 +759,11 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .08),
+        color: AppColors.scannerText.withValues(alpha: .08),
         borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: Colors.white.withValues(alpha: .16)),
+        border: Border.all(
+          color: AppColors.scannerText.withValues(alpha: .16),
+        ),
       ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -765,7 +777,7 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
                 children: [
                   const Icon(
                     AppIcons.keyboard,
-                    color: Color(0xFFEFC45F),
+                    color: AppColors.scannerGold,
                     size: 20,
                   ),
                   const SizedBox(width: 10),
@@ -773,7 +785,7 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
                     child: Text(
                       'Enter code',
                       style: TextStyle(
-                        color: Colors.white,
+                        color: AppColors.scannerText,
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
                       ),
@@ -781,7 +793,7 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
                   ),
                   Icon(
                     _expanded ? Icons.expand_less : Icons.expand_more,
-                    color: Colors.white,
+                    color: AppColors.scannerText,
                     size: 20,
                   ),
                 ],
@@ -791,7 +803,7 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
           if (_expanded) ...[
             Divider(
               height: 1,
-              color: Colors.white.withValues(alpha: .16),
+              color: AppColors.scannerText.withValues(alpha: .16),
             ),
             Padding(
               padding: const EdgeInsets.all(14),
@@ -812,13 +824,13 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
                             width: 44,
                             height: 44,
                             decoration: BoxDecoration(
-                              color: const Color(0x33EFC45F),
+                              color: AppColors.scannerGoldWash,
                               borderRadius: BorderRadius.circular(14),
                             ),
                             alignment: Alignment.center,
                             child: const Icon(
                               AppIcons.fingerprint,
-                              color: Color(0xFFEFC45F),
+                              color: AppColors.scannerGold,
                               size: 24,
                             ),
                           ),
@@ -830,7 +842,7 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
                                 Text(
                                   'Device biometrics confirm the payout',
                                   style: TextStyle(
-                                    color: Colors.white,
+                                    color: AppColors.scannerText,
                                     fontSize: 14,
                                     fontWeight: FontWeight.w700,
                                   ),
@@ -839,7 +851,7 @@ class _ScanQrActionCardState extends State<ScanQrActionCard> {
                                 Text(
                                   "You'll be asked right after scanning",
                                   style: TextStyle(
-                                    color: Color(0xFFC5D0E2),
+                                    color: AppColors.scannerMutedText,
                                     fontSize: 12,
                                   ),
                                 ),
@@ -878,15 +890,17 @@ class _RoundScanBarButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: Colors.white.withValues(alpha: .1),
+        color: AppColors.scannerText.withValues(alpha: .1),
         shape: CircleBorder(
-          side: BorderSide(color: Colors.white.withValues(alpha: .25)),
+          side: BorderSide(
+            color: AppColors.scannerText.withValues(alpha: .25),
+          ),
         ),
         child: IconButton(
           onPressed: onPressed,
           constraints: const BoxConstraints.tightFor(width: 44, height: 44),
           padding: EdgeInsets.zero,
-          color: Colors.white,
+          color: AppColors.scannerText,
           icon: Icon(icon, size: 22),
         ),
       ),

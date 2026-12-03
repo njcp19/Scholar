@@ -41,10 +41,7 @@ void main() {
     final scrollable = find.byType(Scrollable).first;
 
     expect(find.text('Funds allocated'), findsOneWidget);
-    expect(
-      find.text('Simulation - no real money moved'),
-      findsOneWidget,
-    );
+    expect(find.text('Added to the payout fund.'), findsOneWidget);
     expect(find.byType(ReceiptCard), findsOneWidget);
     expect(find.bySemanticsLabel('PHP 5,000.00'), findsOneWidget);
     expect(find.text('•••• 1234'), findsOneWidget);

@@ -88,52 +88,54 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
     return claimsByName;
   }
 
-  Widget _statusChip(AllowanceClaim? claim) {
+  Widget _statusChip(BuildContext context, AllowanceClaim? claim) {
+    final colors = context.colors;
     if (claim == null) {
-      return const StatusChip(
+      return StatusChip(
         'Status unavailable',
-        color: Color(0xFF4A5568),
-        bg: Color(0xFFEEF1F6),
+        color: colors.textBody,
+        bg: colors.borderSoft,
         borderRadius: 99,
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         fontSize: 11,
         letterSpacing: 0,
       );
     }
     if (claim.isReceived) {
-      return const StatusChip(
+      return StatusChip(
         'Received',
-        color: Color(0xFF0F6B45),
-        bg: Color(0xFFE3F6EC),
+        color: colors.successText,
+        bg: colors.successBg,
         borderRadius: 99,
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         fontSize: 12,
         letterSpacing: 0,
       );
     }
     if (claim.isVoided) {
-      return const StatusChip(
+      return StatusChip(
         'Cancelled',
-        color: Color(0xFFA32117),
-        bg: Color(0xFFFDE8E6),
+        color: colors.dangerText,
+        bg: colors.dangerBg,
         borderRadius: 99,
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         fontSize: 12,
         letterSpacing: 0,
       );
     }
-    return const StatusChip(
+    return StatusChip(
       'Waiting for scan',
-      color: Color(0xFF7A4E00),
-      bg: Color(0xFFFFF1D0),
+      color: colors.warningText,
+      bg: colors.warningBg,
       borderRadius: 99,
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       fontSize: 12,
       letterSpacing: 0,
     );
   }
 
-  Widget _recipientRows() {
+  Widget _recipientRows(BuildContext context) {
+    final colors = context.colors;
     final claimsByName = _claimsByName();
     return Column(
       children: [
@@ -147,8 +149,8 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
                     widget.recipientNames[index],
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF1B2433),
+                    style: TextStyle(
+                      color: colors.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -156,6 +158,7 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
                 ),
                 const SizedBox(width: 10),
                 _statusChip(
+                  context,
                   claimsByName[widget.recipientNames[index]]?.isNotEmpty == true
                       ? claimsByName[widget.recipientNames[index]]!.removeAt(0)
                       : null,
@@ -164,10 +167,10 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
             ),
           ),
           if (index < widget.recipientNames.length - 1)
-            const Divider(
+            Divider(
               height: 1,
               thickness: 1,
-              color: Color(0xFFEEF1F6),
+              color: colors.borderSoft,
             ),
         ],
       ],
@@ -197,41 +200,39 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
     final receivedCount = _claims.where((claim) => claim.isReceived).length;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: colors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: Material(
-            color: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xFFE3E8EF)),
-            ),
+            color: colors.surface,
+            shape: CircleBorder(side: BorderSide(color: colors.border)),
             child: IconButton(
               onPressed: () => Navigator.maybePop(context),
               tooltip: 'Back',
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              icon: const Icon(
+              icon: Icon(
                 AppIcons.back,
-                color: Color(0xFF1B2433),
+                color: colors.textPrimary,
                 size: 20,
               ),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Payout QR',
           style: TextStyle(
-            color: Color(0xFF1B2433),
+            color: colors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
         actions: const [SizedBox(width: 44)],
         centerTitle: true,
-        backgroundColor: const Color(0xFFF5F7FA),
+        backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
@@ -245,8 +246,8 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
               radius: 28,
               shadow: false,
               padding: const EdgeInsets.all(20),
-              backgroundColor: Colors.white,
-              borderColor: const Color(0xFFE3E8EF),
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
               child: Column(
                 children: [
                   Text(
@@ -254,8 +255,8 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
                     textAlign: TextAlign.center,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF174A8C),
+                    style: TextStyle(
+                      color: colors.brandTintText,
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
                     ),
@@ -265,8 +266,8 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
                     'PHP ${fmtPhp(widget.amountPerScholar)} per scholar - '
                     '${widget.recipientNames.length} recipients',
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: Color(0xFF5B6678),
+                    style: TextStyle(
+                      color: colors.receiptTextSecondary,
                       fontSize: 13,
                     ),
                   ),
@@ -278,22 +279,22 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
                     frameRadius: 18,
                   ),
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Show this QR at the office',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF1B2433),
+                      color: colors.textPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  Text(
                     'Scholars scan it with the app. Only the administrator '
                     'can see this QR.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF4A5568),
+                      color: colors.textBody,
                       fontSize: 13,
                       height: 1.5,
                     ),
@@ -304,10 +305,10 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                const Text(
+                Text(
                   'ROSTER',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: colors.receiptTextSecondary,
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .78,
@@ -319,8 +320,8 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
                       ? 'Loading…'
                       : '$receivedCount of ${widget.recipientNames.length} '
                           'received',
-                  style: const TextStyle(
-                    color: Color(0xFF0F6B45),
+                  style: TextStyle(
+                    color: colors.successText,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -339,14 +340,14 @@ class _ProgramPayoutQrScreenState extends State<ProgramPayoutQrScreen> {
               radius: 22,
               shadow: false,
               padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
-              backgroundColor: Colors.white,
-              borderColor: const Color(0xFFE3E8EF),
+              backgroundColor: colors.surface,
+              borderColor: colors.border,
               child: _loadingStatuses && _claims.isEmpty
                   ? const Padding(
                       padding: EdgeInsets.all(24),
                       child: Center(child: CircularProgressIndicator()),
                     )
-                  : _recipientRows(),
+                  : _recipientRows(context),
             ),
           ],
         ),

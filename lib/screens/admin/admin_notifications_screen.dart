@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../models/models.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/widgets.dart';
 
@@ -23,7 +24,11 @@ class AdminNotificationsScreen extends StatelessWidget {
         firstLocal.day == secondLocal.day;
   }
 
-  Widget _registrationRow(AppUser registration, {required bool isToday}) {
+  Widget _registrationRow(
+    BuildContext context,
+    AppUser registration, {
+    required bool isToday,
+  }) {
     final createdAt = registration.createdAt?.toLocal();
     final time = createdAt == null
         ? ''
@@ -47,13 +52,13 @@ class AdminNotificationsScreen extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE8F0FB),
+                  color: context.colors.brandTint,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   AppIcons.user,
-                  color: Color(0xFF1E5AA8),
+                  color: context.colors.brand,
                   size: 22,
                 ),
               ),
@@ -64,13 +69,13 @@ class AdminNotificationsScreen extends StatelessWidget {
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'New registration',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: Color(0xFF1B2433),
+                              color: context.colors.textPrimary,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -82,8 +87,8 @@ class AdminNotificationsScreen extends StatelessWidget {
                             time,
                             maxLines: 1,
                             softWrap: false,
-                            style: const TextStyle(
-                              color: Color(0xFF5B6678),
+                            style: TextStyle(
+                              color: context.colors.textBody,
                               fontSize: 12,
                             ),
                           ),
@@ -95,8 +100,8 @@ class AdminNotificationsScreen extends StatelessWidget {
                       '${registration.fullName} registered. '
                       '${studentId == null || studentId.isEmpty ? '—' : studentId} - '
                       '${course == null || course.isEmpty ? '—' : course}',
-                      style: const TextStyle(
-                        color: Color(0xFF4A5568),
+                      style: TextStyle(
+                        color: context.colors.textBody,
                         fontSize: 13,
                         height: 1.5,
                       ),
@@ -108,13 +113,13 @@ class AdminNotificationsScreen extends StatelessWidget {
                         vertical: 3,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFFFF1D0),
+                        color: context.colors.warningBg,
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Waiting for verification',
                         style: TextStyle(
-                          color: Color(0xFF7A4E00),
+                          color: context.colors.warningText,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -131,6 +136,7 @@ class AdminNotificationsScreen extends StatelessWidget {
   }
 
   Widget _registrationGroup(
+    BuildContext context,
     String label,
     List<AppUser> items, {
     required bool isToday,
@@ -140,8 +146,8 @@ class AdminNotificationsScreen extends StatelessWidget {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: Color(0xFF5B6678),
+          style: TextStyle(
+            color: context.colors.textBody,
             fontSize: 12,
             fontWeight: FontWeight.w700,
             letterSpacing: .72,
@@ -151,16 +157,20 @@ class AdminNotificationsScreen extends StatelessWidget {
         AppCard(
           radius: 22,
           shadow: false,
-          backgroundColor: Colors.white,
-          borderColor: const Color(0xFFE3E8EF),
+          backgroundColor: context.colors.surface,
+          borderColor: context.colors.border,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
           clipBehavior: Clip.antiAlias,
           child: Column(
             children: [
               for (var index = 0; index < items.length; index++) ...[
                 if (index > 0)
-                  const Divider(height: 1, color: Color(0xFFEEF1F6)),
-                _registrationRow(items[index], isToday: isToday),
+                  Divider(height: 1, color: context.colors.borderSoft),
+                _registrationRow(
+                  context,
+                  items[index],
+                  isToday: isToday,
+                ),
               ],
             ],
           ),
@@ -177,15 +187,15 @@ class AdminNotificationsScreen extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 44),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 44),
               child: Text(
                 'Notifications',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF1B2433),
+                  color: context.colors.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -194,9 +204,9 @@ class AdminNotificationsScreen extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Material(
-                color: Colors.white,
-                shape: const CircleBorder(
-                  side: BorderSide(color: Color(0xFFE3E8EF)),
+                color: context.colors.surface,
+                shape: CircleBorder(
+                  side: BorderSide(color: context.colors.border),
                 ),
                 child: IconButton(
                   tooltip: 'Close notifications',
@@ -206,9 +216,9 @@ class AdminNotificationsScreen extends StatelessWidget {
                     height: 44,
                   ),
                   padding: EdgeInsets.zero,
-                  icon: const Icon(
+                  icon: Icon(
                     AppIcons.back,
-                    color: Color(0xFF1B2433),
+                    color: context.colors.textPrimary,
                     size: 20,
                   ),
                 ),
@@ -220,12 +230,12 @@ class AdminNotificationsScreen extends StatelessWidget {
     );
   }
 
-  Widget _footer() {
-    return const Text(
+  Widget _footer(BuildContext context) {
+    return Text(
       'Tap a registration to open Registration verification. '
       'Notifications never contain QR codes.',
       style: TextStyle(
-        color: Color(0xFF5B6678),
+        color: context.colors.textBody,
         fontSize: 12,
         height: 1.5,
       ),
@@ -251,7 +261,7 @@ class AdminNotificationsScreen extends StatelessWidget {
         .toList();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       body: SafeArea(
         child: Column(
           children: [
@@ -266,7 +276,7 @@ class AdminNotificationsScreen extends StatelessWidget {
                             child: Center(child: NotificationsEmptyState()),
                           ),
                           const SizedBox(height: 12),
-                          _footer(),
+                          _footer(context),
                         ],
                       ),
                     )
@@ -275,6 +285,7 @@ class AdminNotificationsScreen extends StatelessWidget {
                       children: [
                         if (today.isNotEmpty)
                           _registrationGroup(
+                            context,
                             'TODAY',
                             today,
                             isToday: true,
@@ -283,12 +294,13 @@ class AdminNotificationsScreen extends StatelessWidget {
                           const SizedBox(height: 16),
                         if (earlier.isNotEmpty)
                           _registrationGroup(
+                            context,
                             'EARLIER',
                             earlier,
                             isToday: false,
                           ),
                         const SizedBox(height: 12),
-                        _footer(),
+                        _footer(context),
                       ],
                     ),
             ),

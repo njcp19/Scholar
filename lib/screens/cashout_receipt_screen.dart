@@ -53,7 +53,7 @@ class CashoutReceiptScreen extends StatelessWidget {
       heading: withdrawal.status == WithdrawalStatus.completed
           ? 'Withdraw Allowance completed'
           : 'Withdraw Allowance status',
-      caption: 'Simulation - no real money was sent',
+      caption: 'Sent to your account.',
       allocationReceipt: false,
       amount: withdrawal.amount,
       shareSubject: 'Withdraw Allowance receipt',

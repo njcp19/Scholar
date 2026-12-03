@@ -10,6 +10,7 @@ import 'package:provider/provider.dart';
 import 'package:scholar_wallet/models/models.dart';
 import 'package:scholar_wallet/providers/app_state.dart';
 import 'package:scholar_wallet/screens/admin/admin_dashboard_screen.dart';
+import 'package:scholar_wallet/screens/admin/manage_scholars_screen.dart';
 import 'package:scholar_wallet/screens/admin/scholarship_programs_screen.dart';
 import 'package:scholar_wallet/services/scholarship_catalog_service.dart';
 import 'package:scholar_wallet/services/wallet_service.dart';
@@ -84,6 +85,57 @@ void main() {
       await tester.pumpWidget(const SizedBox.shrink());
       state.dispose();
     }
+  });
+
+  testWidgets('Admin Home and Manage Scholars render in dark theme',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = _AdminDashboardTestState();
+    const catalog = _DashboardCatalogService(programs: [], budgets: []);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.3),
+            ),
+            child: child!,
+          ),
+          home: const AdminDashboardScreen(catalogService: catalog),
+        ),
+      ),
+    );
+    await tester.pump(const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: ThemeData.dark(),
+          builder: (context, child) => MediaQuery(
+            data: MediaQuery.of(context).copyWith(
+              textScaler: const TextScaler.linear(1.3),
+            ),
+            child: child!,
+          ),
+          home: const ManageScholarsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(tester.takeException(), isNull);
+
+    await tester.pumpWidget(const SizedBox.shrink());
+    state.dispose();
   });
 
   testWidgets('Scholarship programs summary totals only budgeted programs',
@@ -456,6 +508,9 @@ class _AdminDashboardTestWallet implements WalletService {
 
   @override
   Future<List<AllowanceClaim>> getAllClaims({int limit = 200}) async => claims;
+
+  @override
+  Future<List<Scholar>> getScholars() async => [];
 
   @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);

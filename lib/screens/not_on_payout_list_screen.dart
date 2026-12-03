@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/shell_tab_controller.dart';
 
@@ -25,15 +26,15 @@ class NotOnPayoutListScreen extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 44),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 44),
               child: Text(
                 'Scan QR',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF1A2530),
+                  color: context.colors.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -42,9 +43,9 @@ class NotOnPayoutListScreen extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Material(
-                color: Colors.white,
-                shape: const CircleBorder(
-                  side: BorderSide(color: Color(0xFFE3E8EF)),
+                color: context.colors.surface,
+                shape: CircleBorder(
+                  side: BorderSide(color: context.colors.border),
                 ),
                 child: IconButton(
                   onPressed: () => _scanAgain(context),
@@ -52,9 +53,9 @@ class NotOnPayoutListScreen extends StatelessWidget {
                   constraints:
                       const BoxConstraints.tightFor(width: 44, height: 44),
                   padding: EdgeInsets.zero,
-                  icon: const Icon(
+                  icon: Icon(
                     AppIcons.back,
-                    color: Color(0xFF1A2530),
+                    color: context.colors.textPrimary,
                     size: 20,
                   ),
                 ),
@@ -66,22 +67,26 @@ class NotOnPayoutListScreen extends StatelessWidget {
     );
   }
 
-  Widget _instructionStep(String number, String text) {
+  Widget _instructionStep(
+    BuildContext context,
+    String number,
+    String text,
+  ) {
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Container(
           width: 24,
           height: 24,
-          decoration: const BoxDecoration(
-            color: Color(0xFFE8F0FB),
+          decoration: BoxDecoration(
+            color: context.colors.brandTint,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
           child: Text(
             number,
-            style: const TextStyle(
-              color: Color(0xFF1E5AA8),
+            style: TextStyle(
+              color: context.colors.brand,
               fontSize: 13,
               fontWeight: FontWeight.w700,
             ),
@@ -91,8 +96,8 @@ class NotOnPayoutListScreen extends StatelessWidget {
         Expanded(
           child: Text(
             text,
-            style: const TextStyle(
-              color: Color(0xFF1A2530),
+            style: TextStyle(
+              color: context.colors.textPrimary,
               fontSize: 14,
               height: 1.5,
             ),
@@ -102,7 +107,7 @@ class NotOnPayoutListScreen extends StatelessWidget {
     );
   }
 
-  Widget _content() {
+  Widget _content(BuildContext context) {
     return ListView(
       padding: const EdgeInsets.fromLTRB(0, 64, 0, 180),
       children: [
@@ -113,34 +118,34 @@ class NotOnPayoutListScreen extends StatelessWidget {
               Container(
                 width: 88,
                 height: 88,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFF1D0),
+                decoration: BoxDecoration(
+                  color: context.colors.warningBg,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   AppIcons.warning,
-                  color: Color(0xFF8A5A00),
+                  color: context.colors.warningText,
                   size: 42,
                 ),
               ),
               const SizedBox(height: 22),
-              const Text(
+              Text(
                 'You are not on this payout list.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF1A2530),
+                  color: context.colors.textPrimary,
                   fontSize: 22,
                   fontWeight: FontWeight.w700,
                   height: 1.3,
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Please check with the office.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF4A5568),
+                  color: context.colors.textBody,
                   fontSize: 15,
                   height: 1.55,
                 ),
@@ -154,17 +159,17 @@ class NotOnPayoutListScreen extends StatelessWidget {
           child: Container(
             padding: const EdgeInsets.all(18),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE3E8EF)),
+              color: context.colors.surface,
+              border: Border.all(color: context.colors.borderSoft),
               borderRadius: BorderRadius.circular(22),
             ),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'WHAT TO DO',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: context.colors.textBody,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .96,
@@ -172,11 +177,13 @@ class NotOnPayoutListScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 10),
                 _instructionStep(
+                  context,
                   '1',
                   'Check that you scanned the QR for your own program.',
                 ),
                 const SizedBox(height: 10),
                 _instructionStep(
+                  context,
                   '2',
                   'If it still does not work, ask the office to check your roster.',
                 ),
@@ -206,8 +213,8 @@ class NotOnPayoutListScreen extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: () => _scanAgain(context),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E5AA8),
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.colors.brand,
+                    foregroundColor: context.colors.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
@@ -229,17 +236,17 @@ class NotOnPayoutListScreen extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: () => _backToHome(context),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1E5AA8),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFFC9D3E3)),
+                    foregroundColor: context.colors.brand,
+                    backgroundColor: context.colors.surface,
+                    side: BorderSide(color: context.colors.border),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Back to Home',
                     style: TextStyle(
-                      color: Color(0xFF1E5AA8),
+                      color: context.colors.brand,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
@@ -256,7 +263,7 @@ class NotOnPayoutListScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       body: SafeArea(
         bottom: false,
         child: Stack(
@@ -264,7 +271,7 @@ class NotOnPayoutListScreen extends StatelessWidget {
             Column(
               children: [
                 _topBar(context),
-                Expanded(child: _content()),
+                Expanded(child: _content(context)),
               ],
             ),
             _pinnedActions(context),

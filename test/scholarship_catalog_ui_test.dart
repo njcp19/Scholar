@@ -113,6 +113,36 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('scholarship details fit in dark theme at enlarged text',
+      (tester) async {
+    _setViewport(tester);
+    await tester.pumpWidget(
+      _app(
+        const ScholarshipDetailsScreen(
+          program: ScholarshipCatalogItem(
+            id: 4,
+            name: 'Dark-theme scholarship',
+            isActive: true,
+            description: 'A program description that wraps at larger text.',
+            allowanceAmount: 1250.5,
+            payoutFrequency: 'monthly',
+            supportFromYear: 1,
+            supportToYear: 4,
+            slots: 12,
+            slotsTaken: 5,
+          ),
+        ),
+        theme: ThemeData.dark(),
+      ),
+    );
+
+    expect(find.text('Scholarship details'), findsOneWidget);
+    expect(find.text('Dark-theme scholarship'), findsOneWidget);
+    expect(find.text('ABOUT THIS PROGRAM'), findsOneWidget);
+    expect(find.text('Continue with this scholarship'), findsOneWidget);
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('signup scholarship slots never show a negative remainder',
       (tester) async {
     _setViewport(tester);
@@ -609,9 +639,9 @@ void _setViewport(
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Widget _app(Widget home) {
+Widget _app(Widget home, {ThemeData? theme}) {
   return MaterialApp(
-    theme: AppTheme.light,
+    theme: theme ?? AppTheme.light,
     builder: (context, child) => MediaQuery(
       data: MediaQuery.of(context).copyWith(
         textScaler: const TextScaler.linear(1.3),

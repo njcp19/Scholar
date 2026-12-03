@@ -168,8 +168,8 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
       radius: 22,
       shadow: false,
       padding: const EdgeInsets.all(16),
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       onTap: () => _openDetails(program),
       child: Opacity(
         opacity: program.isActive ? 1 : .9,
@@ -183,8 +183,8 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
                     program.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF1B2433),
+                    style: TextStyle(
+                      color: context.colors.tabTitleText,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -194,11 +194,11 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
                 StatusChip(
                   program.isActive ? 'Active' : 'Inactive',
                   color: program.isActive
-                      ? const Color(0xFF0F6B45)
-                      : const Color(0xFF4A5568),
+                      ? context.colors.successText
+                      : context.colors.textBody,
                   bg: program.isActive
-                      ? const Color(0xFFE3F6EC)
-                      : const Color(0xFFEEF1F6),
+                      ? context.colors.receiptSuccessBg
+                      : context.colors.borderSoft,
                   borderRadius: 99,
                   padding:
                       const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -217,9 +217,9 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
                       value: allowance == null
                           ? 'Not set'
                           : 'PHP ${fmtPhp(allowance)}$frequency',
-                      background: const Color(0xFFFFF3D6),
-                      labelColor: const Color(0xFF7A4E00),
-                      valueColor: const Color(0xFF2B1D00),
+                      background: context.colors.goldTint,
+                      labelColor: context.colors.warningText,
+                      valueColor: context.colors.goldTintText,
                     ),
                   ),
                   const SizedBox(width: 10),
@@ -232,14 +232,14 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
                               ? 'Unavailable'
                               : 'PHP ${fmtPhp(budget.budgetRemaining!)}',
                       background: hasBudget
-                          ? const Color(0xFFE8F0FB)
-                          : const Color(0xFFEEF1F6),
+                          ? context.colors.receiptBrandBg
+                          : context.colors.borderSoft,
                       labelColor: hasBudget
-                          ? const Color(0xFF174A8C)
-                          : const Color(0xFF5B6678),
+                          ? context.colors.brandTintText
+                          : context.colors.navInactive,
                       valueColor: hasBudget
-                          ? const Color(0xFF123F86)
-                          : const Color(0xFF4A5568),
+                          ? context.colors.brandTintText
+                          : context.colors.textBody,
                     ),
                   ),
                 ],
@@ -248,8 +248,8 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
                 const SizedBox(height: 10),
                 Text(
                   slotParts.join(' - '),
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.navInactive,
                     fontSize: 12,
                   ),
                 ),
@@ -264,9 +264,9 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
                               .clamp(0, 1)
                               .toDouble(),
                       minHeight: 6,
-                      backgroundColor: const Color(0xFFE3E8EF),
-                      valueColor: const AlwaysStoppedAnimation<Color>(
-                        Color(0xFF1E5AA8),
+                      backgroundColor: context.colors.border,
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        context.colors.brand,
                       ),
                     ),
                   ),
@@ -274,10 +274,10 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
               ],
             ] else ...[
               const SizedBox(height: 6),
-              const Text(
+              Text(
                 'Not shown in sign-up. Existing scholars keep their record.',
                 style: TextStyle(
-                  color: Color(0xFF5B6678),
+                  color: context.colors.navInactive,
                   fontSize: 12,
                 ),
               ),
@@ -304,9 +304,8 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
                             width: 40,
                             height: 40,
                             decoration: BoxDecoration(
-                              color: Colors.white,
-                              border:
-                                  Border.all(color: const Color(0xFFE3E8EF)),
+                              color: context.colors.surface,
+                              border: Border.all(color: context.colors.border),
                               borderRadius: BorderRadius.circular(12),
                             ),
                             alignment: Alignment.center,
@@ -401,27 +400,27 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: Material(
-            color: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xFFE3E8EF)),
+            color: context.colors.surface,
+            shape: CircleBorder(
+              side: BorderSide(color: context.colors.border),
             ),
             child: IconButton(
               onPressed: () => Navigator.maybePop(context),
               tooltip: 'Back',
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              icon: const Icon(
+              icon: Icon(
                 AppIcons.back,
-                color: Color(0xFF1B2433),
+                color: context.colors.tabTitleText,
                 size: 20,
               ),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Scholarship Programs',
           style: TextStyle(
-            color: Color(0xFF1B2433),
+            color: context.colors.tabTitleText,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -451,32 +450,32 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
                                 Container(
                                   width: 72,
                                   height: 72,
-                                  decoration: const BoxDecoration(
-                                    color: Color(0xFFE8F0FB),
+                                  decoration: BoxDecoration(
+                                    color: context.colors.receiptBrandBg,
                                     shape: BoxShape.circle,
                                   ),
                                   alignment: Alignment.center,
-                                  child: const Icon(
+                                  child: Icon(
                                     AppIcons.award,
                                     size: 30,
-                                    color: Color(0xFF1E5AA8),
+                                    color: context.colors.brand,
                                   ),
                                 ),
                                 const SizedBox(height: 14),
-                                const Text(
+                                Text(
                                   'No programs yet',
                                   style: TextStyle(
-                                    color: Color(0xFF1B2433),
+                                    color: context.colors.tabTitleText,
                                     fontSize: 18,
                                     fontWeight: FontWeight.w700,
                                   ),
                                 ),
                                 const SizedBox(height: 6),
-                                const Text(
+                                Text(
                                   'Add a program for students to choose from.',
                                   textAlign: TextAlign.center,
                                   style: TextStyle(
-                                    color: Color(0xFF5B6678),
+                                    color: context.colors.textBody,
                                     fontSize: 14,
                                   ),
                                 ),
@@ -503,8 +502,8 @@ class _ScholarshipProgramsScreenState extends State<ScholarshipProgramsScreen> {
               child: PrimaryButton(
                 label: 'Add program',
                 onPressed: () => _showEditor(),
-                backgroundColor: const Color(0xFF1E5AA8),
-                foregroundColor: Colors.white,
+                backgroundColor: context.colors.brand,
+                foregroundColor: context.colors.onPrimary,
                 minHeight: 56,
                 borderRadius: 18,
                 fontSize: 16,
@@ -574,20 +573,20 @@ class _ScholarshipProgramEditorSheetState
         child: FractionallySizedBox(
           heightFactor: 1,
           child: Scaffold(
-            backgroundColor: const Color(0xFFF5F7FA),
+            backgroundColor: colors.background,
             appBar: AppBar(
               automaticallyImplyLeading: false,
               leadingWidth: 64,
-              backgroundColor: const Color(0xFFF5F7FA),
+              backgroundColor: colors.background,
               surfaceTintColor: Colors.transparent,
               elevation: 0,
               centerTitle: true,
               leading: Padding(
                 padding: const EdgeInsets.only(left: 20),
                 child: Material(
-                  color: Colors.white,
-                  shape: const CircleBorder(
-                    side: BorderSide(color: Color(0xFFE3E8EF)),
+                  color: colors.surface,
+                  shape: CircleBorder(
+                    side: BorderSide(color: colors.border),
                   ),
                   child: IconButton(
                     onPressed: _saving ? null : () => Navigator.pop(context),
@@ -597,18 +596,18 @@ class _ScholarshipProgramEditorSheetState
                       height: 44,
                     ),
                     padding: EdgeInsets.zero,
-                    icon: const Icon(
+                    icon: Icon(
                       AppIcons.back,
                       size: 20,
-                      color: Color(0xFF1B2433),
+                      color: colors.tabTitleText,
                     ),
                   ),
                 ),
               ),
-              title: const Text(
+              title: Text(
                 'Add program',
                 style: TextStyle(
-                  color: Color(0xFF1B2433),
+                  color: colors.tabTitleText,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -619,18 +618,18 @@ class _ScholarshipProgramEditorSheetState
               keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
               padding: const EdgeInsets.fromLTRB(20, 22, 20, 100),
               children: [
-                const Text(
+                Text(
                   'Use the official name, as students know it.',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: colors.textBody,
                     fontSize: 13,
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'PROGRAM NAME',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: colors.navInactive,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .72,
@@ -644,15 +643,15 @@ class _ScholarshipProgramEditorSheetState
                   textCapitalization: TextCapitalization.words,
                   textInputAction: TextInputAction.done,
                   onSubmitted: (_) => _save(),
-                  style: const TextStyle(
-                    color: Color(0xFF1B2433),
+                  style: TextStyle(
+                    color: colors.tabTitleText,
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Program name',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFF5B6678),
+                    hintStyle: TextStyle(
+                      color: colors.hintContrast,
                       fontSize: 16,
                       fontWeight: FontWeight.w400,
                     ),
@@ -661,29 +660,31 @@ class _ScholarshipProgramEditorSheetState
                       vertical: 18,
                     ),
                     filled: true,
-                    fillColor: Colors.white,
+                    fillColor: colors.surface,
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                      borderSide:
+                          BorderSide(color: colors.signupProgressInactive),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                      borderSide:
+                          BorderSide(color: colors.signupProgressInactive),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(16),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF1E5AA8),
+                      borderSide: BorderSide(
+                        color: colors.brand,
                         width: 1.5,
                       ),
                     ),
                   ),
                 ),
                 const SizedBox(height: 6),
-                const Text(
+                Text(
                   '2 to 80 characters. Each name can be listed once.',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: colors.textBody,
                     fontSize: 12,
                   ),
                 ),
@@ -700,8 +701,8 @@ class _ScholarshipProgramEditorSheetState
                       label: 'Save program',
                       onPressed: _saving ? null : _save,
                       loading: _saving,
-                      backgroundColor: const Color(0xFF1E5AA8),
-                      foregroundColor: Colors.white,
+                      backgroundColor: colors.brand,
+                      foregroundColor: colors.onPrimary,
                       minHeight: 56,
                       borderRadius: 18,
                       fontSize: 16,
@@ -710,8 +711,8 @@ class _ScholarshipProgramEditorSheetState
                     SecondaryButton(
                       label: 'Cancel',
                       onPressed: _saving ? null : () => Navigator.pop(context),
-                      foregroundColor: const Color(0xFF1E5AA8),
-                      borderColor: const Color(0xFFC9D3E3),
+                      foregroundColor: colors.brand,
+                      borderColor: colors.receiptSecondaryBorder,
                       minHeight: 52,
                       borderRadius: 18,
                     ),

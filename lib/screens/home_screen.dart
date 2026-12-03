@@ -177,13 +177,13 @@ class _HomeScreenState extends State<HomeScreen> {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: const Color(0xFFFFF3D6),
+                  color: context.colors.avatarBackground,
                   borderRadius: BorderRadius.circular(14),
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   AppIcons.wallet,
-                  color: Color(0xFF8A5A00),
+                  color: context.colors.avatarText,
                   size: 22,
                 ),
               ),
@@ -194,13 +194,13 @@ class _HomeScreenState extends State<HomeScreen> {
                   children: [
                     Row(
                       children: [
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Allowance ready',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
-                              color: Color(0xFF1B2433),
+                              color: context.colors.tabTitleText,
                               fontSize: 14,
                               fontWeight: FontWeight.w700,
                             ),
@@ -212,8 +212,8 @@ class _HomeScreenState extends State<HomeScreen> {
                             time,
                             maxLines: 1,
                             softWrap: false,
-                            style: const TextStyle(
-                              color: Color(0xFF5B6678),
+                            style: TextStyle(
+                              color: context.colors.receiptTextSecondary,
                               fontSize: 12,
                             ),
                           ),
@@ -225,8 +225,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       'PHP ${fmtPhp(claim.amount)}$programText is ready. '
                       "Go to the office and scan the administrator's QR code "
                       'in the app.',
-                      style: const TextStyle(
-                        color: Color(0xFF4A5568),
+                      style: TextStyle(
+                        color: context.colors.textBody,
                         fontSize: 13,
                         height: 1.5,
                       ),
@@ -253,8 +253,8 @@ class _HomeScreenState extends State<HomeScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: Color(0xFF5B6678),
+          style: TextStyle(
+            color: context.colors.receiptTextSecondary,
             fontSize: 12,
             fontWeight: FontWeight.w700,
             letterSpacing: .72,
@@ -264,14 +264,14 @@ class _HomeScreenState extends State<HomeScreen> {
         AppCard(
           radius: 22,
           shadow: false,
-          backgroundColor: Colors.white,
-          borderColor: const Color(0xFFE3E8EF),
+          backgroundColor: context.colors.surface,
+          borderColor: context.colors.border,
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
           child: Column(
             children: [
               for (var index = 0; index < notifications.length; index++) ...[
                 if (index > 0)
-                  const Divider(height: 1, color: Color(0xFFEEF1F6)),
+                  Divider(height: 1, color: context.colors.borderSoft),
                 _notificationRow(
                   notifications[index],
                   scholarshipName: scholarshipName,
@@ -291,10 +291,10 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _notificationFooter() {
-    return const Text(
+    return Text(
       'Payout history is in My Payouts. Notifications never contain QR codes.',
       style: TextStyle(
-        color: Color(0xFF5B6678),
+        color: context.colors.receiptTextSecondary,
         fontSize: 12,
         height: 1.5,
       ),
@@ -302,12 +302,15 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   void _showNotifications() {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     showModalBottomSheet<void>(
       context: context,
       isScrollControlled: true,
       showDragHandle: false,
       backgroundColor: Colors.transparent,
-      barrierColor: Theme.of(context).colorScheme.scrim.withValues(alpha: .64),
+      barrierColor: isDark
+          ? context.colors.modalScrim.withValues(alpha: .6)
+          : Theme.of(context).colorScheme.scrim.withValues(alpha: .64),
       builder: (sheetContext) {
         final now = DateTime.now();
         final scholarshipName =
@@ -337,15 +340,15 @@ class _HomeScreenState extends State<HomeScreen> {
             child: Stack(
               alignment: Alignment.center,
               children: [
-                const Padding(
-                  padding: EdgeInsets.symmetric(horizontal: 44),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 44),
                   child: Text(
                     'Notifications',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF1B2433),
+                      color: sheetContext.colors.tabTitleText,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
@@ -354,9 +357,9 @@ class _HomeScreenState extends State<HomeScreen> {
                 Align(
                   alignment: Alignment.centerLeft,
                   child: Material(
-                    color: const Color(0xFFF5F7FA),
-                    shape: const CircleBorder(
-                      side: BorderSide(color: Color(0xFFE3E8EF)),
+                    color: sheetContext.colors.background,
+                    shape: CircleBorder(
+                      side: BorderSide(color: sheetContext.colors.border),
                     ),
                     child: IconButton(
                       tooltip: 'Close notifications',
@@ -366,9 +369,9 @@ class _HomeScreenState extends State<HomeScreen> {
                         height: 44,
                       ),
                       padding: EdgeInsets.zero,
-                      icon: const Icon(
+                      icon: Icon(
                         AppIcons.back,
-                        color: Color(0xFF1B2433),
+                        color: sheetContext.colors.tabTitleText,
                         size: 20,
                       ),
                     ),
@@ -379,7 +382,7 @@ class _HomeScreenState extends State<HomeScreen> {
           ),
           maxHeightFactor: 1,
           radius: 0,
-          backgroundColor: const Color(0xFFF5F7FA),
+          backgroundColor: sheetContext.colors.background,
           contentPadding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
           showDragHandle: false,
           child: SizedBox(
@@ -449,16 +452,17 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 
   Widget _balanceHero(BuildContext context, double balance) {
+    final colors = context.colors;
     final balanceText = 'PHP ${fmtPhp(balance)}';
     return AppCard(
       padding: EdgeInsets.zero,
       radius: 22,
       borderColor: Colors.transparent,
       borderWidth: 0,
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF1E5AA8), Color(0xFF123F86)],
+        colors: [colors.header, colors.receiptHeroEnd],
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 14),
@@ -481,12 +485,12 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      const Text(
+                      Text(
                         'WALLET BALANCE',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: TextStyle(
-                          color: Color(0xE6FFFFFF),
+                          color: colors.onHeader.withValues(alpha: .9),
                           fontSize: 11,
                           fontWeight: FontWeight.w600,
                           letterSpacing: .88,
@@ -507,10 +511,11 @@ class _HomeScreenState extends State<HomeScreen> {
                               crossAxisAlignment: CrossAxisAlignment.baseline,
                               textBaseline: TextBaseline.alphabetic,
                               children: [
-                                const Text(
+                                Text(
                                   'PHP',
                                   style: TextStyle(
-                                    color: Color(0xE6FFFFFF),
+                                    color:
+                                        colors.onHeader.withValues(alpha: .9),
                                     fontSize: 14,
                                     fontWeight: FontWeight.w600,
                                   ),
@@ -518,8 +523,8 @@ class _HomeScreenState extends State<HomeScreen> {
                                 const SizedBox(width: 6),
                                 Text(
                                   fmtPhp(balance),
-                                  style: const TextStyle(
-                                    color: Colors.white,
+                                  style: TextStyle(
+                                    color: colors.onHeader,
                                     fontSize: 28,
                                     fontWeight: FontWeight.w700,
                                     letterSpacing: -.28,
@@ -548,7 +553,7 @@ class _HomeScreenState extends State<HomeScreen> {
                       vertical: 5,
                     ),
                     decoration: BoxDecoration(
-                      color: Colors.white.withValues(alpha: .16),
+                      color: colors.onHeader.withValues(alpha: .16),
                       borderRadius: BorderRadius.circular(20),
                     ),
                     child: Row(
@@ -557,18 +562,18 @@ class _HomeScreenState extends State<HomeScreen> {
                         Container(
                           width: 7,
                           height: 7,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFF5BE0A5),
+                          decoration: BoxDecoration(
+                            color: context.colors.successAccent,
                             shape: BoxShape.circle,
                           ),
                         ),
                         const SizedBox(width: 6),
-                        const Text(
+                        Text(
                           'Verified scholar',
                           maxLines: 1,
                           softWrap: false,
                           style: TextStyle(
-                            color: Colors.white,
+                            color: colors.onHeader,
                             fontSize: 11,
                             fontWeight: FontWeight.w600,
                           ),
@@ -592,10 +597,10 @@ class _HomeScreenState extends State<HomeScreen> {
         ProfileAvatar(
           user: user,
           size: 44,
-          backgroundColor: const Color(0xFFFFF3D6),
-          initialsColor: const Color(0xFF7A4E00),
+          backgroundColor: context.colors.avatarBackground,
+          initialsColor: context.colors.avatarText,
           initialsFontSize: 17,
-          borderColor: const Color(0xFFDDA33B),
+          borderColor: context.colors.accentGold,
           borderWidth: 2,
           initialsOverride: user?.fullName.trim().isNotEmpty == true
               ? user!.fullName.trim()[0].toUpperCase()
@@ -607,12 +612,12 @@ class _HomeScreenState extends State<HomeScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              const Text(
+              Text(
                 'Welcome back',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(
-                  color: Color(0xFF5B6678),
+                  color: context.colors.receiptTextSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -620,8 +625,8 @@ class _HomeScreenState extends State<HomeScreen> {
                 user?.fullName ?? 'Scholar',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFF1A2530),
+                style: TextStyle(
+                  color: context.colors.textPrimary,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
@@ -635,9 +640,9 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Tooltip(
             message: 'Notifications',
             child: Material(
-              color: Colors.white,
-              shape: const CircleBorder(
-                side: BorderSide(color: Color(0xFFE3E8EF)),
+              color: context.colors.surface,
+              shape: CircleBorder(
+                side: BorderSide(color: context.colors.border),
               ),
               child: InkWell(
                 onTap: _showNotifications,
@@ -649,9 +654,9 @@ class _HomeScreenState extends State<HomeScreen> {
                     alignment: Alignment.center,
                     clipBehavior: Clip.none,
                     children: [
-                      const Icon(
+                      Icon(
                         AppIcons.bell,
-                        color: Color(0xFF1E5AA8),
+                        color: context.colors.brand,
                         size: 22,
                       ),
                       if (notificationCount > 0)
@@ -661,8 +666,8 @@ class _HomeScreenState extends State<HomeScreen> {
                           child: Container(
                             width: 8,
                             height: 8,
-                            decoration: const BoxDecoration(
-                              color: Color(0xFFA52A2A),
+                            decoration: BoxDecoration(
+                              color: context.colors.danger,
                               shape: BoxShape.circle,
                             ),
                           ),
@@ -682,15 +687,16 @@ class _HomeScreenState extends State<HomeScreen> {
     BuildContext context,
     AllowanceClaim claim,
   ) {
+    final colors = context.colors;
     return AppCard(
       radius: 22,
       padding: EdgeInsets.zero,
       borderColor: Colors.transparent,
       borderWidth: 0,
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFFEFC45F), Color(0xFFDDA33B)],
+        colors: [colors.balanceHeroStart, colors.balanceHeroEnd],
       ),
       onTap: _openScanner,
       child: Padding(
@@ -700,13 +706,13 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'ALLOWANCE READY',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Color(0xFF2B1D00),
+                      color: context.colors.onGold,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       letterSpacing: .96,
@@ -723,15 +729,15 @@ class _HomeScreenState extends State<HomeScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: Colors.white.withValues(alpha: .55),
+                        color: colors.onHeader.withValues(alpha: .55),
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const FittedBox(
+                      child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'Waiting for scan',
                           style: TextStyle(
-                            color: Color(0xFF2B1D00),
+                            color: context.colors.onGold,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -757,10 +763,10 @@ class _HomeScreenState extends State<HomeScreen> {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      const Text(
+                      Text(
                         'PHP',
                         style: TextStyle(
-                          color: Color(0xFF2B1D00),
+                          color: context.colors.onGold,
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
                         ),
@@ -768,8 +774,8 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(width: 6),
                       Text(
                         fmtPhp(claim.amount),
-                        style: const TextStyle(
-                          color: Color(0xFF2B1D00),
+                        style: TextStyle(
+                          color: context.colors.onGold,
                           fontSize: 30,
                           fontWeight: FontWeight.w700,
                         ),
@@ -784,8 +790,8 @@ class _HomeScreenState extends State<HomeScreen> {
               claim.batchTitle,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF2B1D00),
+              style: TextStyle(
+                color: context.colors.onGold,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
@@ -795,7 +801,7 @@ class _HomeScreenState extends State<HomeScreen> {
               "Go to the office and scan the administrator's QR code to "
               'receive your allowance.',
               style: TextStyle(
-                color: Color(0xFF2B1D00),
+                color: AppColors.goldHeroText,
                 fontSize: 13,
                 height: 1.45,
               ),
@@ -807,8 +813,8 @@ class _HomeScreenState extends State<HomeScreen> {
               child: ElevatedButton(
                 onPressed: _openScanner,
                 style: ElevatedButton.styleFrom(
-                  backgroundColor: const Color(0xFF123F86),
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.colors.receiptHeroEnd,
+                  foregroundColor: context.colors.onHeader,
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
                   ),
@@ -840,8 +846,8 @@ class _HomeScreenState extends State<HomeScreen> {
     return AppCard(
       radius: 22,
       padding: EdgeInsets.zero,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
         child: Column(
@@ -849,13 +855,13 @@ class _HomeScreenState extends State<HomeScreen> {
           children: [
             Row(
               children: [
-                const Expanded(
+                Expanded(
                   child: Text(
                     'ALLOWANCE',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Color(0xFF5B6678),
+                      color: context.colors.receiptTextSecondary,
                       fontSize: 12,
                       fontWeight: FontWeight.w700,
                       letterSpacing: .96,
@@ -872,17 +878,17 @@ class _HomeScreenState extends State<HomeScreen> {
                         vertical: 4,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFEEF1F6),
+                        color: context.colors.filterCountBackground,
                         borderRadius: BorderRadius.circular(12),
                       ),
-                      child: const FittedBox(
+                      child: FittedBox(
                         fit: BoxFit.scaleDown,
                         child: Text(
                           'No payout waiting',
                           maxLines: 1,
                           softWrap: false,
                           style: TextStyle(
-                            color: Color(0xFF4A5568),
+                            color: context.colors.textBody,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                           ),
@@ -894,11 +900,11 @@ class _HomeScreenState extends State<HomeScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'You have no allowance waiting right now. When the office opens '
               "a payout, scan the administrator's QR code here.",
               style: TextStyle(
-                color: Color(0xFF4A5568),
+                color: context.colors.textBody,
                 fontSize: 13,
                 height: 1.45,
               ),
@@ -910,26 +916,26 @@ class _HomeScreenState extends State<HomeScreen> {
               child: OutlinedButton(
                 onPressed: _openScanner,
                 style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF1E5AA8),
-                  backgroundColor: Colors.white,
-                  side: const BorderSide(color: Color(0xFFC9D3E3)),
+                  foregroundColor: context.colors.brand,
+                  backgroundColor: context.colors.surface,
+                  side: BorderSide(color: context.colors.border),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(18),
                   ),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Icon(
                       AppIcons.qrScan,
-                      color: Color(0xFF1E5AA8),
+                      color: context.colors.brand,
                       size: 22,
                     ),
-                    SizedBox(width: 10),
+                    const SizedBox(width: 10),
                     Text(
                       'Scan QR',
                       style: TextStyle(
-                        color: Color(0xFF1E5AA8),
+                        color: context.colors.brand,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
@@ -955,12 +961,12 @@ class _HomeScreenState extends State<HomeScreen> {
           key: const ValueKey('home-withdraw-allowance'),
           onPressed: _openCashOut,
           style: ElevatedButton.styleFrom(
-            backgroundColor: const Color(0xFF1E5AA8),
-            foregroundColor: Colors.white,
+            backgroundColor: context.colors.brand,
+            foregroundColor: context.colors.onPrimary,
             minimumSize: const Size(0, 56),
             padding: EdgeInsets.zero,
             elevation: 5,
-            shadowColor: const Color(0xFF1E5AA8).withValues(alpha: .24),
+            shadowColor: context.colors.cardShadow,
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(18),
             ),
@@ -968,23 +974,23 @@ class _HomeScreenState extends State<HomeScreen> {
           child: MediaQuery(
             data: MediaQuery.of(context)
                 .copyWith(textScaler: TextScaler.noScaling),
-            child: const ExcludeSemantics(
+            child: ExcludeSemantics(
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     AppIcons.arrowUpRight,
-                    color: Colors.white,
+                    color: context.colors.onPrimary,
                     size: 20,
                   ),
-                  SizedBox(width: 10),
+                  const SizedBox(width: 10),
                   Text(
                     'Withdraw Allowance',
                     maxLines: 1,
                     softWrap: false,
                     overflow: TextOverflow.clip,
                     style: TextStyle(
-                      color: Colors.white,
+                      color: context.colors.onPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
                     ),
@@ -1075,11 +1081,11 @@ class _HomeScreenState extends State<HomeScreen> {
                       const SizedBox(height: 20),
                       Row(
                         children: [
-                          const Expanded(
+                          Expanded(
                             child: Text(
                               'RECENT ACTIVITY',
                               style: TextStyle(
-                                color: Color(0xFF5B6678),
+                                color: context.colors.receiptTextSecondary,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w700,
                                 letterSpacing: .78,
@@ -1093,10 +1099,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               padding: EdgeInsets.zero,
                               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                             ),
-                            child: const Text(
+                            child: Text(
                               'See all',
                               style: TextStyle(
-                                color: Color(0xFF1E5AA8),
+                                color: context.colors.brand,
                                 fontSize: 13,
                                 fontWeight: FontWeight.w600,
                               ),
@@ -1125,16 +1131,16 @@ class _HomeScreenState extends State<HomeScreen> {
         key: const ValueKey('home-recent-activity-empty'),
         radius: 22,
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-        backgroundColor: Colors.white,
-        borderColor: const Color(0xFFE3E8EF),
+        backgroundColor: context.colors.surface,
+        borderColor: context.colors.border,
         child: Padding(
           padding: const EdgeInsets.symmetric(vertical: 12),
           child: Column(
             children: [
               Text(
                 _claims.isEmpty ? 'No payouts yet.' : 'No activity yet',
-                style: const TextStyle(
-                  color: Color(0xFF5B6678),
+                style: TextStyle(
+                  color: context.colors.receiptTextSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -1147,12 +1153,12 @@ class _HomeScreenState extends State<HomeScreen> {
     return AppCard(
       radius: 22,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       child: Column(
         children: [
           for (var index = 0; index < transactions.length; index++) ...[
-            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            if (index > 0) Divider(height: 1, color: context.colors.borderSoft),
             _activityRow(context, transactions[index]),
           ],
         ],
@@ -1165,10 +1171,12 @@ class _HomeScreenState extends State<HomeScreen> {
     WalletTransaction transaction,
   ) {
     final received = transaction.type == TxType.credit;
-    final amountColor =
-        received ? const Color(0xFF0F7B4F) : const Color(0xFF1A2530);
-    final subtitle = transaction.subtitle.trim().isNotEmpty
-        ? transaction.subtitle
+    final amountColor = received
+        ? context.colors.receiptSuccessText
+        : context.colors.textPrimary;
+    final transactionSubtitle = displayWalletTransactionSubtitle(transaction);
+    final subtitle = transactionSubtitle.isNotEmpty
+        ? transactionSubtitle
         : _friendlyDate(transaction.createdAt);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1178,15 +1186,17 @@ class _HomeScreenState extends State<HomeScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color:
-                  received ? const Color(0xFFE3F6EC) : const Color(0xFFE8F0FB),
+              color: received
+                  ? context.colors.receiptSuccessBg
+                  : context.colors.navPill,
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
             child: Icon(
               received ? AppIcons.arrowDown : AppIcons.arrowUpRight,
-              color:
-                  received ? const Color(0xFF0F7B4F) : const Color(0xFF1E5AA8),
+              color: received
+                  ? context.colors.receiptSuccessText
+                  : context.colors.brand,
               size: 22,
             ),
           ),
@@ -1200,8 +1210,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   displayWalletTransactionTitle(transaction.title),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF1A2530),
+                  style: TextStyle(
+                    color: context.colors.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1211,8 +1221,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   subtitle,
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -1246,8 +1256,8 @@ class _HomeScreenState extends State<HomeScreen> {
                   _activityStatus(transaction),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                   ),
                 ),

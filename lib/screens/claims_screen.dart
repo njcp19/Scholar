@@ -126,10 +126,10 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
       selected: selected,
       label: label,
       child: Material(
-        color: selected ? const Color(0xFF1E5AA8) : Colors.white,
+        color: selected ? context.colors.brand : context.colors.surface,
         shape: StadiumBorder(
           side: BorderSide(
-            color: selected ? const Color(0xFF1E5AA8) : const Color(0xFFE3E8EF),
+            color: selected ? context.colors.brand : context.colors.border,
           ),
         ),
         child: InkWell(
@@ -146,7 +146,9 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                     label,
                     maxLines: 1,
                     style: TextStyle(
-                      color: selected ? Colors.white : const Color(0xFF1B2433),
+                      color: selected
+                          ? context.colors.onPrimary
+                          : context.colors.tabTitleText,
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
                     ),
@@ -208,7 +210,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
             children: [
               for (var index = 0; index < 2; index++) ...[
                 if (index > 0)
-                  const Divider(height: 1, color: Color(0xFFEEF1F6)),
+                  Divider(height: 1, color: context.colors.borderSoft),
                 const Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
@@ -240,41 +242,41 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
       child: Column(
         children: [
           Container(
             width: 72,
             height: 72,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE8F0FB),
+            decoration: BoxDecoration(
+              color: context.colors.receiptBrandBg,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const Icon(
+            child: Icon(
               AppIcons.qrScan,
-              color: Color(0xFF1E5AA8),
+              color: context.colors.brand,
               size: 32,
             ),
           ),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'No payouts yet',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF1B2433),
+              color: context.colors.tabTitleText,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
-          const Text(
+          Text(
             'The admin will generate a QR code when the allowance is released.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF5B6678),
+              color: context.colors.receiptTextSecondary,
               fontSize: 14,
             ),
           ),
@@ -295,21 +297,22 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
         end: Alignment.bottomRight,
         colors: [Color(0xFFFFF6DD), Color(0xFFFBE7B0)],
       ),
-      borderColor: const Color(0xFFEFD48A),
+      borderColor: context.colors.goldTintBorder,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              const Flexible(
+              Flexible(
                 child: StatusChip(
                   'Waiting for scan',
-                  color: Color(0xFF7A4E00),
-                  bg: Color(0xFFFFF1D0),
-                  borderColor: Color(0xFFE7C56A),
+                  color: context.colors.warningText,
+                  bg: context.colors.warningBg,
+                  borderColor: context.colors.warningBorder,
                   borderRadius: 12,
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
                   fontSize: 12,
                   letterSpacing: 0,
                 ),
@@ -318,8 +321,8 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
               if (date != null)
                 Text(
                   DateFormat('MMM d').format(date.toLocal()),
-                  style: const TextStyle(
-                    color: Color(0xFF5B4A1F),
+                  style: TextStyle(
+                    color: context.colors.onGold,
                     fontSize: 12,
                   ),
                 ),
@@ -330,8 +333,8 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
             claim.batchTitle,
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF1B2433),
+            style: TextStyle(
+              color: context.colors.tabTitleText,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -351,10 +354,10 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    const Text(
+                    Text(
                       'PHP',
                       style: TextStyle(
-                        color: Color(0xFF1B2433),
+                        color: context.colors.tabTitleText,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -362,8 +365,8 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                     const SizedBox(width: 8),
                     Text(
                       amount,
-                      style: const TextStyle(
-                        color: Color(0xFF1B2433),
+                      style: TextStyle(
+                        color: context.colors.tabTitleText,
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
                       ),
@@ -379,18 +382,18 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
               programName,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF5B4A1F),
+              style: TextStyle(
+                color: context.colors.onGold,
                 fontSize: 13,
                 fontWeight: FontWeight.w600,
               ),
             ),
           ],
           const SizedBox(height: 8),
-          const Text(
+          Text(
             "Go to the office and scan the administrator's QR code to receive this allowance.",
             style: TextStyle(
-              color: Color(0xFF3B2E0A),
+              color: context.colors.onGold,
               fontSize: 13,
               height: 1.5,
             ),
@@ -402,8 +405,8 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
             child: ElevatedButton(
               onPressed: _openScanner,
               style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF123F86),
-                foregroundColor: Colors.white,
+                backgroundColor: context.colors.receiptHeroEnd,
+                foregroundColor: context.colors.onHeader,
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -436,9 +439,9 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
         : '+ PHP ${fmtPhp(claim.amount)}';
     final statusLabel = received ? 'Received' : 'Cancelled';
     final statusColor =
-        received ? const Color(0xFF0F6B45) : context.colors.dangerText;
+        received ? context.colors.successText : context.colors.dangerText;
     final statusBackground =
-        received ? const Color(0xFFE3F6EC) : context.colors.dangerBg;
+        received ? context.colors.receiptSuccessBg : context.colors.dangerBg;
 
     return KeyedSubtree(
       key: ValueKey('payout-card-${claim.id}'),
@@ -467,8 +470,8 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                         claim.batchTitle,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF1B2433),
+                        style: TextStyle(
+                          color: context.colors.tabTitleText,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -479,8 +482,8 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                           captionParts.join(' - '),
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF5B6678),
+                          style: TextStyle(
+                            color: context.colors.receiptTextSecondary,
                             fontSize: 12,
                           ),
                         ),
@@ -516,8 +519,8 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                         maxLines: 1,
                         style: TextStyle(
                           color: received
-                              ? const Color(0xFF0F7B4F)
-                              : const Color(0xFF6B7280),
+                              ? context.colors.receiptSuccessText
+                              : context.colors.textDisabled,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                           decoration: cancelled
@@ -543,13 +546,13 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       child: Column(
         children: [
           for (var index = 0; index < historyClaims.length; index++) ...[
-            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            if (index > 0) Divider(height: 1, color: context.colors.borderSoft),
             _historyRow(historyClaims[index], programName),
           ],
         ],
@@ -564,14 +567,14 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.all(24),
       child: Text(
         label,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Color(0xFF5B6678),
+        style: TextStyle(
+          color: context.colors.receiptTextSecondary,
           fontSize: 14,
           fontWeight: FontWeight.w600,
         ),
@@ -594,7 +597,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
         showHistory ? historyClaims : const <AllowanceClaim>[];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       body: SafeArea(
         bottom: false,
         child: Column(
@@ -651,10 +654,10 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                             ],
                             if (visibleHistoryClaims.isNotEmpty) ...[
                               const SizedBox(height: 14),
-                              const Text(
+                              Text(
                                 'EARLIER',
                                 style: TextStyle(
-                                  color: Color(0xFF5B6678),
+                                  color: context.colors.receiptTextSecondary,
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: .72,
@@ -663,10 +666,10 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                               const SizedBox(height: 8),
                               _historyCard(visibleHistoryClaims, programName),
                               const SizedBox(height: 10),
-                              const Text(
+                              Text(
                                 'You only see events for your own program.',
                                 style: TextStyle(
-                                  color: Color(0xFF5B6678),
+                                  color: context.colors.receiptTextSecondary,
                                   fontSize: 12,
                                   height: 1.5,
                                 ),

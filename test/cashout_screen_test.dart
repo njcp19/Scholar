@@ -91,7 +91,7 @@ void main() {
     expect(find.textContaining('real bank'), findsNothing);
     expect(
       find.text('This is a simulation. No real money is sent.'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('AVAILABLE BALANCE'), findsOneWidget);
     expect(find.text('1,234,567.89'), findsOneWidget);

@@ -558,9 +558,10 @@ class _VerificationScreenState extends State<VerificationScreen> {
   }
 
   Widget _pendingVerificationPage(AppUser user) {
+    final colors = context.colors;
     final scholarshipName = user.scholarshipName.trim();
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: colors.background,
       body: Column(
         children: [
           Expanded(
@@ -570,10 +571,10 @@ class _VerificationScreenState extends State<VerificationScreen> {
                 physics: const AlwaysScrollableScrollPhysics(),
                 padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
                 children: [
-                  const Text(
+                  Text(
                     'Verification',
                     style: TextStyle(
-                      color: Color(0xFF1A2530),
+                      color: colors.textPrimary,
                       fontSize: 26,
                       fontWeight: FontWeight.w700,
                     ),
@@ -583,8 +584,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(24),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFFE3E8EF)),
+                      color: colors.surface,
+                      border: Border.all(color: colors.border),
                       borderRadius: BorderRadius.circular(28),
                     ),
                     child: Column(
@@ -592,14 +593,14 @@ class _VerificationScreenState extends State<VerificationScreen> {
                         Container(
                           width: 72,
                           height: 72,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFFF1D0),
+                          decoration: BoxDecoration(
+                            color: colors.warningBg,
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             AppIcons.clock,
-                            color: Color(0xFF8A5A00),
+                            color: colors.warningText,
                             size: 34,
                           ),
                         ),
@@ -610,35 +611,35 @@ class _VerificationScreenState extends State<VerificationScreen> {
                             vertical: 4,
                           ),
                           decoration: BoxDecoration(
-                            color: const Color(0xFFFFF1D0),
+                            color: colors.warningBg,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text(
+                          child: Text(
                             'Pending review',
                             style: TextStyle(
-                              color: Color(0xFF7A4E00),
+                              color: colors.warningText,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                         ),
                         const SizedBox(height: 10),
-                        const Text(
+                        Text(
                           'We are reviewing your registration',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFF1A2530),
+                            color: colors.textPrimary,
                             fontSize: 20,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 8),
-                        const Text(
+                        Text(
                           'You can use your wallet once the administrator '
                           'approves it. We will notify you.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFF4A5568),
+                            color: colors.textBody,
                             fontSize: 14,
                             height: 1.5,
                           ),
@@ -651,17 +652,17 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFFE3E8EF)),
+                      color: colors.surface,
+                      border: Border.all(color: colors.border),
                       borderRadius: BorderRadius.circular(22),
                     ),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        Text(
                           'PROGRESS',
                           style: TextStyle(
-                            color: Color(0xFF5B6678),
+                            color: colors.receiptTextSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.08,
@@ -674,14 +675,14 @@ class _VerificationScreenState extends State<VerificationScreen> {
                           caption: 'Details and selfie received',
                           done: true,
                         ),
-                        _progressConnector(),
+                        _progressConnector(context),
                         _pendingProgressStep(
                           number: 2,
                           title: 'Administrator review',
                           caption: 'In progress',
                           current: true,
                         ),
-                        _progressConnector(),
+                        _progressConnector(context),
                         _pendingProgressStep(
                           number: 3,
                           title: 'Decision',
@@ -699,16 +700,16 @@ class _VerificationScreenState extends State<VerificationScreen> {
                         vertical: 12,
                       ),
                       decoration: BoxDecoration(
-                        color: const Color(0xFFE8F0FB),
+                        color: colors.receiptBrandBg,
                         borderRadius: BorderRadius.circular(18),
                       ),
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
+                          Text(
                             'YOUR SCHOLARSHIP',
                             style: TextStyle(
-                              color: Color(0xFF174A8C),
+                              color: colors.brandTintText,
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               letterSpacing: 0.06,
@@ -717,8 +718,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                           const SizedBox(height: 4),
                           Text(
                             scholarshipName,
-                            style: const TextStyle(
-                              color: Color(0xFF123F86),
+                            style: TextStyle(
+                              color: colors.brandTintText,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
@@ -745,9 +746,9 @@ class _VerificationScreenState extends State<VerificationScreen> {
                 child: OutlinedButton(
                   onPressed: () => confirmLogout(context),
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF1E5AA8),
-                    side: const BorderSide(color: Color(0xFFC9D3E3)),
+                    backgroundColor: colors.surface,
+                    foregroundColor: colors.brand,
+                    side: BorderSide(color: colors.receiptSecondaryBorder),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
@@ -775,13 +776,14 @@ class _VerificationScreenState extends State<VerificationScreen> {
     bool done = false,
     bool current = false,
   }) {
+    final colors = context.colors;
     final circleColor = done
-        ? const Color(0xFF0F7B4F)
+        ? colors.successText
         : current
-            ? const Color(0xFF1E5AA8)
-            : const Color(0xFFE3E8EF);
+            ? colors.brand
+            : colors.border;
     final numberColor =
-        done || current ? Colors.white : const Color(0xFF5B6678);
+        done || current ? colors.onPrimary : colors.receiptTextSecondary;
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -794,7 +796,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
           ),
           alignment: Alignment.center,
           child: done
-              ? const Icon(AppIcons.check, color: Colors.white, size: 16)
+              ? Icon(AppIcons.check, color: colors.onPrimary, size: 16)
               : Text(
                   '$number',
                   style: TextStyle(
@@ -812,9 +814,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
               Text(
                 title,
                 style: TextStyle(
-                  color: done || current
-                      ? const Color(0xFF1A2530)
-                      : const Color(0xFF4A5568),
+                  color: done || current ? colors.textPrimary : colors.textBody,
                   fontSize: 14,
                   fontWeight: FontWeight.w700,
                 ),
@@ -822,8 +822,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
               const SizedBox(height: 2),
               Text(
                 caption,
-                style: const TextStyle(
-                  color: Color(0xFF5B6678),
+                style: TextStyle(
+                  color: colors.receiptTextSecondary,
                   fontSize: 12,
                 ),
               ),
@@ -834,12 +834,12 @@ class _VerificationScreenState extends State<VerificationScreen> {
     );
   }
 
-  Widget _progressConnector() {
+  Widget _progressConnector(BuildContext context) {
     return Container(
       margin: const EdgeInsets.only(left: 11),
       width: 2,
       height: 16,
-      color: const Color(0xFFD5DCE7),
+      color: context.colors.receiptSeparator,
     );
   }
 
@@ -848,11 +848,10 @@ class _VerificationScreenState extends State<VerificationScreen> {
     VerificationStatus status,
   ) {
     final rejected = status == VerificationStatus.rejected;
+    final colors = context.colors;
     final note = user.reviewNotes.trim();
-    final circleColor =
-        rejected ? const Color(0xFFFDE8E6) : const Color(0xFFFFF1D0);
-    final iconColor =
-        rejected ? const Color(0xFFB42318) : const Color(0xFF7A4E00);
+    final circleColor = rejected ? colors.dangerBg : colors.warningBg;
+    final iconColor = rejected ? colors.dangerText : colors.warningText;
     final statusLabel = rejected ? 'Not approved' : 'Action needed';
     final title = rejected
         ? 'Your application was not approved'
@@ -863,7 +862,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
     final noteLabel = rejected ? 'NOTE FROM ADMINISTRATOR' : 'WHAT TO FIX';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: colors.background,
       body: Column(
         children: [
           Expanded(
@@ -900,8 +899,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                         statusLabel,
                         style: TextStyle(
                           color: rejected
-                              ? const Color(0xFFA32117)
-                              : const Color(0xFF7A4E00),
+                              ? colors.errorBannerText
+                              : colors.warningText,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                         ),
@@ -911,8 +910,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     Text(
                       title,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF1A2530),
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontSize: 24,
                         fontWeight: FontWeight.w700,
                       ),
@@ -921,8 +920,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     Text(
                       body,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF4A5568),
+                      style: TextStyle(
+                        color: colors.textBody,
                         fontSize: 14,
                         height: 1.55,
                       ),
@@ -935,8 +934,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     width: double.infinity,
                     padding: const EdgeInsets.all(16),
                     decoration: BoxDecoration(
-                      color: Colors.white,
-                      border: Border.all(color: const Color(0xFFE3E8EF)),
+                      color: colors.surface,
+                      border: Border.all(color: colors.border),
                       borderRadius: BorderRadius.circular(22),
                     ),
                     child: Column(
@@ -944,8 +943,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                       children: [
                         Text(
                           noteLabel,
-                          style: const TextStyle(
-                            color: Color(0xFF5B6678),
+                          style: TextStyle(
+                            color: colors.receiptTextSecondary,
                             fontSize: 12,
                             fontWeight: FontWeight.w700,
                             letterSpacing: 0.08,
@@ -954,8 +953,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                         const SizedBox(height: 8),
                         Text(
                           note,
-                          style: const TextStyle(
-                            color: Color(0xFF1B2433),
+                          style: TextStyle(
+                            color: colors.receiptTextPrimary,
                             fontSize: 14,
                             height: 1.55,
                           ),
@@ -989,9 +988,9 @@ class _VerificationScreenState extends State<VerificationScreen> {
                     child: OutlinedButton(
                       onPressed: () => confirmLogout(context),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: const Color(0xFF1E5AA8),
-                        side: const BorderSide(color: Color(0xFFC9D3E3)),
+                        backgroundColor: colors.surface,
+                        foregroundColor: colors.brand,
+                        side: BorderSide(color: colors.receiptSecondaryBorder),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),

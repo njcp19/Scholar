@@ -5,6 +5,7 @@ import 'package:provider/provider.dart';
 import '../../models/models.dart';
 import '../../providers/app_state.dart';
 import '../../services/wallet_service.dart';
+import '../../theme/app_theme.dart';
 import '../../widgets/app_icons.dart';
 import '../../widgets/destructive_confirm_dialog.dart';
 import '../../widgets/widgets.dart';
@@ -193,35 +194,36 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
     }
   }
 
-  Widget _statusChip(AllowanceClaim claim) {
+  Widget _statusChip(BuildContext context, AllowanceClaim claim) {
+    final colors = context.colors;
     if (claim.isReceived) {
-      return const StatusChip(
+      return StatusChip(
         'Received',
-        color: Color(0xFF0F6B45),
-        bg: Color(0xFFE3F6EC),
+        color: colors.successText,
+        bg: colors.successBg,
         borderRadius: 99,
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         fontSize: 12,
         letterSpacing: 0,
       );
     }
     if (claim.isVoided) {
-      return const StatusChip(
+      return StatusChip(
         'Cancelled',
-        color: Color(0xFFA32117),
-        bg: Color(0xFFFDE8E6),
+        color: colors.dangerText,
+        bg: colors.dangerBg,
         borderRadius: 99,
-        padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
         fontSize: 12,
         letterSpacing: 0,
       );
     }
-    return const StatusChip(
+    return StatusChip(
       'Waiting for scan',
-      color: Color(0xFF7A4E00),
-      bg: Color(0xFFFFF1D0),
+      color: colors.warningText,
+      bg: colors.warningBg,
       borderRadius: 99,
-      padding: EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       fontSize: 12,
       letterSpacing: 0,
     );
@@ -272,7 +274,8 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
     );
   }
 
-  Widget _summaryCard() {
+  Widget _summaryCard(BuildContext context) {
+    final colors = context.colors;
     final event = widget.event;
     final date = event.distributionDate == null
         ? '—'
@@ -285,8 +288,8 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
       radius: 24,
       shadow: false,
       padding: const EdgeInsets.all(16),
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -301,8 +304,8 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
                       event.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF1B2433),
+                      style: TextStyle(
+                        color: colors.textPrimary,
                         fontSize: 16,
                         fontWeight: FontWeight.w700,
                       ),
@@ -312,8 +315,8 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
                       '${event.programName} - $date',
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF5B6678),
+                      style: TextStyle(
+                        color: colors.receiptTextSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -323,12 +326,8 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
               const SizedBox(width: 8),
               StatusChip(
                 _statusLabel,
-                color: _allReceived
-                    ? const Color(0xFF0F6B45)
-                    : const Color(0xFF7A4E00),
-                bg: _allReceived
-                    ? const Color(0xFFE3F6EC)
-                    : const Color(0xFFFFF1D0),
+                color: _allReceived ? colors.successText : colors.warningText,
+                bg: _allReceived ? colors.successBg : colors.warningBg,
                 borderRadius: 99,
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
@@ -343,17 +342,17 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
               _moneyTile(
                 label: 'PER SCHOLAR',
                 value: 'PHP ${fmtPhp(event.amountPerScholar)}',
-                background: const Color(0xFFFFF3D6),
-                labelColor: const Color(0xFF7A4E00),
-                valueColor: const Color(0xFF4A2F00),
+                background: colors.warningBg,
+                labelColor: colors.warningText,
+                valueColor: colors.textPrimary,
               ),
               const SizedBox(width: 10),
               _moneyTile(
                 label: 'TOTAL',
                 value: 'PHP ${fmtPhp(total)}',
-                background: const Color(0xFFE8F0FB),
-                labelColor: const Color(0xFF174A8C),
-                valueColor: const Color(0xFF123F86),
+                background: colors.receiptBrandBg,
+                labelColor: colors.brandTintText,
+                valueColor: colors.brandTintText,
               ),
             ],
           ),
@@ -363,16 +362,15 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
             child: LinearProgressIndicator(
               value: progress,
               minHeight: 8,
-              backgroundColor: const Color(0xFFE3E8EF),
-              valueColor:
-                  const AlwaysStoppedAnimation<Color>(Color(0xFF0F7B4F)),
+              backgroundColor: colors.border,
+              valueColor: AlwaysStoppedAnimation<Color>(colors.success),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             '$_receivedCount of ${event.recipientCount} received',
-            style: const TextStyle(
-              color: Color(0xFF5B6678),
+            style: TextStyle(
+              color: colors.receiptTextSecondary,
               fontSize: 12,
             ),
           ),
@@ -381,13 +379,14 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
     );
   }
 
-  Widget _roster() {
+  Widget _roster(BuildContext context) {
+    final colors = context.colors;
     return AppCard(
       radius: 24,
       shadow: false,
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
       child: Column(
         children: [
           for (var index = 0; index < _claims.length; index++) ...[
@@ -403,14 +402,14 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
                           _claims[index].scholarName,
                           maxLines: 2,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF1B2433),
+                          style: TextStyle(
+                            color: colors.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 4),
-                        _statusChip(_claims[index]),
+                        _statusChip(context, _claims[index]),
                       ],
                     ),
                   ),
@@ -424,8 +423,8 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
                         'PHP ${fmtPhp(_claims[index].amount)}',
                         maxLines: 1,
                         softWrap: false,
-                        style: const TextStyle(
-                          color: Color(0xFF1B2433),
+                        style: TextStyle(
+                          color: colors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -437,7 +436,7 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
                     TextButton(
                       onPressed: () => _cancelClaim(_claims[index]),
                       style: TextButton.styleFrom(
-                        foregroundColor: const Color(0xFFA32117),
+                        foregroundColor: colors.dangerText,
                         minimumSize: const Size(48, 48),
                         padding: EdgeInsets.zero,
                         tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -453,10 +452,10 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
               ),
             ),
             if (index < _claims.length - 1)
-              const Divider(
+              Divider(
                 height: 1,
                 thickness: 1,
-                color: Color(0xFFEEF1F6),
+                color: colors.borderSoft,
               ),
           ],
         ],
@@ -466,49 +465,49 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     if (context.watch<AppState>().user?.role != UserRole.admin) {
-      return const Scaffold(
-        backgroundColor: Color(0xFFF5F7FA),
-        body: Center(child: Text('This page is available to admins only.')),
+      return Scaffold(
+        backgroundColor: colors.background,
+        body:
+            const Center(child: Text('This page is available to admins only.')),
       );
     }
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: colors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
         leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: Material(
-            color: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xFFE3E8EF)),
-            ),
+            color: colors.surface,
+            shape: CircleBorder(side: BorderSide(color: colors.border)),
             child: IconButton(
               onPressed: () => Navigator.maybePop(context),
               tooltip: 'Back',
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              icon: const Icon(
+              icon: Icon(
                 AppIcons.back,
-                color: Color(0xFF1B2433),
+                color: colors.textPrimary,
                 size: 20,
               ),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Payout event',
           style: TextStyle(
-            color: Color(0xFF1B2433),
+            color: colors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
         actions: const [SizedBox(width: 44)],
         centerTitle: true,
-        backgroundColor: const Color(0xFFF5F7FA),
+        backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
@@ -518,7 +517,7 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
           physics: const AlwaysScrollableScrollPhysics(),
           padding: const EdgeInsets.fromLTRB(20, 16, 20, 28),
           children: [
-            _summaryCard(),
+            _summaryCard(context),
             if (_hasWaitingClaims) ...[
               const SizedBox(height: 12),
               PrimaryButton(
@@ -527,17 +526,17 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
                 minHeight: 52,
                 borderRadius: 16,
                 fontSize: 15,
-                backgroundColor: const Color(0xFF1E5AA8),
-                foregroundColor: Colors.white,
+                backgroundColor: colors.brand,
+                foregroundColor: colors.onPrimary,
               ),
             ],
             const SizedBox(height: 14),
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 20),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 20),
               child: Text(
                 'ROSTER',
                 style: TextStyle(
-                  color: Color(0xFF5B6678),
+                  color: colors.receiptTextSecondary,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                   letterSpacing: .72,
@@ -555,24 +554,27 @@ class _PayoutEventDetailScreenState extends State<PayoutEventDetailScreen> {
                 child: Center(child: CircularProgressIndicator()),
               )
             else if (_claims.isNotEmpty)
-              _roster()
+              _roster(context)
             else if (_error == null)
-              const AppCard(
+              AppCard(
                 radius: 24,
                 shadow: false,
-                padding: EdgeInsets.all(20),
-                backgroundColor: Colors.white,
-                borderColor: Color(0xFFE3E8EF),
+                padding: const EdgeInsets.all(20),
+                backgroundColor: colors.surface,
+                borderColor: colors.border,
                 child: Text(
                   'No scholars in this payout event.',
-                  style: TextStyle(color: Color(0xFF5B6678), fontSize: 14),
+                  style: TextStyle(
+                    color: colors.receiptTextSecondary,
+                    fontSize: 14,
+                  ),
                 ),
               ),
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'Cancelling returns the amount to the fund and the program budget.',
               style: TextStyle(
-                color: Color(0xFF5B6678),
+                color: colors.receiptTextSecondary,
                 fontSize: 12,
                 height: 1.5,
               ),

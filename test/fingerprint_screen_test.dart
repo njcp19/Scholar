@@ -125,10 +125,23 @@ void main() {
     expect(
       find.descendant(
         of: availableCard.first,
-        matching: find.text('Device biometrics'),
+        matching: find.text('Device biometric'),
       ),
       findsOneWidget,
     );
+    final footerFinder = find.text(
+      'Scholar Wallet uses biometrics already enrolled on your device. It does not capture or store biometric data.',
+    );
+    expect(footerFinder, findsOneWidget);
+    final footer = tester.widget<Text>(footerFinder);
+    expect(footer.maxLines, isNull);
+    expect(footer.overflow, isNull);
+    expect(footer.softWrap, isTrue);
+    expect(footer.textAlign, TextAlign.center);
+    expect(footer.style?.fontSize, 12);
+    expect(footer.style?.height, 1.5);
+    expect(footer.style?.color, const Color(0xFF5B6678));
+    expect(tester.getSize(footerFinder).height, greaterThan(18));
     final listRect = tester.getRect(find.byType(ListView));
     expect(tester.getRect(availableCard.first).bottom,
         lessThanOrEqualTo(listRect.bottom));
@@ -148,6 +161,45 @@ void main() {
     expect(tester.getSize(removeButton).height, greaterThanOrEqualTo(48));
     expect(tester.takeException(), isNull);
   });
+
+  testWidgets('duplicate generic biometric types show one chip',
+      (tester) async {
+    final state = _BiometricScreenState(
+      biometricService: _MultipleBiometricService(
+        [BiometricType.fingerprint, BiometricType.strong],
+      ),
+      registered: false,
+    );
+    addTearDown(state.dispose);
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const FingerprintScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final availabilityLabel = find.text('Available on this device:');
+    await tester.scrollUntilVisible(
+      availabilityLabel,
+      100,
+      scrollable: find.byType(Scrollable).first,
+    );
+    final availableCard = find.ancestor(
+      of: availabilityLabel,
+      matching: find.byType(AppCard),
+    );
+    expect(
+      find.descendant(
+        of: availableCard.first,
+        matching: find.text('Device biometric'),
+      ),
+      findsOneWidget,
+    );
+  });
 }
 
 class _ReadyBiometricService extends BiometricService {
@@ -165,6 +217,18 @@ class _NoEnrolledBiometricService extends BiometricService {
 
   @override
   Future<List<BiometricType>> enrolledBiometrics() async => [];
+}
+
+class _MultipleBiometricService extends BiometricService {
+  _MultipleBiometricService(this.types);
+
+  final List<BiometricType> types;
+
+  @override
+  Future<bool> deviceSupportsBiometrics() async => true;
+
+  @override
+  Future<List<BiometricType>> enrolledBiometrics() async => types;
 }
 
 class _UnsupportedBiometricService extends BiometricService {

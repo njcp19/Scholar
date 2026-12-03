@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../providers/app_state.dart';
+import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 
 class PayoutReceiptScreen extends StatelessWidget {
@@ -27,17 +28,17 @@ class PayoutReceiptScreen extends StatelessWidget {
       title: 'Allowance received',
       subtitle: 'It is now in your wallet balance.',
       amount: claim.amount,
-      amountColor: const Color(0xFF0F7B4F),
+      amountColor: context.colors.receiptSuccessText,
       statusChip: Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
         decoration: BoxDecoration(
-          color: const Color(0xFFE3F6EC),
+          color: context.colors.receiptSuccessBg,
           borderRadius: BorderRadius.circular(10),
         ),
-        child: const Text(
+        child: Text(
           'Received',
           style: TextStyle(
-            color: Color(0xFF0F6B45),
+            color: context.colors.successText,
             fontSize: 12,
             fontWeight: FontWeight.w700,
           ),
@@ -55,8 +56,8 @@ class PayoutReceiptScreen extends StatelessWidget {
           ReceiptRow(label: 'Reference', value: claim.id.trim()),
       ],
       footnote: 'This receipt confirms the allowance was added to your wallet.',
-      circleColor: const Color(0xFFE3F6EC),
-      iconColor: const Color(0xFF0F7B4F),
+      circleColor: context.colors.receiptSuccessBg,
+      iconColor: context.colors.receiptSuccessText,
       onClose: () => Navigator.maybePop(context),
       onDone: () => Navigator.maybePop(context),
     );

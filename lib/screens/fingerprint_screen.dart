@@ -38,13 +38,13 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
     if (!mounted) return;
     setState(() {
       _supported = supported;
-      _available = enrolled.map((type) => _label(type.name)).toList();
+      _available = enrolled.map((type) => _label(type.name)).toSet().toList();
       _probing = false;
     });
   }
 
   String _label(String raw) {
-    if (raw.contains('finger')) return 'Device biometrics';
+    if (raw.contains('finger')) return 'Device biometric';
     if (raw.contains('face')) return 'Face';
     if (raw.contains('iris')) return 'Iris';
     return 'Device biometric';
@@ -118,16 +118,13 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
     required DateTime? enrolledAt,
     required bool isAdmin,
   }) {
-    final start = registered
-        ? context.colors.successText
-        : context.colors.balanceHeroStart;
-    final end =
-        registered ? context.colors.success : context.colors.balanceHeroEnd;
-    final textColor =
-        registered ? context.colors.onGold : context.colors.balanceHeroText;
-    final titleColor = registered ? Colors.white : textColor;
+    final colors = context.colors;
+    final start = registered ? colors.successText : colors.balanceHeroStart;
+    final end = registered ? colors.success : colors.balanceHeroEnd;
+    final textColor = registered ? colors.onGold : colors.balanceHeroText;
+    final titleColor = registered ? colors.onHeader : textColor;
     final messageColor =
-        registered ? Colors.white.withValues(alpha: .85) : textColor;
+        registered ? colors.onHeader.withValues(alpha: .85) : textColor;
     final message = registered
         ? enrolledAt == null
             ? 'Enabled on this device'
@@ -157,7 +154,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                 height: 80,
                 decoration: BoxDecoration(
                   color: registered
-                      ? Colors.white.withValues(alpha: .16)
+                      ? colors.onHeader.withValues(alpha: .16)
                       : textColor.withValues(alpha: .16),
                   shape: BoxShape.circle,
                 ),
@@ -347,8 +344,8 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
       radius: 22,
       padding: const EdgeInsets.all(16),
       child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
+        spacing: 6,
+        runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Text(
@@ -359,10 +356,20 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
             ),
           ),
           for (final type in _available)
-            StatusChip(
-              type,
-              color: context.colors.brand,
-              bg: context.colors.brandTint,
+            Container(
+              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+              decoration: BoxDecoration(
+                color: context.colors.navPill,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Text(
+                type,
+                style: TextStyle(
+                  color: context.colors.brandTintText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
         ],
       ),
@@ -373,7 +380,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 12),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -432,7 +439,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
 
   Widget _noEnrolledBiometricsScreen() {
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       body: SafeArea(
         child: SingleChildScrollView(
           padding: const EdgeInsets.fromLTRB(24, 130, 24, 24),
@@ -441,34 +448,34 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
               Container(
                 width: 88,
                 height: 88,
-                decoration: const BoxDecoration(
-                  color: Color(0xFFFFF1D0),
+                decoration: BoxDecoration(
+                  color: context.colors.warningBg,
                   shape: BoxShape.circle,
                 ),
                 alignment: Alignment.center,
-                child: const Icon(
+                child: Icon(
                   AppIcons.fingerprint,
-                  color: Color(0xFF7A4E00),
+                  color: context.colors.warningText,
                   size: 42,
                 ),
               ),
               const SizedBox(height: 22),
-              const Text(
+              Text(
                 'Set up biometrics',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF1A2530),
+                  color: context.colors.textPrimary,
                   fontSize: 24,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 10),
-              const Text(
+              Text(
                 'Add a fingerprint or face unlock in your phone settings. '
                 'You need it to confirm and receive your allowance.',
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF4A5568),
+                  color: context.colors.textBody,
                   fontSize: 14,
                   height: 1.55,
                 ),
@@ -477,16 +484,16 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
               AppCard(
                 radius: 24,
                 shadow: false,
-                backgroundColor: Colors.white,
-                borderColor: const Color(0xFFE3E8EF),
+                backgroundColor: context.colors.surface,
+                borderColor: context.colors.border,
                 padding: const EdgeInsets.all(16),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'HOW TO SET UP',
                       style: TextStyle(
-                        color: Color(0xFF5B6678),
+                        color: context.colors.receiptTextSecondary,
                         fontSize: 12,
                         fontWeight: FontWeight.w700,
                         letterSpacing: 0.96,
@@ -503,8 +510,8 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                         padding: const EdgeInsets.only(bottom: 4),
                         child: Text(
                           step,
-                          style: const TextStyle(
-                            color: Color(0xFF1A2530),
+                          style: TextStyle(
+                            color: context.colors.textPrimary,
                             fontSize: 14,
                             height: 1.7,
                           ),
@@ -529,17 +536,17 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                 (route) => route.isFirst,
               ),
               style: OutlinedButton.styleFrom(
-                foregroundColor: const Color(0xFF1E5AA8),
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFFC9D3E3)),
+                foregroundColor: context.colors.brand,
+                backgroundColor: context.colors.surface,
+                side: BorderSide(color: context.colors.border),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
               ),
-              child: const Text(
+              child: Text(
                 'Back to Home',
                 style: TextStyle(
-                  color: Color(0xFF1E5AA8),
+                  color: context.colors.brand,
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
                 ),
@@ -600,14 +607,15 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
             _stepsCard(),
             const SizedBox(height: 20),
             _statusInfo(),
-            const SizedBox(height: 16),
+            const SizedBox(height: 12),
             Text(
               'Scholar Wallet uses biometrics already enrolled on your device. It does not capture or store biometric data.',
               textAlign: TextAlign.center,
+              softWrap: true,
               style: TextStyle(
-                color: context.colors.textBody,
+                color: context.colors.receiptTextSecondary,
                 fontSize: 12,
-                height: 1.45,
+                height: 1.5,
               ),
             ),
           ],

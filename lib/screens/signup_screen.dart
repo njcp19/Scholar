@@ -608,14 +608,14 @@ class _SignupScreenState extends State<SignupScreen> {
       errorText: error,
       errorStyle: GoogleFonts.inter(
         fontSize: 12,
-        color: const Color(0xFFA32117),
+        color: colors.errorBannerText,
       ),
       border: _border(selected ? colors.brand : colors.border, width: 1.5),
       enabledBorder:
           _border(selected ? colors.brand : colors.border, width: 1.5),
       focusedBorder: _border(colors.brand, width: 1.5),
-      errorBorder: _border(const Color(0xFFB42318), width: 1.5),
-      focusedErrorBorder: _border(const Color(0xFFB42318), width: 1.5),
+      errorBorder: _border(colors.dangerText, width: 1.5),
+      focusedErrorBorder: _border(colors.dangerText, width: 1.5),
     );
   }
 
@@ -776,10 +776,10 @@ class _SignupScreenState extends State<SignupScreen> {
               AppIcons.calendar,
               error: _fieldErrors['birthdate'],
               showPrefixIcon: false,
-              suffix: const Icon(
+              suffix: Icon(
                 AppIcons.chevronDown,
                 size: 20,
-                color: Color(0xFF5B6678),
+                color: context.colors.receiptTextSecondary,
               ),
             ),
           ),
@@ -939,7 +939,7 @@ class _SignupScreenState extends State<SignupScreen> {
                         : FontWeight.w600,
                     color: _scholarshipName.text.isEmpty
                         ? context.colors.hint
-                        : const Color(0xFF1B2433),
+                        : context.colors.receiptTextPrimary,
                   ),
                 ),
               ),

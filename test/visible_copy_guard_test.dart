@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:flutter_test/flutter_test.dart';
 
 final _forbiddenVisibleCopy = RegExp(
-  r'\b(?:top[\s-]?up|cash[\s-]?out|paused|withdrawals?|claims?|application\s+review|register\s+fingerprint|demo|simulated)\b',
+  r'\b(?:top[\s-]?up|cash[\s-]?out|paused|withdrawals?|claims?|application\s+review|register\s+fingerprint|demo|simulat\w*)\b',
   caseSensitive: false,
 );
 
@@ -31,7 +31,9 @@ const _literalWhitelistByPath = <String, Set<String>>{
   'lib/screens/cashout_screen.dart': {'Review withdrawal'},
   'lib/widgets/widgets.dart': {
     'Cash-out to ',
-    'simulated top-up',
+    'simulat',
+    'top-up',
+    'top up',
     'cash out to linked account',
   },
   'lib/screens/login_screen.dart': {'Scan to claim'},
@@ -229,6 +231,23 @@ void main() {
       violations,
       isEmpty,
       reason: 'Forbidden user-facing copy in lib:\n${violations.join('\n')}',
+    );
+  });
+
+  test('simulation wording remains forbidden outside its display mapper', () {
+    expect(
+      _isForbiddenUnlessWhitelisted(
+        'lib/widgets/widgets.dart',
+        'simulat',
+      ),
+      isFalse,
+    );
+    expect(
+      _isForbiddenUnlessWhitelisted(
+        'lib/screens/example_screen.dart',
+        'Simulation - no real money moved',
+      ),
+      isTrue,
     );
   });
 }

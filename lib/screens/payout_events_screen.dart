@@ -113,7 +113,7 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
       case 'received':
         return _PayoutStatusPresentation(
           label: 'Received',
-          foreground: AppTheme.successGreen,
+          foreground: context.colors.successAccent,
           background: context.colors.successBg,
         );
       case 'issued':
@@ -121,7 +121,7 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
       case 'waiting':
         return _PayoutStatusPresentation(
           label: 'Waiting',
-          foreground: AppTheme.warningAmber,
+          foreground: context.colors.warning,
           background: context.colors.warningBg,
         );
       case 'expired':
@@ -147,7 +147,7 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
             .join(' ');
         return _PayoutStatusPresentation(
           label: label.isEmpty ? 'Unknown' : label,
-          foreground: AppTheme.successGreen,
+          foreground: context.colors.successAccent,
           background: context.colors.successBg,
         );
     }
@@ -215,9 +215,9 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
             ? context.colors.warningBg
             : context.colors.borderSoft;
     final iconColor = successful
-        ? AppTheme.successGreen
+        ? context.colors.successAccent
         : waiting
-            ? AppTheme.warningAmber
+            ? context.colors.warning
             : context.colors.hintContrast;
     final title = event['title']?.toString().trim();
     final academicPeriod = title == null
@@ -376,16 +376,16 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
             ? 'Received'
             : 'In progress';
     final statusColor =
-        allReceived ? const Color(0xFF0F6B45) : const Color(0xFF7A4E00);
+        allReceived ? context.colors.successText : context.colors.warningText;
     final statusBackground =
-        allReceived ? const Color(0xFFE3F6EC) : const Color(0xFFFFF1D0);
+        allReceived ? context.colors.successBg : context.colors.warningBg;
 
     return AppCard(
       radius: 24,
       shadow: false,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       onTap: () async {
         await Navigator.push(
           context,
@@ -409,8 +409,8 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
                       summary.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF1B2433),
+                      style: TextStyle(
+                        color: context.colors.receiptTextPrimary,
                         fontSize: 15,
                         fontWeight: FontWeight.w700,
                       ),
@@ -420,8 +420,8 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
                       summary.programName,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF5B6678),
+                      style: TextStyle(
+                        color: context.colors.receiptTextSecondary,
                         fontSize: 12,
                       ),
                     ),
@@ -467,15 +467,15 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
       children: [
         Text(
           label,
-          style: const TextStyle(
-            color: Color(0xFF5B6678),
+          style: TextStyle(
+            color: context.colors.receiptTextSecondary,
             fontSize: 13,
           ),
         ),
         Text(
           value,
           style: TextStyle(
-            color: const Color(0xFF1B2433),
+            color: context.colors.receiptTextPrimary,
             fontSize: 13,
             fontWeight: valueWeight,
           ),
@@ -491,23 +491,23 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
         Container(
           width: 72,
           height: 72,
-          decoration: const BoxDecoration(
-            color: Color(0xFFE8F0FB),
+          decoration: BoxDecoration(
+            color: context.colors.receiptBrandBg,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             AppIcons.calendar,
-            color: Color(0xFF1E5AA8),
+            color: context.colors.brand,
             size: 32,
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'No payout events yet',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFF1B2433),
+            color: context.colors.receiptTextPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -750,8 +750,8 @@ class _PayoutEventsScreenState extends State<PayoutEventsScreen> {
                   minHeight: 56,
                   borderRadius: 16,
                   fontSize: 15,
-                  backgroundColor: const Color(0xFF1E5AA8),
-                  foregroundColor: Colors.white,
+                  backgroundColor: context.colors.brand,
+                  foregroundColor: context.colors.onPrimary,
                 ),
               ),
             )

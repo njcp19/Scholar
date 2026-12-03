@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../services/id_photo_service.dart';
+import '../theme/app_theme.dart';
 import '../widgets/widgets.dart';
 import '../widgets/signup_error_banner.dart';
 import '../widgets/signup_progress.dart';
@@ -89,12 +90,13 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return PopScope(
       canPop: !_submitting && _allowBack,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FA),
+        backgroundColor: colors.background,
         appBar: AppBar(
-          backgroundColor: const Color(0xFFF5F7FA),
+          backgroundColor: colors.background,
           surfaceTintColor: Colors.transparent,
           centerTitle: true,
           leadingWidth: 70,
@@ -106,17 +108,17 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
                   : () => Navigator.pop(context, false),
               tooltip: 'Back',
               style: IconButton.styleFrom(
-                backgroundColor: Colors.white,
-                side: const BorderSide(color: Color(0xFFE3E8EF)),
+                backgroundColor: colors.surface,
+                side: BorderSide(color: colors.border),
                 shape: const CircleBorder(),
               ),
-              icon: const Icon(Icons.arrow_back, color: Color(0xFF1B2433)),
+              icon: Icon(Icons.arrow_back, color: colors.receiptTextPrimary),
             ),
           ),
-          title: const Text(
+          title: Text(
             'Create account',
             style: TextStyle(
-              color: Color(0xFF1B2433),
+              color: colors.receiptTextPrimary,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -130,21 +132,21 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
                 children: [
                   const SignupProgress(step: 4, label: 'Photo of your ID'),
                   const SizedBox(height: 26),
-                  const Text(
+                  Text(
                     'Take a photo of your ID',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF1A2530),
+                      color: colors.textPrimary,
                       fontSize: 22,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Use a valid ID with your name and photo. The administrator uses it to verify who you are.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF4A5568),
+                      color: colors.textBody,
                       fontSize: 14,
                       height: 1.5,
                     ),
@@ -157,10 +159,10 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
                     const SizedBox(height: 14),
                     _acceptedIds(),
                     const SizedBox(height: 14),
-                    const Text(
+                    Text(
                       'Only the administrator can see your ID. It is never shown to other scholars.',
                       style: TextStyle(
-                        color: Color(0xFF5B6678),
+                        color: colors.receiptTextSecondary,
                         fontSize: 12,
                         height: 1.5,
                       ),
@@ -188,8 +190,8 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
                     if (_photo == null)
                       PrimaryButton(
                         label: 'Take photo of ID',
-                        backgroundColor: const Color(0xFF1E5AA8),
-                        foregroundColor: Colors.white,
+                        backgroundColor: colors.brand,
+                        foregroundColor: colors.onPrimary,
                         minHeight: 56,
                         borderRadius: 18,
                         fontSize: 16,
@@ -199,8 +201,8 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
                     else ...[
                       PrimaryButton(
                         label: 'Use this photo',
-                        backgroundColor: const Color(0xFF1E5AA8),
-                        foregroundColor: Colors.white,
+                        backgroundColor: colors.brand,
+                        foregroundColor: colors.onPrimary,
                         minHeight: 56,
                         borderRadius: 18,
                         fontSize: 16,
@@ -211,8 +213,8 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
                       const SizedBox(height: 10),
                       SecondaryButton(
                         label: 'Retake',
-                        foregroundColor: const Color(0xFF1E5AA8),
-                        borderColor: const Color(0xFFC9D3E3),
+                        foregroundColor: colors.brand,
+                        borderColor: colors.receiptSecondaryBorder,
                         minHeight: 52,
                         borderRadius: 18,
                         loading: _takingPhoto,
@@ -232,14 +234,15 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
   }
 
   Widget _photoFrame() {
+    final colors = context.colors;
     final photo = _photo;
     if (photo != null) {
       return Container(
         height: 200,
         clipBehavior: Clip.antiAlias,
         decoration: BoxDecoration(
-          color: const Color(0xFFF5F7FA),
-          border: Border.all(color: const Color(0xFF0F7B4F), width: 2),
+          color: colors.background,
+          border: Border.all(color: colors.successText, width: 2),
           borderRadius: BorderRadius.circular(18),
         ),
         child: Stack(
@@ -248,11 +251,11 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
             Image.file(
               photo,
               fit: BoxFit.contain,
-              errorBuilder: (_, __, ___) => const Center(
+              errorBuilder: (_, __, ___) => Center(
                 child: Icon(
                   Icons.image_not_supported_outlined,
                   size: 48,
-                  color: Color(0xFF5B6678),
+                  color: colors.receiptTextSecondary,
                 ),
               ),
             ),
@@ -263,13 +266,13 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFE3F6EC),
+                  color: colors.receiptSuccessBg,
                   borderRadius: BorderRadius.circular(12),
                 ),
-                child: const Text(
+                child: Text(
                   'Photo ready',
                   style: TextStyle(
-                    color: Color(0xFF0F6B45),
+                    color: colors.successText,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                   ),
@@ -283,33 +286,33 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
     return SizedBox(
       height: 200,
       child: CustomPaint(
-        foregroundPainter: const _DashedFramePainter(),
+        foregroundPainter: _DashedFramePainter(colors.brand),
         child: DecoratedBox(
           decoration: BoxDecoration(
-            color: const Color(0xFFE8F0FB),
+            color: colors.brandTint,
             borderRadius: BorderRadius.circular(18),
           ),
-          child: const Stack(
+          child: Stack(
             children: [
               Positioned(
                 top: 10,
                 left: 10,
-                child: _FrameCorner(topLeft: true),
+                child: _FrameCorner(color: colors.brand, topLeft: true),
               ),
               Positioned(
                 top: 10,
                 right: 10,
-                child: _FrameCorner(topRight: true),
+                child: _FrameCorner(color: colors.brand, topRight: true),
               ),
               Positioned(
                 bottom: 10,
                 left: 10,
-                child: _FrameCorner(bottomLeft: true),
+                child: _FrameCorner(color: colors.brand, bottomLeft: true),
               ),
               Positioned(
                 bottom: 10,
                 right: 10,
-                child: _FrameCorner(bottomRight: true),
+                child: _FrameCorner(color: colors.brand, bottomRight: true),
               ),
               Center(
                 child: Column(
@@ -318,14 +321,14 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
                     Icon(
                       Icons.badge_outlined,
                       size: 64,
-                      color: Color(0xFF1E5AA8),
+                      color: colors.brand,
                     ),
-                    SizedBox(height: 12),
+                    const SizedBox(height: 12),
                     Text(
                       'Fit the front of your ID inside the frame',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Color(0xFF174A8C),
+                        color: colors.brandTintText,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -340,26 +343,31 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
     );
   }
 
-  Widget _tipsCard() => Container(
+  Widget _tipsCard() {
+    final colors = context.colors;
+    return Container(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE3E8EF)),
+          color: colors.surface,
+          border: Border.all(color: colors.border),
           borderRadius: BorderRadius.circular(22),
         ),
-        child: const Text(
+        child: Text(
           'Place the ID flat on a dark surface.\n'
           'All four corners and the text must be readable.\n'
           'No glare, blur or fingers over the details.',
           style: TextStyle(
-            color: Color(0xFF2B3544),
+            color: colors.textBody,
             fontSize: 14,
             height: 1.6,
           ),
         ),
       );
+  }
 
-  Widget _acceptedIds() => Wrap(
+  Widget _acceptedIds() {
+    final colors = context.colors;
+    return Wrap(
         spacing: 8,
         runSpacing: 8,
         children: [
@@ -372,14 +380,14 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
           return Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white,
-              border: Border.all(color: const Color(0xFFE3E8EF)),
+              color: colors.surface,
+              border: Border.all(color: colors.border),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Text(
               label,
-              style: const TextStyle(
-                color: Color(0xFF4A5568),
+              style: TextStyle(
+                color: colors.textBody,
                 fontSize: 12,
                 fontWeight: FontWeight.w600,
               ),
@@ -387,31 +395,34 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
           );
         }).toList(),
       );
+  }
 
-  Widget _photoReviewCard() => Container(
+  Widget _photoReviewCard() {
+    final colors = context.colors;
+    return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
-          color: Colors.white,
-          border: Border.all(color: const Color(0xFFE3E8EF)),
+          color: colors.surface,
+          border: Border.all(color: colors.border),
           borderRadius: BorderRadius.circular(22),
         ),
-        child: const Column(
+        child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
               'Check your photo',
               style: TextStyle(
-                color: Color(0xFF1B2433),
+                color: colors.receiptTextPrimary,
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
               ),
             ),
-            SizedBox(height: 8),
+            const SizedBox(height: 8),
             Text(
               'Can you read your name and ID number?\n'
               'Are all four corners visible and not blurry?',
               style: TextStyle(
-                color: Color(0xFF2B3544),
+                color: colors.textBody,
                 fontSize: 14,
                 height: 1.6,
               ),
@@ -419,31 +430,37 @@ class _SignupIdPhotoScreenState extends State<SignupIdPhotoScreen> {
           ],
         ),
       );
+  }
 
-  Widget _warningCard() => Container(
+  Widget _warningCard() {
+    final colors = context.colors;
+    return Container(
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
         decoration: BoxDecoration(
-          color: const Color(0xFFFFF1D0),
+          color: colors.warningBg,
           borderRadius: BorderRadius.circular(16),
         ),
-        child: const Text(
+        child: Text(
           'If the text is hard to read, retake it. A blurry ID can delay your approval.',
           style: TextStyle(
-            color: Color(0xFF5B3F00),
+            color: colors.warningText,
             fontSize: 14,
             height: 1.5,
           ),
         ),
       );
+  }
 }
 
 class _FrameCorner extends StatelessWidget {
+  final Color color;
   final bool topLeft;
   final bool topRight;
   final bool bottomLeft;
   final bool bottomRight;
 
   const _FrameCorner({
+    required this.color,
     this.topLeft = false,
     this.topRight = false,
     this.bottomLeft = false,
@@ -452,7 +469,7 @@ class _FrameCorner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const side = BorderSide(color: Color(0xFF1E5AA8), width: 4);
+    final side = BorderSide(color: color, width: 4);
     return SizedBox(
       width: 26,
       height: 26,
@@ -471,12 +488,14 @@ class _FrameCorner extends StatelessWidget {
 }
 
 class _DashedFramePainter extends CustomPainter {
-  const _DashedFramePainter();
+  final Color color;
+
+  const _DashedFramePainter(this.color);
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFF1E5AA8)
+      ..color = color
       ..style = PaintingStyle.stroke
       ..strokeWidth = 2;
     final path = Path()

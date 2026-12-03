@@ -161,9 +161,10 @@ void main() {
         110,
       );
       expect(
-        tester
-            .widgetList<ModalBarrier>(find.byType(ModalBarrier))
-            .any((barrier) => barrier.color == const Color(0x8C0E1A2E)),
+        tester.widgetList<ModalBarrier>(find.byType(ModalBarrier)).any(
+            (barrier) =>
+                barrier.color ==
+                AppColors.light.dialogBarrier.withValues(alpha: .55)),
         isTrue,
       );
       final actionLabel =

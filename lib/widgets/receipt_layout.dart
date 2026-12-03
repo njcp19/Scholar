@@ -185,12 +185,14 @@ class ReceiptLayout extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return ReceiptScaffold(
       title: heading,
       subtitle: caption,
       amount: amount,
-      amountColor:
-          allocationReceipt ? const Color(0xFF0F7B4F) : const Color(0xFF1B2433),
+      amountColor: allocationReceipt
+          ? colors.receiptSuccessText
+          : colors.receiptTextPrimary,
       rows: [
         for (final row in _visibleRows)
           ReceiptRow(
@@ -203,9 +205,8 @@ class ReceiptLayout extends StatelessWidget {
       ],
       footnote: footer,
       circleColor:
-          allocationReceipt ? const Color(0xFFE3F6EC) : const Color(0xFFE8F0FB),
-      iconColor:
-          allocationReceipt ? const Color(0xFF0F7B4F) : const Color(0xFF1E5AA8),
+          allocationReceipt ? colors.receiptSuccessBg : colors.receiptBrandBg,
+      iconColor: allocationReceipt ? colors.receiptSuccessText : colors.primary,
       icon: allocationReceipt ? AppIcons.check : Icons.arrow_upward_rounded,
       onClose: () {
         Navigator.maybePop(context);

@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 
 import '../models/models.dart';
 import '../providers/app_state.dart';
+import '../theme/app_theme.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/widgets.dart';
 
@@ -21,15 +22,15 @@ class PayoutConfirmationScreen extends StatelessWidget {
         child: Stack(
           alignment: Alignment.center,
           children: [
-            const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 44),
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 44),
               child: Text(
                 'Confirm payout',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 textAlign: TextAlign.center,
                 style: TextStyle(
-                  color: Color(0xFF1A2530),
+                  color: context.colors.textPrimary,
                   fontSize: 18,
                   fontWeight: FontWeight.w700,
                 ),
@@ -38,9 +39,9 @@ class PayoutConfirmationScreen extends StatelessWidget {
             Align(
               alignment: Alignment.centerLeft,
               child: Material(
-                color: Colors.white,
-                shape: const CircleBorder(
-                  side: BorderSide(color: Color(0xFFE3E8EF)),
+                color: context.colors.surface,
+                shape: CircleBorder(
+                  side: BorderSide(color: context.colors.border),
                 ),
                 child: IconButton(
                   onPressed: () => Navigator.maybePop(context),
@@ -48,9 +49,9 @@ class PayoutConfirmationScreen extends StatelessWidget {
                   constraints:
                       const BoxConstraints.tightFor(width: 44, height: 44),
                   padding: EdgeInsets.zero,
-                  icon: const Icon(
+                  icon: Icon(
                     AppIcons.back,
-                    color: Color(0xFF1A2530),
+                    color: context.colors.textPrimary,
                     size: 20,
                   ),
                 ),
@@ -62,15 +63,20 @@ class PayoutConfirmationScreen extends StatelessWidget {
     );
   }
 
-  Widget _amountCard(String amount, String? scholarshipName) {
+  Widget _amountCard(
+    BuildContext context,
+    String amount,
+    String? scholarshipName,
+  ) {
+    final colors = context.colors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [Color(0xFFEFC45F), Color(0xFFDDA33B)],
+          colors: [colors.balanceHeroStart, colors.balanceHeroEnd],
         ),
         borderRadius: BorderRadius.circular(28),
       ),
@@ -80,7 +86,7 @@ class PayoutConfirmationScreen extends StatelessWidget {
             'YOU WILL RECEIVE',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF2B1D00),
+              color: AppColors.goldHeroText,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: .96,
@@ -103,7 +109,7 @@ class PayoutConfirmationScreen extends StatelessWidget {
                     const Text(
                       'PHP',
                       style: TextStyle(
-                        color: Color(0xFF2B1D00),
+                        color: AppColors.goldHeroText,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -112,7 +118,7 @@ class PayoutConfirmationScreen extends StatelessWidget {
                     Text(
                       amount,
                       style: const TextStyle(
-                        color: Color(0xFF2B1D00),
+                        color: AppColors.goldHeroText,
                         fontSize: 38,
                         fontWeight: FontWeight.w700,
                       ),
@@ -130,7 +136,7 @@ class PayoutConfirmationScreen extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Color(0xFF2B1D00),
+                color: AppColors.goldHeroText,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -141,17 +147,17 @@ class PayoutConfirmationScreen extends StatelessWidget {
     );
   }
 
-  Widget _detailsCard() {
+  Widget _detailsCard(BuildContext context) {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
       child: Column(
         children: [
           _PayoutDetailRow(label: 'Payout', value: claim.batchTitle),
-          const Divider(height: 1, thickness: 1, color: Color(0xFFEEF1F6)),
+          Divider(height: 1, thickness: 1, color: context.colors.divider),
           const _PayoutDetailRow(
             label: 'Scanned from',
             value: "Administrator's QR",
@@ -179,8 +185,8 @@ class PayoutConfirmationScreen extends StatelessWidget {
                 child: ElevatedButton(
                   onPressed: () => Navigator.pop(context, true),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF1E5AA8),
-                    foregroundColor: Colors.white,
+                    backgroundColor: context.colors.primary,
+                    foregroundColor: context.colors.onPrimary,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
@@ -202,17 +208,17 @@ class PayoutConfirmationScreen extends StatelessWidget {
                 child: OutlinedButton(
                   onPressed: () => Navigator.pop(context, false),
                   style: OutlinedButton.styleFrom(
-                    foregroundColor: const Color(0xFF1E5AA8),
-                    backgroundColor: Colors.white,
-                    side: const BorderSide(color: Color(0xFFC9D3E3)),
+                    foregroundColor: context.colors.secondaryButtonText,
+                    backgroundColor: context.colors.surface,
+                    side: BorderSide(color: context.colors.border),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Cancel',
                     style: TextStyle(
-                      color: Color(0xFF1E5AA8),
+                      color: context.colors.secondaryButtonText,
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
                     ),
@@ -232,7 +238,7 @@ class PayoutConfirmationScreen extends StatelessWidget {
         context.watch<AppState?>()?.user?.scholarshipName.trim();
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       body: SafeArea(
         bottom: false,
         child: Stack(
@@ -245,36 +251,37 @@ class PayoutConfirmationScreen extends StatelessWidget {
                     padding: const EdgeInsets.fromLTRB(20, 20, 20, 180),
                     children: [
                       _amountCard(
+                        context,
                         fmtPhp(claim.amount),
                         scholarshipName,
                       ),
                       const SizedBox(height: 14),
-                      _detailsCard(),
+                      _detailsCard(context),
                       const SizedBox(height: 36),
                       Center(
                         child: Container(
                           width: 96,
                           height: 96,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFE8F0FB),
+                          decoration: BoxDecoration(
+                            color: context.colors.brandTint,
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
-                          child: const Icon(
+                          child: Icon(
                             AppIcons.fingerprint,
-                            color: Color(0xFF1E5AA8),
+                            color: context.colors.brand,
                             size: 52,
                           ),
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Padding(
-                        padding: EdgeInsets.symmetric(horizontal: 28),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 28),
                         child: Text(
                           'Use your fingerprint or face to confirm that you are the one receiving this allowance.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFF4A5568),
+                            color: context.colors.textSecondary,
                             fontSize: 14,
                             height: 1.5,
                           ),
@@ -312,8 +319,8 @@ class _PayoutDetailRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: Color(0xFF5B6678),
+              style: TextStyle(
+                color: context.colors.textSecondary,
                 fontSize: 14,
               ),
             ),
@@ -325,8 +332,8 @@ class _PayoutDetailRow extends StatelessWidget {
               textAlign: TextAlign.right,
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF1A2530),
+              style: TextStyle(
+                color: context.colors.textPrimary,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),

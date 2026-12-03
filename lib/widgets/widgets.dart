@@ -27,11 +27,32 @@ String displayWalletTransactionTitle(String title) {
 
 String displayWalletTransactionDetails(String details) {
   final normalized = details.toLowerCase();
-  if (normalized.contains('simulated top-up')) return 'Funds allocated';
-  if (normalized.contains('cash out to linked account')) {
-    return 'Withdraw Allowance to linked account';
+  if (normalized.contains('simulat')) {
+    if (normalized.contains('top-up') || normalized.contains('top up')) {
+      return 'Funds allocated';
+    }
+    return 'Completed';
   }
+  if (normalized.contains('cash out to linked account')) return 'Completed';
   return details;
+}
+
+String displayWalletTransactionSubtitle(WalletTransaction transaction) {
+  if (transaction.type == TxType.debit) {
+    const cashOutPrefix = 'Cash-out to ';
+    if (transaction.title
+        .toLowerCase()
+        .startsWith(cashOutPrefix.toLowerCase())) {
+      final destination =
+          transaction.title.substring(cashOutPrefix.length).trim();
+      final account = RegExp(r'^(.+?)\s*-\s*(\d{4})$').firstMatch(destination);
+      if (account != null) {
+        return 'To ${account.group(1)} - ${account.group(2)}';
+      }
+      return 'Completed';
+    }
+  }
+  return displayWalletTransactionDetails(transaction.subtitle.trim());
 }
 
 class TabTitle extends StatelessWidget {
@@ -44,15 +65,18 @@ class TabTitle extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Text(
-      title,
-      maxLines: 1,
-      overflow: TextOverflow.ellipsis,
-      textAlign: TextAlign.start,
-      style: const TextStyle(
-        color: Color(0xFF1B2433),
-        fontSize: 26,
-        fontWeight: FontWeight.w700,
+    return SizedBox(
+      width: double.infinity,
+      child: Text(
+        title,
+        maxLines: 1,
+        overflow: TextOverflow.ellipsis,
+        textAlign: TextAlign.start,
+        style: TextStyle(
+          color: context.colors.tabTitleText,
+          fontSize: 26,
+          fontWeight: FontWeight.w700,
+        ),
       ),
     );
   }
@@ -648,13 +672,29 @@ class ReceiptScaffold extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final themedAmountColor =
+        isDark && amountColor == AppColors.light.receiptSuccessText
+            ? colors.receiptSuccessText
+            : amountColor;
+    final themedCircleColor =
+        isDark && circleColor == AppColors.light.receiptSuccessBg
+            ? colors.receiptSuccessBg
+            : isDark && circleColor == AppColors.light.receiptBrandBg
+                ? colors.receiptBrandBg
+                : circleColor;
+    final themedIconColor =
+        isDark && iconColor == AppColors.light.receiptSuccessText
+            ? colors.receiptSuccessText
+            : iconColor;
     final bottomInset = MediaQuery.paddingOf(context).bottom;
     final showSecondary = onShare != null ||
         (secondaryActionLabel?.trim().isNotEmpty == true &&
             onSecondaryAction != null);
     final actionHeight = showSecondary ? 118.0 : 56.0;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: colors.background,
       body: SafeArea(
         bottom: false,
         child: Stack(
@@ -673,9 +713,9 @@ class ReceiptScaffold extends StatelessWidget {
                     child: Row(
                       children: [
                         Material(
-                          color: Colors.white,
-                          shape: const CircleBorder(
-                            side: BorderSide(color: Color(0xFFE3E8EF)),
+                          color: colors.surface,
+                          shape: CircleBorder(
+                            side: BorderSide(color: colors.border),
                           ),
                           child: IconButton(
                             onPressed: onClose ?? onDone,
@@ -685,22 +725,22 @@ class ReceiptScaffold extends StatelessWidget {
                               height: 44,
                             ),
                             padding: EdgeInsets.zero,
-                            icon: const Icon(
+                            icon: Icon(
                               AppIcons.close,
-                              color: Color(0xFF1B2433),
+                              color: colors.receiptTextPrimary,
                               size: 20,
                             ),
                           ),
                         ),
                         const SizedBox(width: 12),
-                        const Expanded(
+                        Expanded(
                           child: Text(
                             'Receipt',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFF1B2433),
+                              color: colors.receiptTextPrimary,
                               fontSize: 18,
                               fontWeight: FontWeight.w700,
                             ),
@@ -718,18 +758,18 @@ class ReceiptScaffold extends StatelessWidget {
                         width: 72,
                         height: 72,
                         decoration: BoxDecoration(
-                          color: circleColor,
+                          color: themedCircleColor,
                           shape: BoxShape.circle,
                         ),
                         alignment: Alignment.center,
-                        child: Icon(icon, color: iconColor, size: 36),
+                        child: Icon(icon, color: themedIconColor, size: 36),
                       ),
                       const SizedBox(height: 14),
                       Text(
                         title,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xFF1B2433),
+                        style: TextStyle(
+                          color: colors.receiptTextPrimary,
                           fontSize: 20,
                           fontWeight: FontWeight.w700,
                         ),
@@ -738,8 +778,8 @@ class ReceiptScaffold extends StatelessWidget {
                       Text(
                         subtitle,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xFF5B6678),
+                        style: TextStyle(
+                          color: colors.receiptTextSecondary,
                           fontSize: 13,
                         ),
                       ),
@@ -748,7 +788,7 @@ class ReceiptScaffold extends StatelessWidget {
                   const SizedBox(height: 22),
                   ReceiptCard(
                     amount: amount,
-                    amountColor: amountColor,
+                    amountColor: themedAmountColor,
                     statusChip: statusChip,
                     rows: rows,
                   ),
@@ -758,8 +798,8 @@ class ReceiptScaffold extends StatelessWidget {
                     child: Text(
                       footnote,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF5B6678),
+                      style: TextStyle(
+                        color: colors.receiptTextSecondary,
                         fontSize: 12,
                         height: 1.5,
                       ),
@@ -781,8 +821,8 @@ class ReceiptScaffold extends StatelessWidget {
                     minHeight: 56,
                     borderRadius: 18,
                     fontSize: 16,
-                    backgroundColor: const Color(0xFF1E5AA8),
-                    foregroundColor: Colors.white,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
                   ),
                   if (showSecondary) ...[
                     const SizedBox(height: 10),
@@ -792,9 +832,10 @@ class ReceiptScaffold extends StatelessWidget {
                       child: OutlinedButton(
                         onPressed: onShare ?? onSecondaryAction,
                         style: OutlinedButton.styleFrom(
-                          foregroundColor: const Color(0xFF1E5AA8),
-                          backgroundColor: Colors.white,
-                          side: const BorderSide(color: Color(0xFFC9D3E3)),
+                          foregroundColor: colors.primary,
+                          backgroundColor: colors.receiptSecondaryFill,
+                          side:
+                              BorderSide(color: colors.receiptSecondaryBorder),
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(18),
                           ),
@@ -805,8 +846,8 @@ class ReceiptScaffold extends StatelessWidget {
                               : secondaryActionLabel!,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(
-                            color: Color(0xFF1E5AA8),
+                          style: TextStyle(
+                            color: colors.primary,
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
                           ),
@@ -852,21 +893,22 @@ class ReceiptCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
       padding: EdgeInsets.zero,
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 22, 20, 10),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            const Text(
+            Text(
               'AMOUNT',
               style: TextStyle(
-                color: Color(0xFF5B6678),
+                color: colors.receiptTextSecondary,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: .96,
@@ -887,10 +929,10 @@ class ReceiptCard extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.baseline,
                     textBaseline: TextBaseline.alphabetic,
                     children: [
-                      const Text(
+                      Text(
                         'PHP',
                         style: TextStyle(
-                          color: Color(0xFF1B2433),
+                          color: colors.receiptTextPrimary,
                           fontSize: 16,
                           fontWeight: FontWeight.w600,
                         ),
@@ -916,15 +958,17 @@ class ReceiptCard extends StatelessWidget {
               statusChip!,
             ],
             const SizedBox(height: 16),
-            const SizedBox(
+            SizedBox(
               width: double.infinity,
               height: 1,
-              child: CustomPaint(painter: _ReceiptCardDividerPainter()),
+              child: CustomPaint(
+                painter: _ReceiptCardDividerPainter(colors.receiptSeparator),
+              ),
             ),
             const SizedBox(height: 6),
             for (var index = 0; index < rows.length; index++) ...[
-              if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
-              _row(rows[index]),
+              if (index > 0) Divider(height: 1, color: colors.divider),
+              _row(context, rows[index]),
             ],
           ],
         ),
@@ -932,13 +976,14 @@ class ReceiptCard extends StatelessWidget {
     );
   }
 
-  Widget _row(ReceiptRow row) {
-    const labelStyle = TextStyle(
-      color: Color(0xFF5B6678),
+  Widget _row(BuildContext context, ReceiptRow row) {
+    final colors = context.colors;
+    final labelStyle = TextStyle(
+      color: colors.receiptTextSecondary,
       fontSize: 14,
     );
     final valueStyle = TextStyle(
-      color: row.valueColor ?? const Color(0xFF1B2433),
+      color: row.valueColor ?? colors.receiptTextPrimary,
       fontSize: 14,
       fontWeight: FontWeight.w600,
     );
@@ -999,12 +1044,14 @@ class ReceiptCard extends StatelessWidget {
 }
 
 class _ReceiptCardDividerPainter extends CustomPainter {
-  const _ReceiptCardDividerPainter();
+  const _ReceiptCardDividerPainter(this.color);
+
+  final Color color;
 
   @override
   void paint(Canvas canvas, Size size) {
     final paint = Paint()
-      ..color = const Color(0xFFD5DCE7)
+      ..color = color
       ..strokeWidth = 1;
     const dashWidth = 5.0;
     const dashGap = 4.0;
@@ -1021,7 +1068,8 @@ class _ReceiptCardDividerPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _ReceiptCardDividerPainter oldDelegate) => false;
+  bool shouldRepaint(covariant _ReceiptCardDividerPainter oldDelegate) =>
+      color != oldDelegate.color;
 }
 
 class CardNumberStyles {
@@ -1376,7 +1424,7 @@ class SearchField extends StatelessWidget {
           ),
           focusedBorder: OutlineInputBorder(
             borderRadius: BorderRadius.circular(radius),
-            borderSide: BorderSide(color: context.colors.brand),
+            borderSide: BorderSide(color: context.colors.primary, width: 1.5),
           ),
         ),
       ),
@@ -1707,7 +1755,7 @@ class EmptyState extends StatelessWidget {
               title!,
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: colors.textPrimary,
+                color: colors.tabTitleText,
                 fontWeight: FontWeight.w800,
                 fontSize: titleFontSize,
               ),
@@ -1718,7 +1766,7 @@ class EmptyState extends StatelessWidget {
             message,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: colors.textBody,
+              color: colors.navInactive,
               fontSize: messageFontSize ?? (card ? null : 13),
             ),
           ),
@@ -1905,10 +1953,14 @@ class ConfirmDialog extends StatelessWidget {
     String? note,
   }) {
     final hasSummary = rows != null || note != null;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return showDialog<bool>(
       context: context,
-      barrierColor:
-          hasSummary ? context.colors.modalScrim.withValues(alpha: .55) : null,
+      barrierColor: isDark
+          ? context.colors.modalScrim.withValues(alpha: .6)
+          : hasSummary
+              ? context.colors.modalScrim.withValues(alpha: .55)
+              : null,
       animationStyle: hasSummary || danger && icon != null
           ? _dangerAnimationStyle(context)
           : null,
@@ -2025,7 +2077,7 @@ class ConfirmDialog extends StatelessWidget {
           style: FilledButton.styleFrom(
             backgroundColor:
                 danger ? context.colors.danger : context.colors.brand,
-            foregroundColor: context.colors.onHeader,
+            foregroundColor: context.colors.onPrimary,
             minimumSize: const Size(64, 52),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(actionRadius),
@@ -2037,7 +2089,7 @@ class ConfirmDialog extends StatelessWidget {
                   height: 18,
                   child: CircularProgressIndicator(
                     strokeWidth: 2,
-                    color: context.colors.onHeader,
+                    color: context.colors.onPrimary,
                   ),
                 )
               : Text(confirmLabel),
@@ -2361,39 +2413,40 @@ class NotificationsEmptyState extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
         Container(
           width: 72,
           height: 72,
-          decoration: const BoxDecoration(
-            color: Color(0xFFE8F0FB),
+          decoration: BoxDecoration(
+            color: colors.receiptBrandBg,
             shape: BoxShape.circle,
           ),
           alignment: Alignment.center,
-          child: const Icon(
+          child: Icon(
             AppIcons.bell,
-            color: Color(0xFF1E5AA8),
+            color: colors.brand,
             size: 32,
           ),
         ),
         const SizedBox(height: 16),
-        const Text(
+        Text(
           'No notifications yet',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFF1B2433),
+            color: colors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
         const SizedBox(height: 6),
-        const Text(
+        Text(
           "We'll tell you when an allowance is released.",
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFF5B6678),
+            color: colors.textBody,
             fontSize: 14,
           ),
         ),
@@ -2809,10 +2862,10 @@ class AppHeader extends StatelessWidget {
                                     width: 8,
                                     height: 8,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFFA52A2A),
+                                      color: context.colors.dangerText,
                                       shape: BoxShape.circle,
                                       border: Border.all(
-                                        color: Colors.white,
+                                        color: context.colors.surface,
                                         width: 1.5,
                                       ),
                                     ),
@@ -2898,14 +2951,15 @@ class AppBottomNav extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        border: Border(top: BorderSide(color: Color(0xFFE3E8EF))),
+      decoration: BoxDecoration(
+        color: colors.navFill,
+        border: Border(top: BorderSide(color: colors.navBorder)),
         boxShadow: [
           BoxShadow(
-            color: Color(0x0F123F86),
-            offset: Offset(0, -4),
+            color: colors.navShadow,
+            offset: const Offset(0, -4),
             blurRadius: 16,
           ),
         ],
@@ -2948,7 +3002,8 @@ class _AppBottomNavItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final color = selected ? const Color(0xFF1E5AA8) : const Color(0xFF5B6678);
+    final colors = context.colors;
+    final color = selected ? colors.navActive : colors.navInactive;
     return Semantics(
       button: true,
       selected: selected,
@@ -2974,9 +3029,7 @@ class _AppBottomNavItem extends StatelessWidget {
                       width: 64,
                       height: 32,
                       decoration: BoxDecoration(
-                        color: selected
-                            ? const Color(0xFFE8F0FB)
-                            : Colors.transparent,
+                        color: selected ? colors.navPill : Colors.transparent,
                         borderRadius: BorderRadius.circular(16),
                       ),
                       alignment: Alignment.center,
@@ -3697,18 +3750,17 @@ class PrimaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final foreground = foregroundColor ?? context.colors.onHeader;
+    final colors = context.colors;
+    final foreground = foregroundColor ?? colors.onPrimary;
     final style = ElevatedButton.styleFrom(
-      backgroundColor: backgroundColor ??
-          (isDark ? context.colors.header : context.colors.brand),
+      backgroundColor: backgroundColor ?? colors.primary,
       foregroundColor: foreground,
       disabledBackgroundColor: disabledBackgroundColor,
       disabledForegroundColor: disabledForegroundColor,
       minimumSize: Size.fromHeight(minHeight),
       elevation: shadow ? 5 : 0,
       shadowColor: shadow
-          ? (backgroundColor ?? context.colors.brand).withValues(alpha: .24)
+          ? (backgroundColor ?? colors.primary).withValues(alpha: .24)
           : null,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(borderRadius),
@@ -3825,9 +3877,10 @@ class SecondaryButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final color = danger
-        ? dangerTextColor ?? context.colors.danger
-        : foregroundColor ?? context.colors.textPrimary;
+        ? dangerTextColor ?? colors.danger
+        : foregroundColor ?? colors.secondaryButtonText;
     return ConstrainedBox(
       constraints: BoxConstraints(minHeight: minHeight),
       child: SizedBox(
@@ -3836,9 +3889,9 @@ class SecondaryButton extends StatelessWidget {
           onPressed: loading ? null : onPressed,
           style: OutlinedButton.styleFrom(
             foregroundColor: color,
+            backgroundColor: Colors.transparent,
             side: BorderSide(
-              color: borderColor ??
-                  (danger ? context.colors.danger : context.colors.border),
+              color: borderColor ?? (danger ? colors.danger : colors.border),
             ),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(borderRadius),
@@ -4067,7 +4120,7 @@ class TxTile extends StatelessWidget {
                       color: context.colors.textPrimary)),
               const SizedBox(height: 2),
               Text(
-                tx.subtitle,
+                displayWalletTransactionSubtitle(tx),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: TextStyle(fontSize: 11, color: secondaryTextColor),
@@ -4384,11 +4437,73 @@ class StatusChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
+    var effectiveColor = color;
+    var effectiveBackground = bg ?? colors.chipReceivedBg;
+    var effectiveBorder = borderColor;
+
+    if (Theme.of(context).brightness == Brightness.dark) {
+      final normalizedLabel = label.toLowerCase();
+      final isReceived = normalizedLabel.contains('received') ||
+          color == colors.chipReceivedText ||
+          bg == colors.chipReceivedBg ||
+          color == AppColors.light.successBannerText ||
+          color == AppColors.light.receiptSuccessText ||
+          color == AppColors.light.successText ||
+          bg == AppColors.light.receiptSuccessBg ||
+          bg == AppColors.light.successBg;
+      final isCancelled = normalizedLabel.contains('cancel') ||
+          color == colors.chipCancelledText ||
+          bg == colors.chipCancelledBg ||
+          color == AppColors.light.errorBannerText ||
+          color == AppColors.light.dangerText ||
+          bg == AppColors.light.errorBannerBg ||
+          bg == AppColors.light.dangerBg;
+      final isWaiting = normalizedLabel.contains('waiting') ||
+          normalizedLabel.contains('pending') ||
+          normalizedLabel.contains('release pending') ||
+          color == colors.chipWaitingText ||
+          bg == colors.chipWaitingBg ||
+          color == AppColors.light.warningText ||
+          bg == AppColors.light.warningBg;
+      final isProgram = bg == AppColors.light.brandTint ||
+          bg == AppColors.light.receiptBrandBg ||
+          bg == colors.chipProgramBg;
+      final isNeutral = normalizedLabel.contains('no payout waiting') ||
+          normalizedLabel.contains('no budget') ||
+          bg == AppColors.light.borderSoft ||
+          bg == AppColors.light.filterCountBackground ||
+          bg == colors.chipNeutralBg;
+
+      if (isReceived) {
+        effectiveColor = colors.chipReceivedText;
+        effectiveBackground = colors.chipReceivedBg;
+        effectiveBorder = null;
+      } else if (isCancelled) {
+        effectiveColor = colors.chipCancelledText;
+        effectiveBackground = colors.chipCancelledBg;
+        effectiveBorder = null;
+      } else if (isWaiting) {
+        effectiveColor = colors.chipWaitingText;
+        effectiveBackground = colors.chipWaitingBg;
+        effectiveBorder = null;
+      } else if (isProgram) {
+        effectiveColor = colors.chipProgramText;
+        effectiveBackground = colors.chipProgramBg;
+        effectiveBorder = null;
+      } else if (isNeutral) {
+        effectiveColor = colors.chipNeutralText;
+        effectiveBackground = colors.chipNeutralBg;
+        effectiveBorder = null;
+      }
+    }
+
     return Container(
       padding: padding,
       decoration: BoxDecoration(
-        color: bg ?? context.colors.successBg,
-        border: borderColor == null ? null : Border.all(color: borderColor!),
+        color: effectiveBackground,
+        border:
+            effectiveBorder == null ? null : Border.all(color: effectiveBorder),
         borderRadius: BorderRadius.circular(borderRadius),
       ),
       child: Text(label,
@@ -4399,7 +4514,7 @@ class StatusChip extends StatelessWidget {
               fontSize: fontSize,
               fontWeight: FontWeight.w800,
               letterSpacing: letterSpacing,
-              color: color)),
+              color: effectiveColor)),
     );
   }
 }
@@ -4420,12 +4535,13 @@ class ClaimQrPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final received = claim.isReceived;
     final voided = claim.isVoided;
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.qrFrame,
         borderRadius: BorderRadius.circular(frameRadius),
         border: Border.all(color: context.colors.borderSoft),
       ),
@@ -4441,13 +4557,13 @@ class ClaimQrPanel extends StatelessWidget {
                 version: QrVersions.auto,
                 size: size,
                 gapless: true,
-                eyeStyle: const QrEyeStyle(
+                eyeStyle: QrEyeStyle(
                   eyeShape: QrEyeShape.square,
-                  color: Color(0xFF1A2530),
+                  color: colors.qrModule,
                 ),
-                dataModuleStyle: const QrDataModuleStyle(
+                dataModuleStyle: QrDataModuleStyle(
                   dataModuleShape: QrDataModuleShape.square,
-                  color: Color(0xFF1A2530),
+                  color: colors.qrModule,
                 ),
               ),
             ),
@@ -4457,10 +4573,10 @@ class ClaimQrPanel extends StatelessWidget {
             SelectableText(
               claim.token,
               textAlign: TextAlign.center,
-              style: const TextStyle(
+              style: TextStyle(
                   fontSize: 10,
                   letterSpacing: .5,
-                  color: AppTheme.textMuted,
+                  color: colors.textHint,
                   fontFamily: 'monospace'),
             ),
           ],
@@ -4482,22 +4598,23 @@ void showAppSnackBar(
   SnackBarAction? action,
   ScaffoldMessengerState? messenger,
 }) {
+  final colors = context.colors;
   final (backgroundColor, foregroundColor, borderColor, icon) = switch (type) {
     AppSnackBarType.success => (
-        const Color(0xFFE5F8F0),
-        const Color(0xFF08734D),
+        colors.successBg,
+        colors.successText,
         null,
         AppIcons.checkCircle,
       ),
     AppSnackBarType.error => (
-        const Color(0xFFFDECEC),
-        const Color(0xFFA52A2A),
-        const Color(0xFFF0B8B8),
+        colors.dangerBg,
+        colors.dangerText,
+        colors.dangerBorder,
         AppIcons.error,
       ),
     AppSnackBarType.info => (
-        const Color(0xFFEAF2FE),
-        const Color(0xFF1E5AA8),
+        colors.brandTint,
+        colors.primary,
         null,
         AppIcons.info,
       ),

@@ -41,6 +41,42 @@ void main() {
       expect(titleText.style, profileStyle);
     }
   });
+
+  testWidgets('screen titles start at x=20 in a centered Column',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const titles = [
+      'Transaction history',
+      'My Payouts',
+      'Profile',
+      'Manage Scholars',
+      'Payout Monitor',
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Column(
+            children: [
+              for (final title in titles)
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 20),
+                  child: TabTitle(title: title),
+                ),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    for (final title in titles) {
+      expect(tester.getTopLeft(find.text(title)).dx, 20, reason: title);
+    }
+  });
 }
 
 Future<void> _pumpScreen(

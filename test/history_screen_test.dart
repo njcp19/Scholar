@@ -74,7 +74,7 @@ void main() {
       find.text('- PHP 500.00').first,
     );
     expect(withdrawAmount.style?.color, const Color(0xFF1B2433));
-    expect(find.text('To GCash'), findsNWidgets(2));
+    expect(find.text('Completed'), findsNWidgets(6));
     expect(find.text('Test Scholar'), findsNothing);
   });
 

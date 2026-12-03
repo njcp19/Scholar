@@ -183,9 +183,9 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
                   hintText: 'Search scholar name',
                   radius: 16,
                   minHeight: 48,
-                  hintColor: const Color(0xFF5B6678),
-                  iconColor: const Color(0xFF5B6678),
-                  borderColor: const Color(0xFFE3E8EF),
+                  hintColor: context.colors.hintContrast,
+                  iconColor: context.colors.hintContrast,
+                  borderColor: context.colors.border,
                   onChanged: (value) => setState(() => _query = value),
                   suffixIcon: _query.isEmpty
                       ? null
@@ -201,8 +201,8 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
                 const SizedBox(height: 10),
                 Text(
                   '${_visibleScholars.length} SCHOLARS',
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.textBody,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: 0.06,
@@ -210,15 +210,15 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
                 ),
                 const SizedBox(height: 8),
                 if (_scholars.isEmpty && _error == null)
-                  const AppCard(
+                  AppCard(
                     radius: 22,
                     shadow: false,
-                    borderColor: Color(0xFFE3E8EF),
+                    borderColor: context.colors.border,
                     child: EmptyState(
                       icon: AppIcons.users,
                       iconContainerSize: 72,
                       iconSize: 28,
-                      iconColor: Color(0xFF1E5AA8),
+                      iconColor: context.colors.brand,
                       titleFontSize: 20,
                       messageFontSize: 14,
                       title: 'No scholars found',
@@ -229,12 +229,12 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
                   AppCard(
                     radius: 22,
                     shadow: false,
-                    borderColor: const Color(0xFFE3E8EF),
+                    borderColor: context.colors.border,
                     child: EmptyState(
                       icon: AppIcons.search,
                       iconContainerSize: 72,
                       iconSize: 28,
-                      iconColor: const Color(0xFF1E5AA8),
+                      iconColor: context.colors.brand,
                       titleFontSize: 20,
                       messageFontSize: 14,
                       title: 'No matching scholars',
@@ -253,17 +253,17 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
                       vertical: 2,
                       horizontal: 16,
                     ),
-                    backgroundColor: Colors.white,
-                    borderColor: const Color(0xFFE3E8EF),
+                    backgroundColor: context.colors.surface,
+                    borderColor: context.colors.border,
                     child: Column(
                       children: [
                         for (var index = 0;
                             index < _visibleScholars.length;
                             index++) ...[
                           if (index > 0)
-                            const Divider(
+                            Divider(
                               height: 1,
-                              color: Color(0xFFEEF1F6),
+                              color: context.colors.borderSoft,
                             ),
                           _scholarCard(_visibleScholars[index]),
                         ],
@@ -336,11 +336,11 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
         children: [
           CircleAvatar(
             radius: 22,
-            backgroundColor: const Color(0xFFFFF3D6),
+            backgroundColor: context.colors.avatarTint,
             child: Text(
               scholar.name.isNotEmpty ? scholar.name[0].toUpperCase() : '?',
-              style: const TextStyle(
-                color: Color(0xFF7A4E00),
+              style: TextStyle(
+                color: context.colors.avatarText,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -367,8 +367,8 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
                     program,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF5B6678),
+                    style: TextStyle(
+                      color: context.colors.textBody,
                       fontSize: 12,
                     ),
                   ),
@@ -476,7 +476,7 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
       key: ValueKey('scholarship-chip-$scholarId'),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F0FB),
+        color: context.colors.brandTint,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
@@ -484,8 +484,8 @@ class _ManageScholarsScreenState extends State<ManageScholarsScreen> {
         maxLines: 2,
         softWrap: true,
         overflow: TextOverflow.ellipsis,
-        style: const TextStyle(
-          color: Color(0xFF174A8C),
+        style: TextStyle(
+          color: context.colors.brandTintText,
           fontSize: 12,
           fontWeight: FontWeight.w600,
         ),

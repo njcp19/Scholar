@@ -37,7 +37,7 @@ class FundTopUpReceiptScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return ReceiptLayout(
       heading: 'Funds allocated',
-      caption: 'Simulation - no real money moved',
+      caption: 'Added to the payout fund.',
       allocationReceipt: true,
       amount: data.amount,
       shareSubject: 'Allocate Funds receipt',

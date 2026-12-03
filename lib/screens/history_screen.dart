@@ -144,8 +144,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
           padding: EdgeInsets.only(top: index == 0 ? 14 : 12, bottom: 8),
           child: Text(
             groups.keys.elementAt(index).toUpperCase(),
-            style: const TextStyle(
-              color: Color(0xFF5B6678),
+            style: TextStyle(
+              color: context.colors.receiptTextSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.72,
@@ -164,13 +164,13 @@ class _HistoryScreenState extends State<HistoryScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       child: Column(
         children: [
           for (var index = 0; index < transactions.length; index++) ...[
-            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            if (index > 0) Divider(height: 1, color: context.colors.borderSoft),
             _transactionRow(transactions[index], programName),
           ],
         ],
@@ -187,14 +187,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
       return displayWalletTransactionDetails(transaction.subtitle.trim());
     }
 
-    const cashOutPrefix = 'Cash-out to ';
-    if (transaction.title
-        .toLowerCase()
-        .startsWith(cashOutPrefix.toLowerCase())) {
-      final account = transaction.title.substring(cashOutPrefix.length).trim();
-      if (account.isNotEmpty) return 'To $account';
-    }
-    return displayWalletTransactionDetails(transaction.subtitle.trim());
+    return displayWalletTransactionSubtitle(transaction);
   }
 
   Widget _transactionRow(
@@ -214,15 +207,17 @@ class _HistoryScreenState extends State<HistoryScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color:
-                  isCredit ? const Color(0xFFE3F6EC) : const Color(0xFFE8F0FB),
+              color: isCredit
+                  ? context.colors.receiptSuccessBg
+                  : context.colors.receiptBrandBg,
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
             child: Icon(
               isCredit ? AppIcons.arrowDown : Icons.arrow_upward,
-              color:
-                  isCredit ? const Color(0xFF0F7B4F) : const Color(0xFF1E5AA8),
+              color: isCredit
+                  ? context.colors.receiptSuccessText
+                  : context.colors.brand,
               size: 20,
             ),
           ),
@@ -235,8 +230,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   isCredit ? 'Allowance received' : 'Withdraw Allowance',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF1B2433),
+                  style: TextStyle(
+                    color: context.colors.receiptTextPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -246,8 +241,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                   _transactionCaption(transaction, programName),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -271,8 +266,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                       maxLines: 1,
                       style: TextStyle(
                         color: isCredit
-                            ? const Color(0xFF0F7B4F)
-                            : const Color(0xFF1B2433),
+                            ? context.colors.receiptSuccessText
+                            : context.colors.receiptTextPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -283,8 +278,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
                 Text(
                   statusLabel,
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -305,8 +300,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
       constraints: const BoxConstraints(minHeight: 76),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3E8EF)),
+        color: context.colors.surface,
+        border: Border.all(color: context.colors.border),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -317,8 +312,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
             label,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF5B6678),
+            style: TextStyle(
+              color: context.colors.receiptTextSecondary,
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.66,
@@ -364,34 +359,34 @@ class _HistoryScreenState extends State<HistoryScreen> {
       _Filter.all => (
           'LOADED RECEIVED',
           '+ PHP ${fmtPhp(credits)}',
-          const Color(0xFF0F7B4F),
+          context.colors.receiptSuccessText,
         ),
       _Filter.credit => (
           'LOADED RECEIVED',
           '+ PHP ${fmtPhp(credits)}',
-          const Color(0xFF0F7B4F),
+          context.colors.receiptSuccessText,
         ),
       _Filter.debit => (
           'LOADED WITHDRAWN',
           '- PHP ${fmtPhp(debits)}',
-          const Color(0xFF1B2433),
+          context.colors.receiptTextPrimary,
         ),
     };
     final right = switch (_filter) {
       _Filter.all => (
           'LOADED WITHDRAWN',
           '- PHP ${fmtPhp(debits)}',
-          const Color(0xFF1B2433),
+          context.colors.receiptTextPrimary,
         ),
       _Filter.credit => (
           'PAYOUTS LOADED',
           '$receivedCount',
-          const Color(0xFF1B2433),
+          context.colors.receiptTextPrimary,
         ),
       _Filter.debit => (
           'WITHDRAWALS LOADED',
           '$withdrawCount',
-          const Color(0xFF1B2433),
+          context.colors.receiptTextPrimary,
         ),
     };
 
@@ -430,14 +425,14 @@ class _HistoryScreenState extends State<HistoryScreen> {
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE8F0FB),
+              decoration: BoxDecoration(
+                color: context.colors.receiptBrandBg,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: const Icon(
+              child: Icon(
                 AppIcons.receipt,
-                color: Color(0xFF1E5AA8),
+                color: context.colors.brand,
                 size: 30,
               ),
             ),
@@ -445,8 +440,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF1B2433),
+              style: TextStyle(
+                color: context.colors.receiptTextPrimary,
                 fontSize: 18,
                 fontWeight: FontWeight.w700,
               ),
@@ -455,8 +450,8 @@ class _HistoryScreenState extends State<HistoryScreen> {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF5B6678),
+              style: TextStyle(
+                color: context.colors.receiptTextSecondary,
                 fontSize: 14,
               ),
             ),
@@ -535,7 +530,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
     };
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       body: SafeArea(
         top: true,
         bottom: false,
@@ -563,7 +558,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
                         padding: const EdgeInsets.only(bottom: 24),
                         children: [
                           Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
+                            padding: const EdgeInsets.symmetric(horizontal: 20),
                             child: _summaryCard(_selectedTypeRows),
                           ),
                           Padding(

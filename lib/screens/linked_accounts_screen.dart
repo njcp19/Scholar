@@ -105,11 +105,14 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
   }
 
   Future<void> _add() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final added = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: context.colors.surface.withValues(alpha: 0),
-      barrierColor: context.colors.scanGradientStart.withValues(alpha: .64),
+      barrierColor: isDark
+          ? context.colors.modalScrim.withValues(alpha: .6)
+          : context.colors.scanGradientStart.withValues(alpha: .64),
       builder: (_) => const _AddAccountSheet(),
     );
     if (added == true) {
@@ -128,15 +131,12 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
     final details = lastFour.isEmpty
         ? account.accountName
         : '${account.accountName} - $lastFour';
-    const blue = Color(0xFF1E5AA8);
-    const gold = Color(0xFF8A5A00);
     return AppCard(
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor:
-          isDefault ? const Color(0xFF1E5AA8) : const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: isDefault ? context.colors.brand : context.colors.border,
       borderWidth: isDefault ? 1.5 : 1,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
@@ -145,14 +145,16 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color:
-                  isDefault ? const Color(0xFFFFF3D6) : const Color(0xFFE8F0FB),
+              color: isDefault
+                  ? context.colors.avatarBackground
+                  : context.colors.navPill,
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
             child: Icon(
               AppIcons.bankAccount,
-              color: isDefault ? gold : blue,
+              color:
+                  isDefault ? context.colors.accentGold : context.colors.brand,
               size: 22,
             ),
           ),
@@ -165,8 +167,8 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
                   account.providerLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF1B2433),
+                  style: TextStyle(
+                    color: context.colors.tabTitleText,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -176,8 +178,8 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
                   details,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -188,13 +190,13 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
             Container(
               padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 10),
               decoration: BoxDecoration(
-                color: const Color(0xFFE8F0FB),
+                color: context.colors.navPill,
                 borderRadius: BorderRadius.circular(10),
               ),
-              child: const Text(
+              child: Text(
                 'Default',
                 style: TextStyle(
-                  color: Color(0xFF174A8C),
+                  color: context.colors.brandTintText,
                   fontSize: 12,
                   fontWeight: FontWeight.w700,
                 ),
@@ -221,11 +223,14 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFF5F7FA),
+                      color: context.colors.background,
                       borderRadius: BorderRadius.circular(14),
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(AppIcons.menu, color: Color(0xFF5B6678)),
+                    child: Icon(
+                      AppIcons.menu,
+                      color: context.colors.receiptTextSecondary,
+                    ),
                   ),
                 ),
               ),
@@ -270,7 +275,7 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
             TextButton(
               onPressed: () => _remove(account),
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFFA32117),
+                foregroundColor: context.colors.errorBannerText,
                 minimumSize: const Size(48, 48),
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 tapTargetSize: MaterialTapTargetSize.padded,
@@ -285,14 +290,14 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
     );
   }
 
-  Widget _emptyState() {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: 52, horizontal: 12),
+  Widget _emptyState(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 52, horizontal: 12),
       child: EmptyState(
         icon: AppIcons.bankAccount,
         iconContainerSize: 72,
         iconSize: 26,
-        iconColor: Color(0xFF1E5AA8),
+        iconColor: context.colors.brand,
         titleFontSize: 20,
         messageFontSize: 14,
         title: 'No linked accounts',
@@ -368,10 +373,10 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
                     ),
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
                     children: [
-                      const Text(
-                        'Your linked accounts for allowance payments.',
+                      Text(
+                        'Accounts you can withdraw to.',
                         style: TextStyle(
-                          color: Color(0xFF4A5568),
+                          color: context.colors.textBody,
                           fontSize: 13,
                           height: 1.5,
                         ),
@@ -410,7 +415,7 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
                       else if (_error != null)
                         _errorCard()
                       else if (_accounts.isEmpty)
-                        _emptyState()
+                        _emptyState(context)
                       else
                         for (var index = 0;
                             index < _accounts.length;

@@ -171,11 +171,13 @@ class _CashoutScreenState extends State<CashoutScreen> {
 
     final idempotencyKey = _cashoutKeyFor(amount, acc.id);
     FocusManager.instance.primaryFocus?.unfocus();
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final ok = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
-      barrierColor: const Color(0x73121F33),
+      barrierColor:
+          context.colors.modalScrim.withValues(alpha: isDark ? .6 : .45),
       builder: (sheetContext) => _CashoutReviewSheet(
         amount: fmtPhp(amount),
         destination: '${acc.providerLabel} ${acc.masked}',
@@ -250,18 +252,18 @@ class _CashoutScreenState extends State<CashoutScreen> {
     return Padding(
       padding: const EdgeInsets.only(left: 20),
       child: Material(
-        color: Colors.white,
-        shape: const CircleBorder(
-          side: BorderSide(color: Color(0xFFE3E8EF)),
+        color: context.colors.surface,
+        shape: CircleBorder(
+          side: BorderSide(color: context.colors.border),
         ),
         child: IconButton(
           onPressed: () => Navigator.maybePop(context),
           tooltip: 'Back',
           constraints: const BoxConstraints.tightFor(width: 44, height: 44),
           padding: EdgeInsets.zero,
-          icon: const Icon(
+          icon: Icon(
             AppIcons.back,
-            color: Color(0xFF1B2433),
+            color: context.colors.tabTitleText,
             size: 20,
           ),
         ),
@@ -424,8 +426,8 @@ class _CashoutScreenState extends State<CashoutScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       onTap: _accounts.length > 1 ? _selectAccount : null,
       child: Row(
@@ -434,21 +436,21 @@ class _CashoutScreenState extends State<CashoutScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF3D6),
+              color: context.colors.avatarBackground,
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
-            child: Icon(icon, color: const Color(0xFF8A5A00), size: 22),
+            child: Icon(icon, color: context.colors.accentGold, size: 22),
           ),
           const SizedBox(width: 12),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'To linked account',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -457,8 +459,8 @@ class _CashoutScreenState extends State<CashoutScreen> {
                   '${account.accountName} - $lastFour',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF1B2433),
+                  style: TextStyle(
+                    color: context.colors.tabTitleText,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),
@@ -470,7 +472,7 @@ class _CashoutScreenState extends State<CashoutScreen> {
           TextButton(
             onPressed: _manageAccounts,
             style: TextButton.styleFrom(
-              foregroundColor: const Color(0xFF1E5AA8),
+              foregroundColor: context.colors.brand,
               padding: EdgeInsets.zero,
               minimumSize: const Size(44, 44),
               tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -496,16 +498,16 @@ class _CashoutScreenState extends State<CashoutScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'AMOUNT (PHP)',
             style: TextStyle(
-              color: Color(0xFF5B6678),
+              color: context.colors.receiptTextSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: .96,
@@ -526,25 +528,25 @@ class _CashoutScreenState extends State<CashoutScreen> {
                 ),
               ],
               textAlign: TextAlign.left,
-              style: const TextStyle(
-                color: Color(0xFF1B2433),
+              style: TextStyle(
+                color: context.colors.tabTitleText,
                 fontSize: 26,
                 fontWeight: FontWeight.w700,
               ),
               decoration: InputDecoration(
                 hintText: '0.00',
-                hintStyle: const TextStyle(color: Color(0xFF9AA5B5)),
+                hintStyle: TextStyle(color: context.colors.hint),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 16),
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
-                  borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                  borderSide: BorderSide(color: context.colors.border),
                 ),
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide(
                     color: error == null
-                        ? const Color(0xFFD5DCE7)
-                        : const Color(0xFFB42318),
+                        ? context.colors.border
+                        : context.colors.danger,
                     width: error == null ? 1 : 1.5,
                   ),
                 ),
@@ -552,8 +554,8 @@ class _CashoutScreenState extends State<CashoutScreen> {
                   borderRadius: BorderRadius.circular(16),
                   borderSide: BorderSide(
                     color: error == null
-                        ? const Color(0xFF1E5AA8)
-                        : const Color(0xFFB42318),
+                        ? context.colors.brand
+                        : context.colors.danger,
                     width: 1.5,
                   ),
                 ),
@@ -564,8 +566,8 @@ class _CashoutScreenState extends State<CashoutScreen> {
             const SizedBox(height: 6),
             Text(
               error,
-              style: const TextStyle(
-                color: Color(0xFFA32117),
+              style: TextStyle(
+                color: context.colors.errorBannerText,
                 fontSize: 12,
               ),
             ),
@@ -617,11 +619,13 @@ class _CashoutScreenState extends State<CashoutScreen> {
       child: OutlinedButton(
         onPressed: onPressed,
         style: OutlinedButton.styleFrom(
-          foregroundColor:
-              selected ? const Color(0xFF123F86) : const Color(0xFF1B2433),
-          backgroundColor: selected ? const Color(0xFFE8F0FB) : Colors.white,
+          foregroundColor: selected
+              ? context.colors.brandTintText
+              : context.colors.tabTitleText,
+          backgroundColor:
+              selected ? context.colors.navPill : context.colors.surface,
           side: BorderSide(
-            color: selected ? const Color(0xFF1E5AA8) : const Color(0xFFD5DCE7),
+            color: selected ? context.colors.brand : context.colors.border,
           ),
           padding: const EdgeInsets.symmetric(horizontal: 16),
           minimumSize: const Size(0, 40),
@@ -941,21 +945,6 @@ class _CashoutScreenState extends State<CashoutScreen> {
                   ),
                   padding: const EdgeInsets.fromLTRB(20, 16, 20, 100),
                   children: [
-                    const InfoBanner(
-                      icon: AppIcons.info,
-                      leading: SizedBox.shrink(),
-                      leadingSpacing: 0,
-                      message: 'This is a simulation. No real money is sent.',
-                      backgroundColor: Color(0xFFE8F0FB),
-                      textColor: Color(0xFF1E5AA8),
-                      padding:
-                          EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-                      borderRadius: 22,
-                      fontSize: 14,
-                      textWeight: FontWeight.w500,
-                      textHeight: 1.4,
-                    ),
-                    const SizedBox(height: 12),
                     if (_loading)
                       _loadingSkeleton(context)
                     else ...[
@@ -1008,10 +997,10 @@ class _CashoutScreenState extends State<CashoutScreen> {
               minHeight: 56,
               borderRadius: 18,
               fontSize: 16,
-              backgroundColor: const Color(0xFF1E5AA8),
-              foregroundColor: Colors.white,
-              disabledBackgroundColor: const Color(0xFF9DB8DD),
-              disabledForegroundColor: Colors.white,
+              backgroundColor: context.colors.brand,
+              foregroundColor: context.colors.onPrimary,
+              disabledBackgroundColor: context.colors.brandTint,
+              disabledForegroundColor: context.colors.brandTintText,
             ),
           ),
         ],
@@ -1080,19 +1069,19 @@ class CashoutBalanceHeroCard extends StatelessWidget {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       padding: const EdgeInsets.all(18),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          const Text(
+          Text(
             'AVAILABLE BALANCE',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF5B6678),
+              color: context.colors.receiptTextSecondary,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: .96,
@@ -1108,10 +1097,10 @@ class CashoutBalanceHeroCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.baseline,
               textBaseline: TextBaseline.alphabetic,
               children: [
-                const Text(
+                Text(
                   'PHP',
                   style: TextStyle(
-                    color: Color(0xFF1B2433),
+                    color: context.colors.tabTitleText,
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1125,8 +1114,8 @@ class CashoutBalanceHeroCard extends StatelessWidget {
                       maxLines: 1,
                       softWrap: false,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF1B2433),
+                      style: TextStyle(
+                        color: context.colors.tabTitleText,
                         fontSize: 32,
                         fontWeight: FontWeight.w700,
                       ),
@@ -1159,15 +1148,15 @@ class _CashoutReviewSheet extends StatelessWidget {
     required this.onConfirm,
   });
 
-  Widget _detailRow(String label, String value) {
+  Widget _detailRow(BuildContext context, String label, String value) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
       child: Row(
         children: [
           Text(
             label,
-            style: const TextStyle(
-              color: Color(0xFF5B6678),
+            style: TextStyle(
+              color: context.colors.receiptTextSecondary,
               fontSize: 14,
             ),
           ),
@@ -1178,8 +1167,8 @@ class _CashoutReviewSheet extends StatelessWidget {
               maxLines: 2,
               overflow: TextOverflow.ellipsis,
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                color: Color(0xFF1B2433),
+              style: TextStyle(
+                color: context.colors.tabTitleText,
                 fontSize: 14,
                 fontWeight: FontWeight.w600,
               ),
@@ -1198,13 +1187,13 @@ class _CashoutReviewSheet extends StatelessWidget {
           reduceMotion ? Duration.zero : const Duration(milliseconds: 180),
       padding: EdgeInsets.only(bottom: MediaQuery.viewInsetsOf(context).bottom),
       child: Container(
-        decoration: const BoxDecoration(
-          color: Colors.white,
-          borderRadius: BorderRadius.vertical(top: Radius.circular(28)),
+        decoration: BoxDecoration(
+          color: context.colors.surface,
+          borderRadius: const BorderRadius.vertical(top: Radius.circular(28)),
           boxShadow: [
             BoxShadow(
-              color: Color(0x1F123F86),
-              offset: Offset(0, -8),
+              color: context.colors.cardShadow,
+              offset: const Offset(0, -8),
               blurRadius: 24,
             ),
           ],
@@ -1222,26 +1211,26 @@ class _CashoutReviewSheet extends StatelessWidget {
                     width: 40,
                     height: 4,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD5DCE7),
+                      color: context.colors.sheetHandle,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                 ),
                 const SizedBox(height: 16),
-                const Text(
+                Text(
                   'Review withdrawal',
                   style: TextStyle(
-                    color: Color(0xFF1B2433),
+                    color: context.colors.tabTitleText,
                     fontSize: 18,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 const SizedBox(height: 14),
-                const Text(
+                Text(
                   'YOU ARE WITHDRAWING',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .96,
@@ -1253,10 +1242,10 @@ class _CashoutReviewSheet extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.baseline,
                   textBaseline: TextBaseline.alphabetic,
                   children: [
-                    const Text(
+                    Text(
                       'PHP',
                       style: TextStyle(
-                        color: Color(0xFF1B2433),
+                        color: context.colors.tabTitleText,
                         fontSize: 16,
                         fontWeight: FontWeight.w600,
                       ),
@@ -1269,8 +1258,8 @@ class _CashoutReviewSheet extends StatelessWidget {
                           amount,
                           maxLines: 1,
                           softWrap: false,
-                          style: const TextStyle(
-                            color: Color(0xFF1B2433),
+                          style: TextStyle(
+                            color: context.colors.tabTitleText,
                             fontSize: 36,
                             fontWeight: FontWeight.w700,
                           ),
@@ -1282,7 +1271,7 @@ class _CashoutReviewSheet extends StatelessWidget {
                 const SizedBox(height: 14),
                 Container(
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F7FA),
+                    color: context.colors.background,
                     borderRadius: BorderRadius.circular(18),
                   ),
                   padding: const EdgeInsets.symmetric(
@@ -1291,20 +1280,20 @@ class _CashoutReviewSheet extends StatelessWidget {
                   ),
                   child: Column(
                     children: [
-                      _detailRow('To', destination),
-                      const Divider(height: 1, color: Color(0xFFEEF1F6)),
-                      _detailRow('Account name', accountName),
-                      const Divider(height: 1, color: Color(0xFFEEF1F6)),
-                      _detailRow('Balance after', 'PHP $balanceAfter'),
+                      _detailRow(context, 'To', destination),
+                      Divider(height: 1, color: context.colors.borderSoft),
+                      _detailRow(context, 'Account name', accountName),
+                      Divider(height: 1, color: context.colors.borderSoft),
+                      _detailRow(context, 'Balance after', 'PHP $balanceAfter'),
                     ],
                   ),
                 ),
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'You will confirm with your fingerprint or face.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                     height: 1.5,
                   ),
@@ -1319,9 +1308,9 @@ class _CashoutReviewSheet extends StatelessWidget {
                         child: OutlinedButton(
                           onPressed: onBack,
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: const Color(0xFF1E5AA8),
-                            side: const BorderSide(color: Color(0xFFC9D3E3)),
+                            backgroundColor: context.colors.surface,
+                            foregroundColor: context.colors.brand,
+                            side: BorderSide(color: context.colors.border),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
                             ),
@@ -1346,8 +1335,8 @@ class _CashoutReviewSheet extends StatelessWidget {
                         fontSize: 16,
                         iconSize: 22,
                         iconSpacing: 8,
-                        backgroundColor: const Color(0xFF1E5AA8),
-                        foregroundColor: Colors.white,
+                        backgroundColor: context.colors.brand,
+                        foregroundColor: context.colors.onPrimary,
                       ),
                     ),
                   ],

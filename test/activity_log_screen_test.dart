@@ -153,7 +153,7 @@ void main() {
       expect(cancelledChip, findsOneWidget);
       expect(
         tester.widget<StatusChip>(cancelledChip).color,
-        const Color(0xFFA32117),
+        theme.extension<AppColors>()!.errorBannerText,
       );
       expect(
         find.descendant(

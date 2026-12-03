@@ -83,6 +83,7 @@ void main() {
       findsNothing,
     );
     expect(find.textContaining('Alex Scholar - 9012'), findsOneWidget);
+    expect(find.text('Accounts you can withdraw to.'), findsOneWidget);
     expect(find.textContaining('Maya'), findsOneWidget);
     expect(find.textContaining('9012'), findsOneWidget);
     expect(find.text('Default'), findsOneWidget);

@@ -299,7 +299,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       radius: 22,
       shadow: false,
       padding: const EdgeInsets.all(16),
-      borderColor: const Color(0xFFE3E8EF),
+      borderColor: colors.border,
       onTap: _openScholarshipPrograms,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -454,18 +454,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                   alignment: Alignment.centerRight,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: const Color(0xFFEEF1F6),
+                      color: context.colors.filterCountBackground,
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: const Padding(
-                      padding: EdgeInsets.symmetric(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(
                         horizontal: 10,
                         vertical: 5,
                       ),
                       child: Text(
                         'No budget',
                         style: TextStyle(
-                          color: Color(0xFF4A5568),
+                          color: context.colors.textBody,
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
                         ),
@@ -517,10 +517,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             key: ValueKey('admin-program-progress-${budget.programName}'),
             value: progress,
             minHeight: 6,
-            backgroundColor: const Color(0xFFE3E8EF),
-            valueColor: const AlwaysStoppedAnimation<Color>(
-              Color(0xFF1E5AA8),
-            ),
+            backgroundColor: colors.border,
+            valueColor: AlwaysStoppedAnimation<Color>(colors.brand),
           ),
         ),
       ],
@@ -565,7 +563,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
   }
 
   Widget _statDivider(BuildContext context) =>
-      Container(width: 1, color: const Color(0xFFEEF1F6));
+      Container(width: 1, color: context.colors.borderSoft);
 
   Widget _statsCard(BuildContext context) {
     return AppCard(
@@ -573,7 +571,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       radius: 22,
       shadow: false,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
-      borderColor: const Color(0xFFE3E8EF),
+      borderColor: context.colors.border,
       child: IntrinsicHeight(
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -671,8 +669,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: _quickActionTile(
               context,
               icon: AppIcons.calendar,
-              tileColor: const Color(0xFFE8F0FB),
-              iconColor: const Color(0xFF1E5AA8),
+              tileColor: context.colors.brandTint,
+              iconColor: context.colors.brand,
               title: 'Payout events',
               onTap: _openPayoutEvents,
             ),
@@ -682,8 +680,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: _quickActionTile(
               context,
               icon: AppIcons.chart,
-              tileColor: const Color(0xFFE3F6EC),
-              iconColor: const Color(0xFF0F7B4F),
+              tileColor: context.colors.successBg,
+              iconColor: context.colors.successText,
               title: 'Reports',
               onTap: _openReports,
             ),
@@ -693,8 +691,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: _quickActionTile(
               context,
               icon: AppIcons.clock,
-              tileColor: const Color(0xFFEEF1F6),
-              iconColor: const Color(0xFF5B6678),
+              tileColor: context.colors.filterCountBackground,
+              iconColor: context.colors.textBody,
               title: 'Activity log',
               onTap: _openActivityLog,
             ),
@@ -704,8 +702,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: _quickActionTile(
               context,
               icon: AppIcons.bankAccount,
-              tileColor: const Color(0xFFFFF3D6),
-              iconColor: const Color(0xFF8A5A00),
+              tileColor: context.colors.goldTint,
+              iconColor: context.colors.goldTintText,
               title: 'Funding',
               onTap: _openFundingAccount,
             ),
@@ -726,8 +724,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return AppCard(
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 4),
       radius: 18,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       borderWidth: 1,
       shadow: false,
       onTap: onTap,
@@ -771,19 +769,20 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     final received = batchClaims.where((claim) => claim.isReceived).length;
     final waiting = batchClaims.where((claim) => claim.isPending).length;
     final cancelled = batchClaims.where((claim) => claim.isVoided).length;
+    final colors = context.colors;
     String? status;
-    Color statusColor = const Color(0xFF7A4E00);
-    Color statusBackground = const Color(0xFFFFF1D0);
+    Color statusColor = colors.warningText;
+    Color statusBackground = colors.warningBg;
     if (received == batchClaims.length) {
       status = 'Completed';
-      statusColor = const Color(0xFF0F6B45);
-      statusBackground = const Color(0xFFE3F6EC);
+      statusColor = colors.successText;
+      statusBackground = colors.successBg;
     } else if (waiting > 0) {
       status = 'In progress';
     } else if (cancelled == batchClaims.length) {
       status = 'Cancelled';
-      statusColor = const Color(0xFFA32117);
-      statusBackground = const Color(0xFFFDE8E6);
+      statusColor = colors.dangerText;
+      statusBackground = colors.dangerBg;
     }
 
     final first = batchClaims.first;
@@ -791,7 +790,7 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       radius: 22,
       shadow: false,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
-      borderColor: const Color(0xFFE3E8EF),
+      borderColor: colors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -837,8 +836,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             '${batchClaims.length == 1 ? 'recipient' : 'recipients'}',
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF5B6678),
+            style: TextStyle(
+              color: colors.textBody,
               fontSize: 13,
             ),
           ),
@@ -848,17 +847,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
             child: LinearProgressIndicator(
               value: received / batchClaims.length,
               minHeight: 8,
-              backgroundColor: const Color(0xFFE3E8EF),
-              valueColor: const AlwaysStoppedAnimation<Color>(
-                Color(0xFF0F7B4F),
-              ),
+              backgroundColor: colors.border,
+              valueColor: AlwaysStoppedAnimation<Color>(colors.successText),
             ),
           ),
           const SizedBox(height: 6),
           Text(
             '$received of ${batchClaims.length} received',
-            style: const TextStyle(
-              color: Color(0xFF5B6678),
+            style: TextStyle(
+              color: colors.textBody,
               fontSize: 12,
             ),
           ),
@@ -882,18 +879,18 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
               width: 44,
               height: 44,
               decoration: BoxDecoration(
-                color: const Color(0xFFFFF3D6),
+                color: context.colors.avatarTint,
                 shape: BoxShape.circle,
                 border: Border.all(
-                  color: const Color(0xFFDDA33B),
+                  color: context.colors.accentGold,
                   width: 2,
                 ),
               ),
               alignment: Alignment.center,
               child: Text(
                 initial,
-                style: const TextStyle(
-                  color: Color(0xFF7A4E00),
+                style: TextStyle(
+                  color: context.colors.avatarText,
                   fontSize: 17,
                   fontWeight: FontWeight.w700,
                 ),
@@ -905,12 +902,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  const Text(
+                  Text(
                     'Welcome back',
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: TextStyle(
-                      color: Color(0xFF5B6678),
+                      color: context.colors.textBody,
                       fontSize: 12,
                     ),
                   ),
@@ -918,8 +915,8 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     name,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF1B2433),
+                    style: TextStyle(
+                      color: context.colors.textPrimary,
                       fontSize: 17,
                       fontWeight: FontWeight.w700,
                     ),
@@ -941,9 +938,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                     children: [
                       Container(
                         decoration: BoxDecoration(
-                          color: Colors.white,
+                          color: context.colors.surface,
                           shape: BoxShape.circle,
-                          border: Border.all(color: const Color(0xFFE3E8EF)),
+                          border: Border.all(color: context.colors.border),
                         ),
                         child: IconButton(
                           onPressed: _showNotifications,
@@ -952,9 +949,9 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             width: 44,
                             height: 44,
                           ),
-                          icon: const Icon(
+                          icon: Icon(
                             AppIcons.bell,
-                            color: Color(0xFF1E5AA8),
+                            color: context.colors.brand,
                             size: 20,
                           ),
                         ),
@@ -967,9 +964,12 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                             width: 8,
                             height: 8,
                             decoration: BoxDecoration(
-                              color: const Color(0xFFA52A2A),
+                              color: context.colors.danger,
                               shape: BoxShape.circle,
-                              border: Border.all(color: Colors.white, width: 1),
+                              border: Border.all(
+                                color: context.colors.surface,
+                                width: 1,
+                              ),
                             ),
                           ),
                         ),

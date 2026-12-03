@@ -32,40 +32,40 @@ Future<bool?> showRegistrationDecisionDialog(
         'They will be able to receive allowances once their account is active.',
         'Approve',
         AppIcons.check,
-        const Color(0xFFE5F8F0),
-        const Color(0xFF08734D),
-        const Color(0xFFF2FBF7),
-        const Color(0xFF1E5AA8),
+        context.colors.successBg,
+        context.colors.successText,
+        context.colors.successBg,
+        context.colors.brand,
       ),
     VerificationStatus.underReview => (
         'Mark as under review?',
         'The scholar stays pending while you check the details.',
         'Mark under review',
         AppIcons.eye,
-        const Color(0xFFEAF2FE),
-        const Color(0xFF1E5AA8),
-        const Color(0xFFF4F8FE),
-        const Color(0xFF1E5AA8),
+        context.colors.brandTint,
+        context.colors.brand,
+        context.colors.brandTint,
+        context.colors.brand,
       ),
     VerificationStatus.needsInfo => (
         'Request more information?',
         'Your review note will be shown to the scholar.',
         'Send request',
         AppIcons.error,
-        const Color(0xFFFFF6E3),
-        const Color(0xFF8A5A00),
-        const Color(0xFFFFFBF2),
-        const Color(0xFF1E5AA8),
+        context.colors.warningBg,
+        context.colors.warningText,
+        context.colors.warningBg,
+        context.colors.brand,
       ),
     VerificationStatus.rejected => (
         'Reject this registration?',
         'Your review note will be shown to the scholar.',
         'Reject',
         AppIcons.cancel,
-        const Color(0xFFFDECEC),
-        const Color(0xFFB83232),
-        const Color(0xFFFFF4F4),
-        const Color(0xFFC41E1E),
+        context.colors.dangerBg,
+        context.colors.dangerText,
+        context.colors.dangerBg,
+        context.colors.dangerButtonFill,
       ),
     VerificationStatus.pending => throw ArgumentError.value(
         status,
@@ -78,7 +78,11 @@ Future<bool?> showRegistrationDecisionDialog(
       status == VerificationStatus.rejected;
   return showDialog<bool>(
     context: context,
-    barrierColor: noteDecision ? const Color(0x8C0E1A2E) : null,
+    barrierColor: noteDecision
+        ? context.colors.dialogBarrier.withValues(
+            alpha: Theme.of(context).brightness == Brightness.dark ? .6 : .55,
+          )
+        : null,
     builder: (_) => _RegistrationDecisionDialog(
       title: title,
       scholarName: scholarName,
@@ -136,7 +140,7 @@ class _RegistrationDecisionDialog extends StatelessWidget {
   }
 
   Widget _buildNoteDialog(BuildContext context) {
-    const textColor = Color(0xFF1B2433);
+    final colors = context.colors;
     final isReject = confirmLabel == 'Reject';
 
     void confirm() {
@@ -159,7 +163,7 @@ class _RegistrationDecisionDialog extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.all(24),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(28),
         ),
         child: SingleChildScrollView(
@@ -169,17 +173,17 @@ class _RegistrationDecisionDialog extends StatelessWidget {
             children: [
               Text(
                 title,
-                style: const TextStyle(
-                  color: textColor,
+                style: TextStyle(
+                  color: colors.tabTitleText,
                   fontSize: 20,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               const SizedBox(height: 8),
-              const Text(
+              Text(
                 'Tell the scholar what to fix. They will see this note.',
                 style: TextStyle(
-                  color: Color(0xFF4A5568),
+                  color: colors.textBody,
                   fontSize: 14,
                   height: 1.55,
                 ),
@@ -189,8 +193,8 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                 if (scholarName.isNotEmpty)
                   Text(
                     scholarName,
-                    style: const TextStyle(
-                      color: Color(0xFF5B6678),
+                    style: TextStyle(
+                      color: colors.navInactive,
                       fontSize: 12,
                       fontWeight: FontWeight.w600,
                     ),
@@ -198,8 +202,8 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                 if (message.isNotEmpty)
                   Text(
                     message,
-                    style: const TextStyle(
-                      color: Color(0xFF5B6678),
+                    style: TextStyle(
+                      color: colors.navInactive,
                       fontSize: 12,
                     ),
                   ),
@@ -214,14 +218,14 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                   maxLines: null,
                   minLines: null,
                   textAlignVertical: TextAlignVertical.top,
-                  style: const TextStyle(
-                    color: textColor,
+                  style: TextStyle(
+                    color: colors.textPrimary,
                     fontSize: 14,
                   ),
                   decoration: InputDecoration(
                     hintText: 'Write a note',
-                    hintStyle: const TextStyle(
-                      color: Color(0xFF8A94A6),
+                    hintStyle: TextStyle(
+                      color: colors.hintContrast,
                       fontSize: 14,
                     ),
                     contentPadding: const EdgeInsets.symmetric(
@@ -230,20 +234,20 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                     ),
                     border: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFC9D3E3),
+                      borderSide: BorderSide(
+                        color: colors.receiptSecondaryBorder,
                       ),
                     ),
                     enabledBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: Color(0xFFC9D3E3),
+                      borderSide: BorderSide(
+                        color: colors.receiptSecondaryBorder,
                       ),
                     ),
                     focusedBorder: OutlineInputBorder(
                       borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(
-                        color: Color(0xFF1E5AA8),
+                      borderSide: BorderSide(
+                        color: colors.brand,
                         width: 1.5,
                       ),
                     ),
@@ -252,10 +256,10 @@ class _RegistrationDecisionDialog extends StatelessWidget {
               ),
               if (showSelfieInfo) ...[
                 const SizedBox(height: 8),
-                const Text(
+                Text(
                   'The scholar will also be asked for a new selfie.',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: colors.navInactive,
                     fontSize: 12,
                   ),
                 ),
@@ -267,10 +271,10 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                   key: const ValueKey('decision-confirm'),
                   onPressed: confirm,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: isReject
-                        ? const Color(0xFFB42318)
-                        : const Color(0xFF1E5AA8),
-                    foregroundColor: Colors.white,
+                    backgroundColor:
+                        isReject ? colors.payoutCancelFill : colors.brand,
+                    foregroundColor:
+                        isReject ? colors.dangerActionText : colors.onPrimary,
                     elevation: 0,
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
@@ -278,8 +282,9 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                   ),
                   child: Text(
                     confirmLabel,
-                    style: const TextStyle(
-                      color: Colors.white,
+                    style: TextStyle(
+                      color:
+                          isReject ? colors.dangerActionText : colors.onPrimary,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -293,17 +298,17 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                   key: const ValueKey('decision-cancel'),
                   onPressed: () => Navigator.pop(context, false),
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFF1E5AA8),
-                    side: const BorderSide(color: Color(0xFFC9D3E3)),
+                    backgroundColor: colors.surface,
+                    foregroundColor: colors.brand,
+                    side: BorderSide(color: colors.receiptSecondaryBorder),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(16),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Cancel',
                     style: TextStyle(
-                      color: Color(0xFF1E5AA8),
+                      color: colors.brand,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -318,7 +323,7 @@ class _RegistrationDecisionDialog extends StatelessWidget {
   }
 
   Widget _buildConfirmationDialog(BuildContext context) {
-    const textColor = Color(0xFF1A2530);
+    final colors = context.colors;
     final innerWidth = MediaQuery.sizeOf(context).width - 24 * 2 - 22 * 2;
 
     return Dialog(
@@ -329,7 +334,7 @@ class _RegistrationDecisionDialog extends StatelessWidget {
         width: double.infinity,
         padding: const EdgeInsets.fromLTRB(22, 28, 22, 22),
         decoration: BoxDecoration(
-          color: Colors.white,
+          color: colors.surface,
           borderRadius: BorderRadius.circular(28),
         ),
         child: Column(
@@ -361,8 +366,8 @@ class _RegistrationDecisionDialog extends StatelessWidget {
             Text(
               title,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: textColor,
+              style: TextStyle(
+                color: colors.textPrimary,
                 fontSize: 22,
                 fontWeight: FontWeight.w800,
                 letterSpacing: -0.3,
@@ -376,7 +381,7 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFF5F7FA),
+                    color: colors.background,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   child: Text(
@@ -384,8 +389,8 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     textAlign: TextAlign.center,
-                    style: const TextStyle(
-                      color: textColor,
+                    style: TextStyle(
+                      color: colors.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w700,
                     ),
@@ -397,8 +402,8 @@ class _RegistrationDecisionDialog extends StatelessWidget {
             Text(
               message,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF4A5568),
+              style: TextStyle(
+                color: colors.textBody,
                 fontSize: 14,
                 height: 1.5,
               ),
@@ -409,14 +414,14 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                 padding:
                     const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                 decoration: BoxDecoration(
-                  color: const Color(0xFFEAF2FE),
+                  color: colors.brandTint,
                   borderRadius: BorderRadius.circular(14),
                 ),
-                child: const Text(
+                child: Text(
                   'The scholar will also be asked for a new selfie.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
-                    color: Color(0xFF123F86),
+                    color: colors.brandTintText,
                     fontSize: 13,
                     fontWeight: FontWeight.w600,
                   ),
@@ -434,10 +439,10 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                       key: const ValueKey('decision-cancel'),
                       onPressed: () => Navigator.pop(context, false),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: textColor,
-                        side: const BorderSide(
-                          color: Color(0xFFE3E8EF),
+                        backgroundColor: colors.surface,
+                        foregroundColor: colors.textPrimary,
+                        side: BorderSide(
+                          color: colors.border,
                           width: 1,
                         ),
                         padding: const EdgeInsets.symmetric(horizontal: 8),
@@ -445,12 +450,12 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Cancel',
                         maxLines: 1,
                         softWrap: false,
                         style: TextStyle(
-                          color: textColor,
+                          color: colors.textPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -478,7 +483,9 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                       onPressed: () => Navigator.pop(context, true),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: confirmColor,
-                        foregroundColor: Colors.white,
+                        foregroundColor: confirmLabel == 'Reject'
+                            ? colors.dangerActionText
+                            : colors.onPrimary,
                         elevation: 0,
                         padding: const EdgeInsets.symmetric(horizontal: 8),
                         shape: RoundedRectangleBorder(
@@ -489,8 +496,10 @@ class _RegistrationDecisionDialog extends StatelessWidget {
                         confirmLabel,
                         maxLines: 1,
                         softWrap: false,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: confirmLabel == 'Reject'
+                              ? colors.dangerActionText
+                              : colors.onPrimary,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),
@@ -727,9 +736,8 @@ AppBar _registrationAppBar(
   bool detail = false,
 }) =>
     AppBar(
-      backgroundColor:
-          detail ? const Color(0xFFF5F7FA) : context.colors.background,
-      foregroundColor: context.colors.textPrimary,
+      backgroundColor: context.colors.background,
+      foregroundColor: context.colors.tabTitleText,
       surfaceTintColor: detail ? Colors.transparent : context.colors.background,
       elevation: 0,
       centerTitle: true,
@@ -743,12 +751,10 @@ AppBar _registrationAppBar(
           style: IconButton.styleFrom(
             fixedSize: const Size.square(44),
             padding: EdgeInsets.zero,
-            backgroundColor: detail ? Colors.white : context.colors.surface,
-            foregroundColor:
-                detail ? const Color(0xFF1B2433) : context.colors.textPrimary,
+            backgroundColor: context.colors.surface,
+            foregroundColor: context.colors.tabTitleText,
             side: BorderSide(
-              color:
-                  detail ? const Color(0xFFE3E8EF) : context.colors.borderSoft,
+              color: detail ? context.colors.border : context.colors.borderSoft,
             ),
             shape: const CircleBorder(),
           ),
@@ -758,7 +764,7 @@ AppBar _registrationAppBar(
       title: Text(
         title,
         style: TextStyle(
-          color: detail ? const Color(0xFF1B2433) : context.colors.textPrimary,
+          color: context.colors.tabTitleText,
           fontSize: detail ? 18 : 17,
           fontWeight: detail ? FontWeight.w700 : FontWeight.w800,
         ),
@@ -866,10 +872,10 @@ class RegistrationIdPhotoSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        const Text(
+        Text(
           'ID PHOTO',
           style: TextStyle(
-            color: Color(0xFF5B6678),
+            color: context.colors.navInactive,
             fontSize: 12,
             fontWeight: FontWeight.w700,
             letterSpacing: 0.96,
@@ -877,12 +883,13 @@ class RegistrationIdPhotoSection extends StatelessWidget {
         ),
         const SizedBox(height: 8),
         _card(
+          context,
           child: path == null || path!.isEmpty
-              ? const Center(
+              ? Center(
                   child: Text(
                     'No ID uploaded',
                     style: TextStyle(
-                      color: Color(0xFF5B6678),
+                      color: context.colors.navInactive,
                       fontSize: 14,
                     ),
                   ),
@@ -891,18 +898,18 @@ class RegistrationIdPhotoSection extends StatelessWidget {
                   future: signedUrl,
                   builder: (context, snapshot) {
                     if (snapshot.connectionState != ConnectionState.done) {
-                      return const Center(
+                      return Center(
                         child: CircularProgressIndicator(
-                          color: Color(0xFF1E5AA8),
+                          color: context.colors.brand,
                           strokeWidth: 2,
                         ),
                       );
                     }
                     if (snapshot.hasError || snapshot.data == null) {
-                      return const Center(
+                      return Center(
                         child: Text(
                           'Could not load this ID photo.',
-                          style: TextStyle(color: Color(0xFF5B6678)),
+                          style: TextStyle(color: context.colors.textBody),
                         ),
                       );
                     }
@@ -912,10 +919,10 @@ class RegistrationIdPhotoSection extends StatelessWidget {
                       child: Image.network(
                         url,
                         fit: BoxFit.contain,
-                        errorBuilder: (_, __, ___) => const Center(
+                        errorBuilder: (_, __, ___) => Center(
                           child: Text(
                             'Could not load this ID photo.',
-                            style: TextStyle(color: Color(0xFF5B6678)),
+                            style: TextStyle(color: context.colors.textBody),
                           ),
                         ),
                       ),
@@ -927,12 +934,12 @@ class RegistrationIdPhotoSection extends StatelessWidget {
     );
   }
 
-  Widget _card({required Widget child}) => ClipRRect(
+  Widget _card(BuildContext context, {required Widget child}) => ClipRRect(
         borderRadius: BorderRadius.circular(18),
         child: Container(
           decoration: BoxDecoration(
-            color: const Color(0xFFF5F7FA),
-            border: Border.all(color: const Color(0xFFE3E8EF)),
+            color: context.colors.background,
+            border: Border.all(color: context.colors.border),
             borderRadius: BorderRadius.circular(18),
           ),
           child: AspectRatio(
@@ -951,10 +958,10 @@ class IdPhotoFullScreenViewer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.mediaViewerBackground,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.mediaViewerBackground,
+        foregroundColor: AppColors.mediaViewerControls,
         leading: IconButton(
           tooltip: 'Close',
           onPressed: () => Navigator.pop(context),
@@ -970,7 +977,7 @@ class IdPhotoFullScreenViewer extends StatelessWidget {
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => const Text(
               'Could not load this ID photo.',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppColors.mediaViewerControls),
             ),
           ),
         ),
@@ -1090,7 +1097,7 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
     return Column(
       children: [
         if (divider)
-          const Divider(height: 1, thickness: 1, color: Color(0xFFEEF1F6)),
+          Divider(height: 1, thickness: 1, color: context.colors.borderSoft),
         Padding(
           padding: const EdgeInsets.symmetric(vertical: 11),
           child: Row(
@@ -1100,8 +1107,8 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                 flex: 4,
                 child: Text(
                   label,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.navInactive,
                     fontSize: 14,
                   ),
                 ),
@@ -1113,8 +1120,8 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                   value,
                   textAlign: TextAlign.right,
                   softWrap: true,
-                  style: const TextStyle(
-                    color: Color(0xFF1B2433),
+                  style: TextStyle(
+                    color: context.colors.tabTitleText,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -1163,26 +1170,26 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
       user.scholarshipName.isNotEmpty &&
       hasSelfie;
 
-  Widget _identityAvatar() {
+  Widget _identityAvatar(BuildContext context) {
     final path = widget.user.selfiePath;
     final initials = Container(
       width: 72,
       height: 72,
       padding: const EdgeInsets.all(2),
-      decoration: const BoxDecoration(
+      decoration: BoxDecoration(
         shape: BoxShape.circle,
         border: Border.fromBorderSide(
-          BorderSide(color: Color(0xFF1E5AA8), width: 2),
+          BorderSide(color: context.colors.brand, width: 2),
         ),
       ),
       child: ClipOval(
         child: ColoredBox(
-          color: const Color(0xFFE8F0FB),
+          color: context.colors.receiptBrandBg,
           child: Center(
             child: Text(
               widget.user.initials,
-              style: const TextStyle(
-                color: Color(0xFF123F86),
+              style: TextStyle(
+                color: context.colors.brandTintText,
                 fontSize: 22,
                 fontWeight: FontWeight.w700,
               ),
@@ -1202,8 +1209,8 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
             child: Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE8F0FB),
+              decoration: BoxDecoration(
+                color: context.colors.receiptBrandBg,
                 shape: BoxShape.circle,
               ),
             ),
@@ -1222,10 +1229,10 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
             width: 72,
             height: 72,
             padding: const EdgeInsets.all(2),
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               border: Border.fromBorderSide(
-                BorderSide(color: Color(0xFF1E5AA8), width: 2),
+                BorderSide(color: context.colors.brand, width: 2),
               ),
             ),
             child: ClipOval(
@@ -1268,7 +1275,7 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
     ];
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       appBar: _registrationAppBar(
         context,
         title: 'Registration',
@@ -1283,12 +1290,12 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
             children: [
               AppCard(
                 radius: 20,
-                backgroundColor: Colors.white,
-                borderColor: const Color(0xFFE3E8EF),
+                backgroundColor: context.colors.surface,
+                borderColor: context.colors.border,
                 padding: const EdgeInsets.all(16),
                 child: Row(
                   children: [
-                    _identityAvatar(),
+                    _identityAvatar(context),
                     const SizedBox(width: 14),
                     Expanded(
                       child: Column(
@@ -1298,8 +1305,8 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                             u.fullName,
                             maxLines: 2,
                             overflow: TextOverflow.ellipsis,
-                            style: const TextStyle(
-                              color: Color(0xFF1B2433),
+                            style: TextStyle(
+                              color: context.colors.tabTitleText,
                               fontSize: 17,
                               fontWeight: FontWeight.w700,
                             ),
@@ -1310,10 +1317,10 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                                 ? 'Pending review'
                                 : status.label,
                             color: status == VerificationStatus.pending
-                                ? const Color(0xFF7A4E00)
+                                ? context.colors.warningText
                                 : _statusColor(context, status),
                             bg: status == VerificationStatus.pending
-                                ? const Color(0xFFFFF1D0)
+                                ? context.colors.warningBg
                                 : _statusBackground(context, status),
                             borderRadius: 12,
                             fontSize: 12,
@@ -1333,8 +1340,8 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
               const SizedBox(height: 12),
               AppCard(
                 radius: 20,
-                backgroundColor: Colors.white,
-                borderColor: const Color(0xFFE3E8EF),
+                backgroundColor: context.colors.surface,
+                borderColor: context.colors.border,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
                   vertical: 4,
@@ -1387,7 +1394,8 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(6),
                       ),
-                      side: const BorderSide(color: Color(0xFFD5DCE7)),
+                      side: BorderSide(
+                          color: context.colors.signupProgressInactive),
                       visualDensity: VisualDensity.compact,
                     ),
                   ),
@@ -1415,8 +1423,8 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                 const SizedBox(height: 4),
                 AppCard(
                   radius: 20,
-                  backgroundColor: Colors.white,
-                  borderColor: const Color(0xFFE3E8EF),
+                  backgroundColor: context.colors.surface,
+                  borderColor: context.colors.border,
                   padding: const EdgeInsets.symmetric(
                     horizontal: 16,
                     vertical: 14,
@@ -1424,10 +1432,10 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'NOTES (OPTIONAL)',
                         style: TextStyle(
-                          color: Color(0xFF5B6678),
+                          color: context.colors.navInactive,
                           fontSize: 12,
                           fontWeight: FontWeight.w700,
                           letterSpacing: 0.96,
@@ -1438,19 +1446,19 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                         minLines: 2,
                         maxLines: 4,
                         controller: _notes,
-                        style: const TextStyle(
-                          color: Color(0xFF1B2433),
+                        style: TextStyle(
+                          color: context.colors.tabTitleText,
                           fontSize: 14,
                           height: 1.4,
                         ),
                         decoration: InputDecoration(
                           hintText: 'Add a note for the scholar',
-                          hintStyle: const TextStyle(
-                            color: Color(0xFF5B6678),
+                          hintStyle: TextStyle(
+                            color: context.colors.hintContrast,
                             fontSize: 14,
                           ),
                           filled: true,
-                          fillColor: Colors.white,
+                          fillColor: context.colors.surface,
                           alignLabelWithHint: true,
                           contentPadding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -1458,20 +1466,20 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                           ),
                           border: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFD5DCE7),
+                            borderSide: BorderSide(
+                              color: context.colors.signupProgressInactive,
                             ),
                           ),
                           enabledBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFFD5DCE7),
+                            borderSide: BorderSide(
+                              color: context.colors.signupProgressInactive,
                             ),
                           ),
                           focusedBorder: OutlineInputBorder(
                             borderRadius: BorderRadius.circular(14),
-                            borderSide: const BorderSide(
-                              color: Color(0xFF1E5AA8),
+                            borderSide: BorderSide(
+                              color: context.colors.brand,
                               width: 1.5,
                             ),
                           ),
@@ -1483,11 +1491,11 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                 const SizedBox(height: 8),
                 SwitchListTile.adaptive(
                   contentPadding: EdgeInsets.zero,
-                  activeThumbColor: const Color(0xFF1E5AA8),
-                  title: const Text(
+                  activeThumbColor: context.colors.brand,
+                  title: Text(
                     'Ask for a new selfie',
                     style: TextStyle(
-                      color: Color(0xFF1B2433),
+                      color: context.colors.tabTitleText,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -1498,12 +1506,12 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       : (value) => setState(() => _askForNewSelfie = value),
                 ),
                 if (!hasSelfie) ...[
-                  const Padding(
-                    padding: EdgeInsets.only(bottom: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
                     child: Text(
                       'A selfie is required before approval.',
                       style: TextStyle(
-                        color: Color(0xFF5B6678),
+                        color: context.colors.navInactive,
                         fontSize: 12.5,
                       ),
                     ),
@@ -1625,11 +1633,11 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       borderRadius: 18,
                       shadow: false,
                       backgroundColor: _canApprove(u, hasSelfie)
-                          ? const Color(0xFF1E5AA8)
-                          : const Color(0xFF9DB8DD),
-                      disabledBackgroundColor: const Color(0xFF9DB8DD),
-                      foregroundColor: Colors.white,
-                      disabledForegroundColor: Colors.white,
+                          ? context.colors.brand
+                          : context.colors.brandTint,
+                      disabledBackgroundColor: context.colors.brandTint,
+                      foregroundColor: context.colors.onPrimary,
+                      disabledForegroundColor: context.colors.brandTintText,
                       fontSize: 16,
                       onPressed: _canApprove(u, hasSelfie)
                           ? () => _decide(VerificationStatus.approved)
@@ -1641,7 +1649,7 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                       data: Theme.of(context).copyWith(
                         outlinedButtonTheme: OutlinedButtonThemeData(
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
+                            backgroundColor: context.colors.surface,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             textStyle: const TextStyle(
                               fontSize: 14,
@@ -1655,8 +1663,9 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                           Expanded(
                             child: SecondaryButton(
                               label: 'Request information',
-                              foregroundColor: const Color(0xFF1E5AA8),
-                              borderColor: const Color(0xFFC9D3E3),
+                              foregroundColor: context.colors.brand,
+                              borderColor:
+                                  context.colors.receiptSecondaryBorder,
                               minHeight: 52,
                               borderRadius: 18,
                               onPressed: _busy
@@ -1671,8 +1680,9 @@ class _RegistrationDetailState extends State<_RegistrationDetail> {
                             child: SecondaryButton(
                               label: 'Reject',
                               danger: true,
-                              dangerTextColor: const Color(0xFFA32117),
-                              borderColor: const Color(0xFFF0B8B2),
+                              dangerTextColor:
+                                  context.colors.dangerFeedbackText,
+                              borderColor: context.colors.dangerBorder,
                               minHeight: 52,
                               borderRadius: 18,
                               onPressed: _busy

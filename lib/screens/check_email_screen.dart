@@ -86,15 +86,16 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
     return 'Resend in $minutes:$seconds';
   }
 
-  Widget _message() {
+  Widget _message(BuildContext context) {
+    final colors = context.colors;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        const Text(
+        Text(
           'We sent a reset link to',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFF4A5568),
+            color: colors.textBody,
             fontSize: 14,
             height: 1.55,
           ),
@@ -102,19 +103,19 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
         Text(
           widget.email,
           textAlign: TextAlign.center,
-          style: const TextStyle(
-            color: Color(0xFF1B2433),
+          style: TextStyle(
+            color: colors.receiptTextPrimary,
             fontSize: 16,
             fontWeight: FontWeight.w700,
             height: 1.4,
           ),
         ),
         const SizedBox(height: 14),
-        const Text(
+        Text(
           'Cannot find it? Check your spam folder. The link expires after a short time.',
           textAlign: TextAlign.center,
           style: TextStyle(
-            color: Color(0xFF5B6678),
+            color: colors.receiptTextSecondary,
             fontSize: 13,
             height: 1.5,
           ),
@@ -162,7 +163,7 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
               label: _secondsRemaining == 0 ? 'Resend link' : _countdownLabel,
               onPressed: canResend ? _resend : null,
               foregroundColor: canResend ? colors.brand : colors.textBody,
-              borderColor: const Color(0xFFC9D3E3),
+              borderColor: colors.receiptSecondaryBorder,
               loading: _resending,
               minHeight: 52,
               borderRadius: 18,
@@ -206,8 +207,8 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
                         Container(
                           width: 88,
                           height: 88,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFE8F0FB),
+                          decoration: BoxDecoration(
+                            color: colors.receiptBrandBg,
                             shape: BoxShape.circle,
                           ),
                           alignment: Alignment.center,
@@ -218,17 +219,17 @@ class _CheckEmailScreenState extends State<CheckEmailScreen> {
                           ),
                         ),
                         const SizedBox(height: 22),
-                        const Text(
+                        Text(
                           'Check your email',
                           textAlign: TextAlign.center,
                           style: TextStyle(
-                            color: Color(0xFF1B2433),
+                            color: colors.receiptTextPrimary,
                             fontSize: 26,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 10),
-                        _message(),
+                        _message(context),
                       ],
                     ),
                   ),

@@ -140,8 +140,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         ? <Widget>[
             ProfileRow(
               icon: AppIcons.bankAccount,
-              iconBackground: const Color(0xFFFFF3D6),
-              iconForeground: const Color(0xFF8A5A00),
+              iconBackground: context.colors.avatarBackground,
+              iconForeground: context.colors.accentGold,
               label: 'Funding account',
               subtitle: 'Account used to allocate funds',
               trailing: _profileChevron(),
@@ -150,8 +150,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             ProfileRow(
               icon: AppIcons.award,
-              iconBackground: const Color(0xFFE8F0FB),
-              iconForeground: const Color(0xFF1E5AA8),
+              iconBackground: context.colors.navPill,
+              iconForeground: context.colors.brand,
               label: 'Scholarship Programs',
               subtitle: 'Manage options shown during Sign up',
               trailing: _profileChevron(),
@@ -160,8 +160,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
             ),
             ProfileRow(
               icon: AppIcons.clock,
-              iconBackground: const Color(0xFFEEF1F6),
-              iconForeground: const Color(0xFF4A5568),
+              iconBackground: context.colors.borderSoft,
+              iconForeground: context.colors.textBody,
               label: 'Activity log',
               subtitle: 'Review what happened in the system',
               trailing: _profileChevron(),
@@ -171,8 +171,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
         : <Widget>[
             ProfileRow(
               icon: AppIcons.link,
-              iconBackground: const Color(0xFFFFF3D6),
-              iconForeground: const Color(0xFF8A5A00),
+              iconBackground: context.colors.avatarBackground,
+              iconForeground: context.colors.accentGold,
               label: 'Linked accounts',
               subtitle: 'Accounts you withdraw your allowance to',
               trailing: _profileChevron(),
@@ -208,8 +208,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 children: [
                   ProfileRow(
                     icon: AppIcons.fingerprint,
-                    iconBackground: const Color(0xFFE8F0FB),
-                    iconForeground: const Color(0xFF1E5AA8),
+                    iconBackground: context.colors.navPill,
+                    iconForeground: context.colors.brand,
                     label: 'Biometric confirmation',
                     subtitle: isAdmin
                         ? 'Used to confirm disbursing and cancelling payouts'
@@ -222,14 +222,14 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   ProfileRow(
                     icon: AppIcons.lock,
-                    iconBackground: const Color(0xFFEEF1F6),
-                    iconForeground: const Color(0xFF4A5568),
+                    iconBackground: context.colors.borderSoft,
+                    iconForeground: context.colors.textBody,
                     label: 'Biometric login',
                     subtitle: 'Sign in with device biometrics',
                     trailing: Switch(
                       value: state.biometricEnabled,
-                      activeTrackColor: const Color(0xFF1E5AA8),
-                      activeThumbColor: Colors.white,
+                      activeTrackColor: context.colors.brand,
+                      activeThumbColor: context.colors.onPrimary,
                       onChanged: (enabled) async {
                         if (enabled) {
                           final ok = await _enableBiometricLogin();
@@ -245,13 +245,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                   ProfileRow(
                     icon: AppIcons.moon,
-                    iconBackground: const Color(0xFFEEF1F6),
-                    iconForeground: const Color(0xFF4A5568),
+                    iconBackground: context.colors.borderSoft,
+                    iconForeground: context.colors.textBody,
                     label: 'Dark mode',
                     trailing: Switch(
                       value: isDark,
-                      activeTrackColor: const Color(0xFF1E5AA8),
-                      activeThumbColor: Colors.white,
+                      activeTrackColor: context.colors.brand,
+                      activeThumbColor: context.colors.onPrimary,
                       onChanged: (enabled) => state.setThemeMode(
                         enabled ? ThemeMode.dark : ThemeMode.light,
                       ),
@@ -261,10 +261,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               ),
               if (!isAdmin) ...[
                 const SizedBox(height: 10),
-                const Text(
+                Text(
                   'To retake your selfie, ask the administrator.',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: context.colors.receiptTextSecondary,
                     fontSize: 12,
                     height: 1.5,
                   ),
@@ -276,17 +276,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 child: OutlinedButton(
                   onPressed: () => confirmLogout(context),
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: const Color(0xFFA32117),
-                    side: const BorderSide(color: Color(0xFFF0B8B2)),
+                    backgroundColor: context.colors.surface,
+                    foregroundColor: context.colors.errorBannerText,
+                    side: BorderSide(color: context.colors.dangerOutline),
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(18),
                     ),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Log out',
                     style: TextStyle(
-                      color: Color(0xFFA32117),
+                      color: context.colors.errorBannerText,
                       fontSize: 15,
                       fontWeight: FontWeight.w700,
                     ),
@@ -301,9 +301,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
     );
   }
 
-  Widget _profileChevron() => const Icon(
+  Widget _profileChevron() => Icon(
         AppIcons.chevronRight,
-        color: Color(0xFF5B6678),
+        color: context.colors.receiptTextSecondary,
         size: 20,
       );
 }
@@ -333,7 +333,7 @@ class ProfileIdentityCard extends StatelessWidget {
       radius: 28,
       shadow: false,
       backgroundColor: context.colors.surface,
-      borderColor: const Color(0xFFE3E8EF),
+      borderColor: context.colors.border,
       padding: const EdgeInsets.all(22),
       child: Column(
         children: [
@@ -341,14 +341,16 @@ class ProfileIdentityCard extends StatelessWidget {
             key: const ValueKey('profile_hero_avatar'),
             user: user,
             size: 88,
-            backgroundColor:
-                isAdmin ? const Color(0xFFFFF3D6) : const Color(0xFFE8F0FB),
-            initialsColor:
-                isAdmin ? const Color(0xFF7A4E00) : const Color(0xFF174A8C),
+            backgroundColor: isAdmin
+                ? context.colors.avatarBackground
+                : context.colors.navPill,
+            initialsColor: isAdmin
+                ? context.colors.warningText
+                : context.colors.brandTintText,
             initialsFontSize: 32,
             initialsFontWeight: FontWeight.w700,
             initialsOverride: initials,
-            borderColor: const Color(0xFFDDA33B),
+            borderColor: context.colors.balanceHeroEnd,
             borderWidth: 3,
           ),
           const SizedBox(height: 12),
@@ -381,23 +383,25 @@ class ProfileIdentityCard extends StatelessWidget {
             runSpacing: 6,
             children: [
               if (isAdmin)
-                const StatusChip(
+                StatusChip(
                   'Administrator',
-                  color: Color(0xFF174A8C),
-                  bg: Color(0xFFE8F0FB),
+                  color: context.colors.brandTintText,
+                  bg: context.colors.navPill,
                   borderRadius: 10,
-                  padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                   fontSize: 12,
                   letterSpacing: 0,
                 )
               else ...[
                 if (verified)
-                  const StatusChip(
+                  StatusChip(
                     'Verified',
-                    color: Color(0xFF0F6B45),
-                    bg: Color(0xFFE3F6EC),
+                    color: context.colors.successText,
+                    bg: context.colors.receiptSuccessBg,
                     borderRadius: 10,
-                    padding: EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
                     fontSize: 12,
                     letterSpacing: 0,
                   ),
@@ -424,7 +428,7 @@ class _ProfileProgramChip extends StatelessWidget {
       ),
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F0FB),
+        color: context.colors.navPill,
         borderRadius: BorderRadius.circular(10),
       ),
       child: Text(
@@ -432,8 +436,8 @@ class _ProfileProgramChip extends StatelessWidget {
         maxLines: 2,
         overflow: TextOverflow.ellipsis,
         textAlign: TextAlign.center,
-        style: const TextStyle(
-          color: Color(0xFF174A8C),
+        style: TextStyle(
+          color: context.colors.brandTintText,
           fontSize: 12,
           fontWeight: FontWeight.w700,
         ),
@@ -452,9 +456,7 @@ class ProfileSectionLabel extends StatelessWidget {
     return Text(
       label,
       style: TextStyle(
-        color: Theme.of(context).brightness == Brightness.dark
-            ? context.colors.textBody
-            : const Color(0xFF5B6678),
+        color: context.colors.receiptTextSecondary,
         fontSize: 12,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.72,
@@ -474,7 +476,7 @@ class ProfileListCard extends StatelessWidget {
       radius: 22,
       shadow: false,
       backgroundColor: context.colors.surface,
-      borderColor: const Color(0xFFE3E8EF),
+      borderColor: context.colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       child: Column(children: children),
     );
@@ -564,9 +566,9 @@ class ProfileRow extends StatelessWidget {
           ),
         ),
         if (showDivider)
-          const SizedBox(
+          SizedBox(
             height: 1,
-            child: ColoredBox(color: Color(0xFFEEF1F6)),
+            child: ColoredBox(color: context.colors.borderSoft),
           ),
       ],
     );
@@ -584,10 +586,8 @@ class _OnOffValue extends StatelessWidget {
       value ? 'On' : 'Off',
       style: TextStyle(
         color: value
-            ? const Color(0xFF0F6B45)
-            : Theme.of(context).brightness == Brightness.dark
-                ? context.colors.textBody
-                : const Color(0xFF5B6678),
+            ? context.colors.successText
+            : context.colors.receiptTextSecondary,
         fontSize: 12,
         fontWeight: FontWeight.w700,
       ),

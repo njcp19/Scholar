@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_theme.dart';
 import 'app_icons.dart';
 
 class DestructiveConfirmDialog extends StatelessWidget {
@@ -35,8 +36,11 @@ class DestructiveConfirmDialog extends StatelessWidget {
     Key? dismissButtonKey,
     Key? confirmButtonKey,
   }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return showDialog<bool>(
       context: context,
+      barrierColor:
+          isDark ? context.colors.modalScrim.withValues(alpha: .6) : null,
       builder: (_) => DestructiveConfirmDialog(
         title: title,
         message: message,
@@ -59,10 +63,14 @@ class DestructiveConfirmDialog extends StatelessWidget {
     Key? dismissButtonKey,
     Key? confirmButtonKey,
   }) {
+    final colors = context.colors;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return showDialog<bool>(
       context: context,
       barrierDismissible: true,
-      barrierColor: const Color(0x8C0E1A2E),
+      barrierColor: isDark
+          ? colors.modalScrim.withValues(alpha: .6)
+          : AppColors.light.dialogBarrier.withValues(alpha: 140 / 255),
       builder: (_) => _PayoutCancellationDialog(
         title: title,
         message: message,
@@ -76,10 +84,7 @@ class DestructiveConfirmDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const brandColor = Color(0xFF1E5AA8);
-    const dangerColor = Color(0xFFC41E1E);
-    const dangerIconColor = Color(0xFFA52A2A);
-    const softRed = Color(0xFFFDECEC);
+    final colors = context.colors;
 
     return Semantics(
       container: true,
@@ -94,11 +99,11 @@ class DestructiveConfirmDialog extends StatelessWidget {
             width: double.infinity,
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
-              color: Colors.white,
+              color: colors.surface,
               borderRadius: BorderRadius.circular(28),
               boxShadow: [
                 BoxShadow(
-                  color: Colors.black.withValues(alpha: .12),
+                  color: colors.dialogShadow,
                   blurRadius: 24,
                   offset: const Offset(0, 8),
                 ),
@@ -112,15 +117,15 @@ class DestructiveConfirmDialog extends StatelessWidget {
                   child: Container(
                     width: 56,
                     height: 56,
-                    decoration: const BoxDecoration(
-                      color: softRed,
+                    decoration: BoxDecoration(
+                      color: colors.dangerBg,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: Icon(
                       icon,
                       size: 26,
-                      color: dangerIconColor,
+                      color: colors.errorText,
                     ),
                   ),
                 ),
@@ -130,8 +135,8 @@ class DestructiveConfirmDialog extends StatelessWidget {
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                   textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xFF1A2530),
+                  style: TextStyle(
+                    color: colors.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                   ),
@@ -143,8 +148,8 @@ class DestructiveConfirmDialog extends StatelessWidget {
                     child: Text(
                       message,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
-                        color: Color(0xFF4A5568),
+                      style: TextStyle(
+                        color: colors.textSecondary,
                         fontSize: 14,
                         height: 1.45,
                       ),
@@ -162,9 +167,9 @@ class DestructiveConfirmDialog extends StatelessWidget {
                           key: dismissButtonKey,
                           onPressed: () => Navigator.pop(context, false),
                           style: OutlinedButton.styleFrom(
-                            backgroundColor: Colors.white,
-                            foregroundColor: brandColor,
-                            side: const BorderSide(color: Color(0xFFE3E8EF)),
+                            backgroundColor: colors.receiptSecondaryFill,
+                            foregroundColor: colors.primary,
+                            side: BorderSide(color: colors.border),
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(18),
@@ -174,8 +179,8 @@ class DestructiveConfirmDialog extends StatelessWidget {
                             dismissLabel,
                             maxLines: 1,
                             softWrap: false,
-                            style: const TextStyle(
-                              color: brandColor,
+                            style: TextStyle(
+                              color: colors.primary,
                               fontSize: 15,
                               fontWeight: FontWeight.w700,
                             ),
@@ -192,8 +197,8 @@ class DestructiveConfirmDialog extends StatelessWidget {
                           key: confirmButtonKey,
                           onPressed: () => Navigator.pop(context, true),
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: dangerColor,
-                            foregroundColor: Colors.white,
+                            backgroundColor: colors.dangerButtonFill,
+                            foregroundColor: colors.dangerActionText,
                             elevation: 0,
                             padding: const EdgeInsets.symmetric(horizontal: 8),
                             shape: RoundedRectangleBorder(
@@ -206,8 +211,8 @@ class DestructiveConfirmDialog extends StatelessWidget {
                               confirmLabel,
                               maxLines: 1,
                               softWrap: false,
-                              style: const TextStyle(
-                                color: Colors.white,
+                              style: TextStyle(
+                                color: colors.dangerActionText,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -266,6 +271,7 @@ class _PayoutCancellationDialogState extends State<_PayoutCancellationDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Semantics(
       container: true,
       label: widget.semanticsLabel,
@@ -286,7 +292,7 @@ class _PayoutCancellationDialogState extends State<_PayoutCancellationDialog> {
               width: double.infinity,
               padding: const EdgeInsets.all(24),
               decoration: BoxDecoration(
-                color: Colors.white,
+                color: colors.surface,
                 borderRadius: BorderRadius.circular(28),
               ),
               child: Column(
@@ -298,14 +304,14 @@ class _PayoutCancellationDialogState extends State<_PayoutCancellationDialog> {
                     child: Container(
                       width: 56,
                       height: 56,
-                      decoration: const BoxDecoration(
-                        color: Color(0xFFFDE8E6),
+                      decoration: BoxDecoration(
+                        color: colors.errorBannerBg,
                         shape: BoxShape.circle,
                       ),
                       alignment: Alignment.center,
-                      child: const Icon(
+                      child: Icon(
                         AppIcons.warning,
-                        color: Color(0xFFB42318),
+                        color: colors.payoutCancelFill,
                         size: 26,
                       ),
                     ),
@@ -313,8 +319,8 @@ class _PayoutCancellationDialogState extends State<_PayoutCancellationDialog> {
                   const SizedBox(height: 14),
                   Text(
                     widget.title,
-                    style: const TextStyle(
-                      color: Color(0xFF1B2433),
+                    style: TextStyle(
+                      color: colors.receiptTextPrimary,
                       fontSize: 20,
                       fontWeight: FontWeight.w700,
                     ),
@@ -322,8 +328,8 @@ class _PayoutCancellationDialogState extends State<_PayoutCancellationDialog> {
                   const SizedBox(height: 8),
                   Text(
                     widget.message,
-                    style: const TextStyle(
-                      color: Color(0xFF4A5568),
+                    style: TextStyle(
+                      color: colors.textSecondary,
                       fontSize: 14,
                       height: 1.55,
                     ),
@@ -335,28 +341,28 @@ class _PayoutCancellationDialogState extends State<_PayoutCancellationDialog> {
                       key: widget.confirmButtonKey,
                       onPressed: _loading ? null : _confirm,
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFFB42318),
-                        foregroundColor: Colors.white,
-                        disabledBackgroundColor: const Color(0xFFB42318),
-                        disabledForegroundColor: Colors.white,
+                        backgroundColor: colors.payoutCancelFill,
+                        foregroundColor: colors.dangerActionText,
+                        disabledBackgroundColor: colors.payoutCancelFill,
+                        disabledForegroundColor: colors.dangerActionText,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
                       child: _loading
-                          ? const SizedBox(
+                          ? SizedBox(
                               width: 20,
                               height: 20,
                               child: CircularProgressIndicator(
                                 strokeWidth: 2,
-                                color: Colors.white,
+                                color: colors.dangerActionText,
                               ),
                             )
-                          : const Text(
+                          : Text(
                               'Cancel payout',
                               style: TextStyle(
-                                color: Colors.white,
+                                color: colors.dangerActionText,
                                 fontSize: 15,
                                 fontWeight: FontWeight.w700,
                               ),
@@ -372,17 +378,17 @@ class _PayoutCancellationDialogState extends State<_PayoutCancellationDialog> {
                           ? null
                           : () => Navigator.of(context).pop(false),
                       style: OutlinedButton.styleFrom(
-                        foregroundColor: const Color(0xFF1E5AA8),
-                        backgroundColor: Colors.white,
-                        side: const BorderSide(color: Color(0xFFC9D3E3)),
+                        foregroundColor: colors.primary,
+                        backgroundColor: colors.receiptSecondaryFill,
+                        side: BorderSide(color: colors.receiptSecondaryBorder),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(16),
                         ),
                       ),
-                      child: const Text(
+                      child: Text(
                         'Keep payout',
                         style: TextStyle(
-                          color: Color(0xFF1E5AA8),
+                          color: colors.primary,
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
                         ),

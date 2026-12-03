@@ -82,8 +82,9 @@ class _SelfieIntroScreenState extends State<SelfieIntroScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: colors.background,
       appBar: _SelfieWizardAppBar(onBack: () => Navigator.pop(context)),
       body: Column(
         children: [
@@ -93,24 +94,24 @@ class _SelfieIntroScreenState extends State<SelfieIntroScreen> {
               children: [
                 const SignupProgress(step: 5, label: 'Take a selfie'),
                 const SizedBox(height: 26),
-                const Column(
+                Column(
                   children: [
                     Text(
                       'Take a clear selfie',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Color(0xFF1A2530),
+                        color: colors.textPrimary,
                         fontSize: 22,
                         fontWeight: FontWeight.w700,
                       ),
                     ),
-                    SizedBox(height: 8),
+                    const SizedBox(height: 8),
                     Text(
                       'This becomes your profile picture and helps the '
                       'administrator verify you.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
-                        color: Color(0xFF4A5568),
+                        color: colors.textBody,
                         fontSize: 14,
                         height: 1.5,
                       ),
@@ -126,16 +127,16 @@ class _SelfieIntroScreenState extends State<SelfieIntroScreen> {
                     vertical: 14,
                   ),
                   decoration: BoxDecoration(
-                    color: Colors.white,
-                    border: Border.all(color: const Color(0xFFE3E8EF)),
+                    color: colors.surface,
+                    border: Border.all(color: colors.border),
                     borderRadius: BorderRadius.circular(22),
                   ),
-                  child: const Text(
+                  child: Text(
                     'Face the camera in good light.\n'
                     'No sunglasses, mask or hat.\n'
                     'Only you in the photo.',
                     style: TextStyle(
-                      color: Color(0xFF2B3544),
+                      color: colors.textBody,
                       fontSize: 14,
                       height: 1.6,
                     ),
@@ -148,13 +149,13 @@ class _SelfieIntroScreenState extends State<SelfieIntroScreen> {
                     vertical: 10,
                   ),
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF1D0),
+                    color: colors.warningBg,
                     borderRadius: BorderRadius.circular(16),
                   ),
-                  child: const Text(
+                  child: Text(
                     'You can take this only once. To retake it later, ask the administrator.',
                     style: TextStyle(
-                      color: Color(0xFF5B3F00),
+                      color: colors.warningText,
                       fontSize: 13,
                       height: 1.5,
                     ),
@@ -259,26 +260,26 @@ class _SelfieReviewScreenState extends State<SelfieReviewScreen> {
               ),
             ),
             const SizedBox(height: 20),
-            Container(
-              width: 240,
-              height: 240,
-              clipBehavior: Clip.antiAlias,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE8F0FB),
-                shape: BoxShape.circle,
-                border: Border.fromBorderSide(
-                  BorderSide(color: Color(0xFF1E5AA8), width: 4),
+            CustomPaint(
+              foregroundPainter: _DashedCirclePainter(colors.brand),
+              child: Container(
+                width: 240,
+                height: 240,
+                clipBehavior: Clip.antiAlias,
+                decoration: BoxDecoration(
+                  color: colors.brandTint,
+                  shape: BoxShape.circle,
                 ),
-              ),
-              child: ClipOval(
-                child: Image.file(
-                  _photo,
-                  fit: BoxFit.cover,
-                  errorBuilder: (_, __, ___) => const Center(
-                    child: Icon(
-                      AppIcons.user,
-                      color: Color(0xFF1E5AA8),
-                      size: 96,
+                child: ClipOval(
+                  child: Image.file(
+                    _photo,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, __, ___) => Center(
+                      child: Icon(
+                        AppIcons.user,
+                        color: colors.brand,
+                        size: 96,
+                      ),
                     ),
                   ),
                 ),
@@ -378,10 +379,10 @@ class SelfieFullScreenViewer extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: Colors.black,
+      backgroundColor: AppColors.mediaViewerBackground,
       appBar: AppBar(
-        backgroundColor: Colors.black,
-        foregroundColor: Colors.white,
+        backgroundColor: AppColors.mediaViewerBackground,
+        foregroundColor: AppColors.mediaViewerControls,
         leading: IconButton(
           tooltip: 'Close',
           onPressed: () => Navigator.pop(context),
@@ -397,7 +398,7 @@ class SelfieFullScreenViewer extends StatelessWidget {
             fit: BoxFit.contain,
             errorBuilder: (_, __, ___) => const Text(
               'Could not load this selfie.',
-              style: TextStyle(color: Colors.white),
+              style: TextStyle(color: AppColors.mediaViewerControls),
             ),
           ),
         ),
@@ -431,11 +432,11 @@ class _SelfieWizardAppBar extends StatelessWidget
           style: IconButton.styleFrom(
             fixedSize: const Size.square(44),
             padding: EdgeInsets.zero,
-            backgroundColor: Colors.white,
-            side: const BorderSide(color: Color(0xFFE3E8EF)),
+            backgroundColor: colors.surface,
+            side: BorderSide(color: colors.border),
             shape: const CircleBorder(),
           ),
-          icon: const Icon(AppIcons.back, color: Color(0xFF1A2530)),
+          icon: Icon(AppIcons.back, color: colors.textPrimary),
         ),
       ),
       title: Text(
@@ -456,31 +457,58 @@ class _SelfieGuideCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Center(
-      child: Container(
-        key: const Key('selfie_oval'),
-        width: 240,
-        height: 240,
-        decoration: const BoxDecoration(
-          color: Color(0xFFE8F0FB),
-          shape: BoxShape.circle,
-          border: Border.fromBorderSide(
-            BorderSide(color: Color(0xFF1E5AA8), width: 4),
+      child: CustomPaint(
+        foregroundPainter: _DashedCirclePainter(colors.brand),
+        child: Container(
+          key: const Key('selfie_oval'),
+          width: 240,
+          height: 240,
+          decoration: BoxDecoration(
+            color: colors.brandTint,
+            shape: BoxShape.circle,
           ),
-        ),
-        alignment: Alignment.center,
-        child: const KeyedSubtree(
-          key: Key('selfie_shoulders'),
-          child: KeyedSubtree(
-            key: Key('selfie_head'),
-            child: Icon(
-              AppIcons.user,
-              color: Color(0xFF1E5AA8),
-              size: 96,
+          alignment: Alignment.center,
+          child: const KeyedSubtree(
+            key: Key('selfie_shoulders'),
+            child: KeyedSubtree(
+              key: Key('selfie_head'),
+              child: Icon(
+                AppIcons.user,
+                size: 96,
+              ),
             ),
           ),
         ),
       ),
     );
   }
+}
+
+class _DashedCirclePainter extends CustomPainter {
+  final Color color;
+
+  const _DashedCirclePainter(this.color);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final paint = Paint()
+      ..color = color
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 4;
+    final path = Path()..addOval(Offset.zero & size);
+    for (final metric in path.computeMetrics()) {
+      var distance = 0.0;
+      while (distance < metric.length) {
+        final end = (distance + 10).clamp(0, metric.length).toDouble();
+        canvas.drawPath(metric.extractPath(distance, end), paint);
+        distance = end + 6;
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _DashedCirclePainter oldDelegate) =>
+      oldDelegate.color != color;
 }

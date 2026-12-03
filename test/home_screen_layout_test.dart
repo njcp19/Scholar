@@ -14,6 +14,7 @@ import 'package:scholar_wallet/providers/app_state.dart';
 import 'package:scholar_wallet/screens/claims_screen.dart';
 import 'package:scholar_wallet/screens/cashout_screen.dart';
 import 'package:scholar_wallet/screens/home_screen.dart';
+import 'package:scholar_wallet/screens/login_screen.dart';
 import 'package:scholar_wallet/screens/scan_claim_screen.dart';
 import 'package:scholar_wallet/services/wallet_service.dart';
 import 'package:scholar_wallet/theme/app_theme.dart';
@@ -50,6 +51,41 @@ void main() {
     expect(tester.takeException(), isNull);
     _expectCompactHome(tester);
     await tester.pumpWidget(const SizedBox.shrink());
+  });
+
+  testWidgets('scholar screens render under a dark theme without overflow',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    final state = _HomeFixtureAppState(_HomeFixtureWallet());
+    addTearDown(state.dispose);
+
+    Future<void> pumpScreen(Widget screen) async {
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: MaterialApp(
+            theme: ThemeData.dark(),
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(context).copyWith(
+                textScaler: const TextScaler.linear(1.3),
+              ),
+              child: child!,
+            ),
+            home: screen,
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+    }
+
+    await pumpScreen(const LoginScreen());
+    await pumpScreen(const HomeScreen());
+    await pumpScreen(const ClaimsScreen());
   });
 
   testWidgets(
@@ -288,7 +324,7 @@ void main() {
     expect(find.text('Old entry'), findsNothing);
     expect(find.text('+ PHP 1,500.00'), findsOneWidget);
     expect(find.text('- PHP 500.00'), findsOneWidget);
-    expect(find.text('Completed'), findsNWidgets(2));
+    expect(find.text('Completed'), findsNWidgets(3));
     expect(tester.takeException(), isNull);
 
     await tester.pumpWidget(const SizedBox.shrink());

@@ -88,10 +88,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
   Widget build(BuildContext context) {
     final canExport = _canExport;
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFFF5F7FA),
+        backgroundColor: context.colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -105,10 +105,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
             onPressed: () => Navigator.maybePop(context),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Reports',
           style: TextStyle(
-            color: Color(0xFF1B2433),
+            color: context.colors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -151,16 +151,16 @@ class _ReportsScreenState extends State<ReportsScreen> {
     required VoidCallback onPressed,
   }) {
     return Material(
-      color: Colors.white,
-      shape: const CircleBorder(
-        side: BorderSide(color: Color(0xFFE3E8EF)),
+      color: context.colors.surface,
+      shape: CircleBorder(
+        side: BorderSide(color: context.colors.border),
       ),
       child: IconButton(
         onPressed: onPressed,
         tooltip: tooltip,
         constraints: BoxConstraints.tightFor(width: size, height: size),
         padding: EdgeInsets.zero,
-        icon: Icon(icon, color: const Color(0xFF1B2433), size: 21),
+        icon: Icon(icon, color: context.colors.textPrimary, size: 21),
       ),
     );
   }
@@ -256,10 +256,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
           _summaryCard(),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'BATCHES',
             style: TextStyle(
-              color: Color(0xFF5B6678),
+              color: context.colors.textBody,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: .72,
@@ -286,17 +286,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
       radius: 18,
       padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: <Widget>[
-          const Text(
+          Text(
             'TOTAL DISBURSED (ALL BATCHES)',
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: Color(0xFF5B6678),
+              color: context.colors.textBody,
               fontSize: 11,
               fontWeight: FontWeight.w700,
               letterSpacing: .66,
@@ -311,8 +311,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
               'PHP ${fmtPhp(_grandTotal)}',
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
-              style: const TextStyle(
-                color: Color(0xFF1B2433),
+              style: TextStyle(
+                color: context.colors.textPrimary,
                 fontSize: 17,
                 fontWeight: FontWeight.w700,
               ),
@@ -323,8 +323,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             countLabel,
             maxLines: 1,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Color(0xFF5B6678),
+            style: TextStyle(
+              color: context.colors.textBody,
               fontSize: 12,
             ),
           ),
@@ -342,17 +342,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
       radius: 22,
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       child: Column(
         children: [
           for (var index = 0; index < visibleBatches.length; index++) ...[
             _batchCard(visibleBatches[index]),
             if (index < visibleBatches.length - 1)
-              const Divider(
+              Divider(
                 height: 1,
                 thickness: 1,
-                color: Color(0xFFEEF1F6),
+                color: context.colors.borderSoft,
               ),
           ],
         ],
@@ -379,8 +379,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     batch.title!,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF1B2433),
+                    style: TextStyle(
+                      color: context.colors.textPrimary,
                       fontSize: 14,
                       fontWeight: FontWeight.w600,
                     ),
@@ -391,8 +391,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                     details,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF5B6678),
+                    style: TextStyle(
+                      color: context.colors.textBody,
                       fontSize: 12,
                     ),
                   ),
@@ -410,8 +410,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   'PHP ${fmtPhp(total)}',
                   maxLines: 1,
                   softWrap: false,
-                  style: const TextStyle(
-                    color: Color(0xFF1B2433),
+                  style: TextStyle(
+                    color: context.colors.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
                   ),

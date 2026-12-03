@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../services/scholarship_catalog_service.dart';
+import '../theme/app_theme.dart';
 import '../utils/scholarship_formatters.dart';
 import '../widgets/app_icons.dart';
 
@@ -12,11 +13,6 @@ class ScholarshipDetailsScreen extends StatelessWidget {
     super.key,
     required this.program,
   });
-
-  static const _background = Color(0xFFF5F7FA);
-  static const _blue = Color(0xFF1E5AA8);
-  static const _deepBlue = Color(0xFF123F86);
-  static const _muted = Color(0xFF5B6678);
 
   String? get _description {
     final description = program.description?.trim();
@@ -58,9 +54,10 @@ class ScholarshipDetailsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     final description = _description;
     return Scaffold(
-      backgroundColor: _background,
+      backgroundColor: colors.background,
       appBar: AppBar(
         leadingWidth: 64,
         leading: Padding(
@@ -70,24 +67,24 @@ class ScholarshipDetailsScreen extends StatelessWidget {
             style: IconButton.styleFrom(
               fixedSize: const Size(44, 44),
               padding: EdgeInsets.zero,
-              backgroundColor: Colors.white,
-              foregroundColor: const Color(0xFF1A2530),
+              backgroundColor: colors.surface,
+              foregroundColor: colors.textPrimary,
               shape: const CircleBorder(),
-              side: const BorderSide(color: Color(0xFFE3E8EF)),
+              side: BorderSide(color: colors.border),
             ),
             icon: const Icon(AppIcons.back, size: 20),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Scholarship details',
           style: TextStyle(
-            color: Color(0xFF1A2530),
+            color: colors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
         ),
         centerTitle: true,
-        backgroundColor: _background,
+        backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
       ),
@@ -97,12 +94,12 @@ class ScholarshipDetailsScreen extends StatelessWidget {
             child: ListView(
               padding: const EdgeInsets.fromLTRB(20, 18, 20, 20),
               children: [
-                _heroCard(),
+                _heroCard(context),
                 const SizedBox(height: 12),
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Expanded(child: _allowanceTile()),
+                    Expanded(child: _allowanceTile(context)),
                     if (_hasSupport) ...[
                       const SizedBox(width: 10),
                       Expanded(
@@ -110,10 +107,10 @@ class ScholarshipDetailsScreen extends StatelessWidget {
                           label: 'SUPPORT',
                           value: _supportDisplayValue,
                           caption: _supportCaption,
-                          background: const Color(0xFFE8F0FB),
-                          labelColor: const Color(0xFF174A8C),
-                          valueColor: _deepBlue,
-                          captionColor: const Color(0xFF174A8C),
+                          background: colors.receiptBrandBg,
+                          labelColor: colors.scholarshipSupportText,
+                          valueColor: colors.brandTintText,
+                          captionColor: colors.scholarshipSupportText,
                         ),
                       ),
                     ],
@@ -121,14 +118,14 @@ class ScholarshipDetailsScreen extends StatelessWidget {
                 ),
                 if (description != null) ...[
                   const SizedBox(height: 12),
-                  _aboutCard(description),
+                  _aboutCard(context, description),
                 ],
                 const SizedBox(height: 12),
-                const Text(
+                Text(
                   'Your registration will be reviewed by the administrator. '
                   'Choosing a program does not guarantee approval.',
                   style: TextStyle(
-                    color: _muted,
+                    color: colors.navInactive,
                     fontSize: 12,
                     height: 1.5,
                   ),
@@ -149,8 +146,8 @@ class ScholarshipDetailsScreen extends StatelessWidget {
                     child: ElevatedButton(
                       onPressed: () => Navigator.pop(context, program.name),
                       style: ElevatedButton.styleFrom(
-                        backgroundColor: _blue,
-                        foregroundColor: Colors.white,
+                        backgroundColor: colors.brand,
+                        foregroundColor: colors.onPrimary,
                         elevation: 0,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
@@ -172,9 +169,9 @@ class ScholarshipDetailsScreen extends StatelessWidget {
                     child: OutlinedButton(
                       onPressed: () => Navigator.maybePop(context),
                       style: OutlinedButton.styleFrom(
-                        backgroundColor: Colors.white,
-                        foregroundColor: _blue,
-                        side: const BorderSide(color: Color(0xFFC9D3E3)),
+                        backgroundColor: colors.surface,
+                        foregroundColor: colors.brand,
+                        side: BorderSide(color: colors.receiptSecondaryBorder),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
@@ -197,25 +194,26 @@ class ScholarshipDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _heroCard() {
+  Widget _heroCard(BuildContext context) {
+    final colors = context.colors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(22),
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
-        gradient: const LinearGradient(
+        gradient: LinearGradient(
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
-          colors: [_blue, _deepBlue],
+          colors: [colors.header, colors.receiptHeroEnd],
         ),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'YOU SELECTED',
             style: TextStyle(
-              color: Color(0xE6FFFFFF),
+              color: colors.onHeader.withValues(alpha: .9),
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.08,
@@ -226,8 +224,8 @@ class ScholarshipDetailsScreen extends StatelessWidget {
             program.name,
             maxLines: 3,
             overflow: TextOverflow.ellipsis,
-            style: const TextStyle(
-              color: Colors.white,
+            style: TextStyle(
+              color: colors.onHeader,
               fontSize: 22,
               height: 1.25,
               fontWeight: FontWeight.w700,
@@ -238,15 +236,16 @@ class ScholarshipDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _allowanceTile() {
+  Widget _allowanceTile(BuildContext context) {
+    final colors = context.colors;
     return _infoTile(
       label: 'ALLOWANCE',
       value: _allowance,
       caption: _allowanceCaption,
-      background: const Color(0xFFFFF3D6),
-      labelColor: const Color(0xFF7A4E00),
-      valueColor: const Color(0xFF4A2F00),
-      captionColor: const Color(0xFF7A4E00),
+      background: colors.scholarshipAllowanceBg,
+      labelColor: colors.scholarshipAllowanceLabel,
+      valueColor: colors.scholarshipAllowanceValue,
+      captionColor: colors.scholarshipAllowanceLabel,
     );
   }
 
@@ -306,22 +305,23 @@ class ScholarshipDetailsScreen extends StatelessWidget {
     );
   }
 
-  Widget _aboutCard(String description) {
+  Widget _aboutCard(BuildContext context, String description) {
+    final colors = context.colors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3E8EF)),
+        color: colors.surface,
+        border: Border.all(color: colors.border),
         borderRadius: BorderRadius.circular(22),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'ABOUT THIS PROGRAM',
             style: TextStyle(
-              color: _muted,
+              color: colors.navInactive,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.08,
@@ -330,8 +330,8 @@ class ScholarshipDetailsScreen extends StatelessWidget {
           const SizedBox(height: 8),
           Text(
             description,
-            style: const TextStyle(
-              color: Color(0xFF2B3544),
+            style: TextStyle(
+              color: colors.scholarshipDetailBody,
               fontSize: 14,
               height: 1.6,
             ),

@@ -130,10 +130,10 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
     final groups = _groupEvents(events);
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: context.colors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFFF5F7FA),
+        backgroundColor: context.colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -141,28 +141,28 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: Material(
-            color: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xFFE3E8EF)),
+            color: context.colors.surface,
+            shape: CircleBorder(
+              side: BorderSide(color: context.colors.border),
             ),
             child: IconButton(
               onPressed: () => Navigator.maybePop(context),
               tooltip: 'Back',
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              icon: const Icon(
+              icon: Icon(
                 AppIcons.back,
-                color: Color(0xFF1B2433),
+                color: context.colors.textPrimary,
                 size: 21,
               ),
             ),
           ),
         ),
         actions: const [SizedBox(width: 64)],
-        title: const Text(
+        title: Text(
           'Activity Log',
           style: TextStyle(
-            color: Color(0xFF1B2433),
+            color: context.colors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -170,13 +170,13 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       ),
       body: Column(
         children: [
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 6, 20, 0),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
             child: Text(
               'Read-only record of payouts',
               textAlign: TextAlign.center,
               style: TextStyle(
-                color: Color(0xFF5B6678),
+                color: context.colors.textBody,
                 fontSize: 13,
               ),
             ),
@@ -212,7 +212,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   Widget _filterChip(String value, String label) {
     final selected = _selectedFilter == value;
     return Material(
-      color: selected ? const Color(0xFF1E5AA8) : Colors.white,
+      color: selected ? context.colors.brand : context.colors.surface,
       borderRadius: BorderRadius.circular(20),
       child: InkWell(
         onTap: () => setState(() => _selectedFilter = value),
@@ -223,15 +223,16 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color:
-                  selected ? const Color(0xFF1E5AA8) : const Color(0xFFE3E8EF),
+              color: selected ? context.colors.brand : context.colors.border,
             ),
           ),
           alignment: Alignment.center,
           child: Text(
             label,
             style: TextStyle(
-              color: selected ? Colors.white : const Color(0xFF1B2433),
+              color: selected
+                  ? context.colors.onPrimary
+                  : context.colors.textPrimary,
               fontSize: 13,
               fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
             ),
@@ -322,22 +323,22 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             Container(
               width: 72,
               height: 72,
-              decoration: const BoxDecoration(
-                color: Color(0xFFE8F0FB),
+              decoration: BoxDecoration(
+                color: context.colors.brandTint,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
-              child: const Icon(
+              child: Icon(
                 AppIcons.receipt,
-                color: Color(0xFF1E5AA8),
+                color: context.colors.brand,
                 size: 28,
               ),
             ),
             const SizedBox(height: 16),
-            const Text(
+            Text(
               'No activity yet',
               style: TextStyle(
-                color: Color(0xFF1B2433),
+                color: context.colors.textPrimary,
                 fontSize: 20,
                 fontWeight: FontWeight.w700,
               ),
@@ -346,8 +347,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             Text(
               caption,
               textAlign: TextAlign.center,
-              style: const TextStyle(
-                color: Color(0xFF5B6678),
+              style: TextStyle(
+                color: context.colors.textBody,
                 fontSize: 14,
               ),
             ),
@@ -365,11 +366,14 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       padding: const EdgeInsets.only(bottom: 24),
       children: [
         if (_claims.length == _recordLimit)
-          const Padding(
-            padding: EdgeInsets.fromLTRB(20, 10, 20, 0),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
             child: Text(
               'Showing the latest 200 records.',
-              style: TextStyle(color: Color(0xFF5B6678), fontSize: 12),
+              style: TextStyle(
+                color: context.colors.textBody,
+                fontSize: 12,
+              ),
             ),
           ),
         for (final month in groups.values) ...[
@@ -378,8 +382,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             child: Text(
               '${month.label} - ${month.events.length} '
               '${cancelledOnly ? 'CANCELLED' : month.events.length == 1 ? 'ACTIVITY' : 'ACTIVITIES'}',
-              style: const TextStyle(
-                color: Color(0xFF5B6678),
+              style: TextStyle(
+                color: context.colors.textBody,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: .72,
@@ -391,8 +395,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             child: AppCard(
               radius: 22,
               shadow: false,
-              backgroundColor: Colors.white,
-              borderColor: const Color(0xFFE3E8EF),
+              backgroundColor: context.colors.surface,
+              borderColor: context.colors.border,
               padding: const EdgeInsets.symmetric(
                 horizontal: 16,
                 vertical: 4,
@@ -401,7 +405,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                 children: [
                   for (var index = 0; index < month.events.length; index++) ...[
                     if (index > 0)
-                      const Divider(height: 1, color: Color(0xFFEEF1F6)),
+                      Divider(height: 1, color: context.colors.borderSoft),
                     _eventRow(context, month.events[index]),
                   ],
                 ],
@@ -419,11 +423,11 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   }
 
   Widget _footer() {
-    return const Text(
+    return Text(
       'Cancelled payouts return to the fund and the program budget. '
       'They stay here as a record and cannot be changed.',
       style: TextStyle(
-        color: Color(0xFF5B6678),
+        color: context.colors.textBody,
         fontSize: 12,
         height: 1.5,
       ),
@@ -438,10 +442,11 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
         : '${event.kind == _ActivityKind.received ? 'Received' : 'Payout date'}: '
             '${DateFormat('MMM d, h:mm a').format(event.timestamp!)}';
     final isCancelled = event.kind == _ActivityKind.cancelled;
-    final statusColor =
-        isCancelled ? const Color(0xFFA32117) : details.foregroundColor(colors);
+    final statusColor = isCancelled
+        ? colors.errorBannerText
+        : details.foregroundColor(colors);
     final statusBackground =
-        isCancelled ? const Color(0xFFFDE8E6) : details.backgroundColor(colors);
+        isCancelled ? colors.dangerBg : details.backgroundColor(colors);
 
     return Padding(
       key:
@@ -477,8 +482,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                         event.claim.scholarName,
                         maxLines: 2,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF1B2433),
+                        style: TextStyle(
+                          color: colors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -496,8 +501,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                           softWrap: false,
                           style: TextStyle(
                             color: isCancelled
-                                ? const Color(0xFF6B7280)
-                                : const Color(0xFF1B2433),
+                                ? colors.textDisabled
+                                : colors.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                             decoration: isCancelled
@@ -513,8 +518,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                   const SizedBox(height: 2),
                   Text(
                     payoutDate,
-                    style: const TextStyle(
-                      color: Color(0xFF5B6678),
+                    style: TextStyle(
+                      color: colors.textBody,
                       fontSize: 12,
                     ),
                   ),
@@ -529,8 +534,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                   const SizedBox(height: 6),
                   Text(
                     details.subtitle(event.claim),
-                    style: const TextStyle(
-                      color: Color(0xFF4A5568),
+                    style: TextStyle(
+                      color: colors.textBody,
                       fontSize: 12,
                     ),
                   ),
@@ -607,7 +612,7 @@ class _ActivityDetails {
   Color foregroundColor(AppColors colors) => switch (colorKind) {
         _ActivityColorKind.brand => colors.brand,
         _ActivityColorKind.success => colors.successText,
-        _ActivityColorKind.danger => colors.dangerText,
+        _ActivityColorKind.danger => colors.errorBannerText,
       };
 }
 

@@ -140,10 +140,10 @@ class _LoginScreenState extends State<LoginScreen> {
     );
   }
 
-  TextStyle _fieldLabelStyle(BuildContext context) => const TextStyle(
+  TextStyle _fieldLabelStyle(BuildContext context) => TextStyle(
         fontSize: 12,
         fontWeight: FontWeight.w700,
-        color: Color(0xFF5B6678),
+        color: context.colors.receiptTextSecondary,
         letterSpacing: 0.06,
       );
 
@@ -164,16 +164,16 @@ class _LoginScreenState extends State<LoginScreen> {
       filled: true,
       fillColor: colors.surface,
       hintText: hint,
-      hintStyle: const TextStyle(fontSize: 15, color: Color(0xFF5B6678)),
+      hintStyle: TextStyle(fontSize: 15, color: colors.hint),
       prefixIcon: Padding(
         padding: const EdgeInsets.only(left: 14, right: 10),
-        child: Icon(icon, size: 18, color: const Color(0xFF8A94A6)),
+        child: Icon(icon, size: 18, color: colors.hintContrast),
       ),
       prefixIconConstraints: const BoxConstraints(minWidth: 42, minHeight: 48),
       suffixIcon: suffix,
       contentPadding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-      border: border(const Color(0xFFD5DCE7)),
-      enabledBorder: border(const Color(0xFFD5DCE7)),
+      border: border(colors.receiptSeparator),
+      enabledBorder: border(colors.receiptSeparator),
       focusedBorder: border(colors.brand, width: 1.5),
     );
   }
@@ -195,12 +195,12 @@ class _LoginScreenState extends State<LoginScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 22),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: colors.surface,
         borderRadius: BorderRadius.circular(28),
-        border: Border.all(color: const Color(0xFFE3E8EF)),
+        border: Border.all(color: colors.border),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF123F86).withValues(alpha: .10),
+            color: colors.heroGradientEnd.withValues(alpha: .10),
             blurRadius: 32,
             offset: const Offset(0, 14),
           ),
@@ -458,8 +458,7 @@ class _LoginHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    const heroStart = Color(0xFF1E5AA8);
-    const heroEnd = Color(0xFF123F86);
+    final colors = context.colors;
     return SizedBox(
       width: double.infinity,
       height: height,
@@ -468,11 +467,11 @@ class _LoginHero extends StatelessWidget {
           bottom: Radius.circular(44),
         ),
         child: DecoratedBox(
-          decoration: const BoxDecoration(
+          decoration: BoxDecoration(
             gradient: LinearGradient(
               begin: Alignment.topLeft,
               end: Alignment.bottomRight,
-              colors: [heroStart, heroEnd],
+              colors: [colors.header, colors.receiptHeroEnd],
             ),
           ),
           child: Stack(
@@ -484,27 +483,27 @@ class _LoginHero extends StatelessWidget {
                       Positioned(
                         top: -60,
                         right: -70,
-                        child: _heroCircle(240, Colors.white, .07),
+                        child: _heroCircle(240, colors.onHeader, .07),
                       ),
                       Positioned(
                         left: -60,
                         top: 150,
-                        child: _heroCircle(180, Colors.white, .06),
+                        child: _heroCircle(180, colors.onHeader, .06),
                       ),
                       Positioned(
                         right: 46,
                         top: 200,
-                        child: _heroCircle(16, const Color(0xFFEFC45F), .9),
+                        child: _heroCircle(16, colors.balanceHeroStart, .9),
                       ),
                       Positioned(
                         left: 52,
                         top: 86,
-                        child: _heroCircle(10, const Color(0xFFEFC45F), .7),
+                        child: _heroCircle(10, colors.balanceHeroStart, .7),
                       ),
                       Positioned(
                         right: 92,
                         top: 70,
-                        child: _heroCircle(8, Colors.white, .5),
+                        child: _heroCircle(8, colors.onHeader, .5),
                       ),
                       Positioned(
                         top: 104,
@@ -516,18 +515,18 @@ class _LoginHero extends StatelessWidget {
                             height: 80,
                             padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
-                              gradient: const LinearGradient(
+                              gradient: LinearGradient(
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,
                                 colors: [
-                                  Color(0xFFEFC45F),
-                                  Color(0xFFDDA33B),
+                                  colors.balanceHeroStart,
+                                  colors.balanceHeroEnd,
                                 ],
                               ),
                               borderRadius: BorderRadius.circular(18),
                               boxShadow: [
                                 BoxShadow(
-                                  color: const Color(0xFF08172F)
+                                  color: AppColors.authHeroShadow
                                       .withValues(alpha: .28),
                                   blurRadius: 24,
                                   offset: const Offset(0, 10),
@@ -543,7 +542,7 @@ class _LoginHero extends StatelessWidget {
                                       width: 44,
                                       height: 8,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2B1D00)
+                                        color: AppColors.goldHeroText
                                             .withValues(alpha: .22),
                                         borderRadius: BorderRadius.circular(4),
                                       ),
@@ -553,7 +552,7 @@ class _LoginHero extends StatelessWidget {
                                       width: 78,
                                       height: 12,
                                       decoration: BoxDecoration(
-                                        color: const Color(0xFF2B1D00)
+                                        color: AppColors.goldHeroText
                                             .withValues(alpha: .3),
                                         borderRadius: BorderRadius.circular(6),
                                       ),
@@ -567,7 +566,7 @@ class _LoginHero extends StatelessWidget {
                                     width: 22,
                                     height: 22,
                                     decoration: BoxDecoration(
-                                      color: const Color(0xFF2B1D00)
+                                      color: AppColors.goldHeroText
                                           .withValues(alpha: .15),
                                       shape: BoxShape.circle,
                                     ),
@@ -587,13 +586,13 @@ class _LoginHero extends StatelessWidget {
                             width: 56,
                             height: 56,
                             decoration: BoxDecoration(
-                              color: Colors.white.withValues(alpha: .16),
+                              color: colors.onHeader.withValues(alpha: .16),
                               borderRadius: BorderRadius.circular(16),
                             ),
                             alignment: Alignment.center,
-                            child: const Icon(
+                            child: Icon(
                               Icons.qr_code_2_rounded,
-                              color: Colors.white,
+                              color: colors.onHeader,
                               size: 28,
                             ),
                           ),
@@ -613,21 +612,21 @@ class _LoginHero extends StatelessWidget {
                       width: 48,
                       height: 48,
                       decoration: BoxDecoration(
-                        color: Colors.white,
+                        color: colors.qrFrame,
                         borderRadius: BorderRadius.circular(15),
                       ),
                       alignment: Alignment.center,
-                      child: const Text(
+                      child: Text(
                         'S',
                         style: TextStyle(
                           fontSize: 22,
                           fontWeight: FontWeight.w700,
-                          color: Color(0xFF1E5AA8),
+                          color: colors.header,
                         ),
                       ),
                     ),
                     const SizedBox(width: 12),
-                    const Expanded(
+                    Expanded(
                       child: Text(
                         'Scholar Wallet',
                         maxLines: 1,
@@ -635,7 +634,7 @@ class _LoginHero extends StatelessWidget {
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: Colors.white,
+                          color: colors.onHeader,
                         ),
                       ),
                     ),
@@ -649,13 +648,13 @@ class _LoginHero extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    Text(
                       'Welcome back',
                       style: TextStyle(
                         fontSize: 30,
                         height: 1.15,
                         fontWeight: FontWeight.w700,
-                        color: Colors.white,
+                        color: colors.onHeader,
                       ),
                     ),
                     const SizedBox(height: 8),
@@ -664,7 +663,7 @@ class _LoginHero extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         height: 1.5,
-                        color: Colors.white.withValues(alpha: .82),
+                        color: colors.onHeader.withValues(alpha: .82),
                       ),
                     ),
                   ],
@@ -702,11 +701,12 @@ class _LoginFeature extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 12),
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: const Color(0xFFE3E8EF)),
+        color: colors.surface,
+        border: Border.all(color: colors.border),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Column(
@@ -727,10 +727,10 @@ class _LoginFeature extends StatelessWidget {
             label,
             textAlign: TextAlign.center,
             maxLines: 2,
-            style: const TextStyle(
+            style: TextStyle(
               fontSize: 12,
               fontWeight: FontWeight.w700,
-              color: Color(0xFF1A2530),
+              color: colors.textPrimary,
             ),
           ),
         ],
@@ -743,34 +743,37 @@ class _LoginFeatureRow extends StatelessWidget {
   const _LoginFeatureRow();
 
   @override
-  Widget build(BuildContext context) => const Row(
-        children: [
-          Expanded(
-            child: _LoginFeature(
-              label: 'Scan to claim',
-              icon: Icons.qr_code_2_rounded,
-              tileColor: Color(0xFFE8F0FB),
-              iconColor: Color(0xFF1E5AA8),
-            ),
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Row(
+      children: [
+        Expanded(
+          child: _LoginFeature(
+            label: 'Scan to claim',
+            icon: Icons.qr_code_2_rounded,
+            tileColor: colors.receiptBrandBg,
+            iconColor: colors.brand,
           ),
-          SizedBox(width: 10),
-          Expanded(
-            child: _LoginFeature(
-              label: 'Biometric safe',
-              icon: Icons.fingerprint,
-              tileColor: Color(0xFFFFF3D6),
-              iconColor: Color(0xFF7A4E00),
-            ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _LoginFeature(
+            label: 'Biometric safe',
+            icon: Icons.fingerprint,
+            tileColor: colors.avatarTint,
+            iconColor: colors.warningText,
           ),
-          SizedBox(width: 10),
-          Expanded(
-            child: _LoginFeature(
-              label: 'Track payouts',
-              icon: Icons.account_balance_wallet_outlined,
-              tileColor: Color(0xFFE3F6EC),
-              iconColor: Color(0xFF0F6B45),
-            ),
+        ),
+        const SizedBox(width: 10),
+        Expanded(
+          child: _LoginFeature(
+            label: 'Track payouts',
+            icon: Icons.account_balance_wallet_outlined,
+            tileColor: colors.receiptSuccessBg,
+            iconColor: colors.successText,
           ),
-        ],
-      );
+        ),
+      ],
+    );
+  }
 }

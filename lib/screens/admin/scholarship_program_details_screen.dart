@@ -163,20 +163,20 @@ class _ScholarshipProgramDetailsScreenState
     return PopScope(
       canPop: !_saving,
       child: Scaffold(
-        backgroundColor: const Color(0xFFF5F7FA),
+        backgroundColor: colors.background,
         appBar: AppBar(
           automaticallyImplyLeading: false,
           leadingWidth: 64,
-          backgroundColor: const Color(0xFFF5F7FA),
+          backgroundColor: colors.background,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           centerTitle: true,
           leading: Padding(
             padding: const EdgeInsets.only(left: 20),
             child: Material(
-              color: Colors.white,
-              shape: const CircleBorder(
-                side: BorderSide(color: Color(0xFFE3E8EF)),
+              color: colors.surface,
+              shape: CircleBorder(
+                side: BorderSide(color: colors.border),
               ),
               child: IconButton(
                 onPressed: _saving ? null : () => Navigator.maybePop(context),
@@ -184,18 +184,18 @@ class _ScholarshipProgramDetailsScreenState
                 constraints:
                     const BoxConstraints.tightFor(width: 44, height: 44),
                 padding: EdgeInsets.zero,
-                icon: const Icon(
+                icon: Icon(
                   AppIcons.back,
                   size: 20,
-                  color: Color(0xFF1B2433),
+                  color: colors.tabTitleText,
                 ),
               ),
             ),
           ),
-          title: const Text(
+          title: Text(
             'Program details',
             style: TextStyle(
-              color: Color(0xFF1B2433),
+              color: colors.tabTitleText,
               fontSize: 18,
               fontWeight: FontWeight.w700,
             ),
@@ -214,8 +214,8 @@ class _ScholarshipProgramDetailsScreenState
                     widget.program.name,
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: Color(0xFF1B2433),
+                    style: TextStyle(
+                      color: colors.tabTitleText,
                       fontSize: 18,
                       fontWeight: FontWeight.w700,
                     ),
@@ -225,12 +225,12 @@ class _ScholarshipProgramDetailsScreenState
                     radius: 22,
                     shadow: false,
                     padding: const EdgeInsets.all(16),
-                    backgroundColor: Colors.white,
-                    borderColor: const Color(0xFFE3E8EF),
+                    backgroundColor: colors.surface,
+                    borderColor: colors.border,
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
-                        _fieldLabel('DESCRIPTION', const Color(0xFF5B6678)),
+                        _fieldLabel('DESCRIPTION', colors.navInactive),
                         TextField(
                           key: const ValueKey('program-description'),
                           controller: _description,
@@ -256,8 +256,8 @@ class _ScholarshipProgramDetailsScreenState
                               vertical: 8,
                             ),
                             counterText: '',
-                            counterStyle: const TextStyle(
-                              color: Color(0xFF5B6678),
+                            counterStyle: TextStyle(
+                              color: colors.navInactive,
                               fontSize: 11,
                             ),
                           ),
@@ -272,7 +272,7 @@ class _ScholarshipProgramDetailsScreenState
                                 children: [
                                   _fieldLabel(
                                     'ALLOWANCE (PHP)',
-                                    const Color(0xFF5B6678),
+                                    colors.navInactive,
                                   ),
                                   TextField(
                                     key: const ValueKey('program-allowance'),
@@ -310,7 +310,7 @@ class _ScholarshipProgramDetailsScreenState
                                       Expanded(
                                         child: _fieldLabel(
                                           'PAID',
-                                          const Color(0xFF5B6678),
+                                          colors.navInactive,
                                         ),
                                       ),
                                       TextButton(
@@ -323,8 +323,7 @@ class _ScholarshipProgramDetailsScreenState
                                                   () => _payoutFrequency = null,
                                                 ),
                                         style: TextButton.styleFrom(
-                                          foregroundColor:
-                                              const Color(0xFF1E5AA8),
+                                          foregroundColor: colors.brand,
                                           minimumSize: const Size(0, 32),
                                           padding: const EdgeInsets.symmetric(
                                             horizontal: 4,
@@ -352,7 +351,7 @@ class _ScholarshipProgramDetailsScreenState
                                 children: [
                                   _fieldLabel(
                                     'SUPPORT FROM',
-                                    const Color(0xFF5B6678),
+                                    colors.navInactive,
                                   ),
                                   _yearDropdown(
                                     key: const ValueKey(
@@ -376,7 +375,7 @@ class _ScholarshipProgramDetailsScreenState
                                 children: [
                                   _fieldLabel(
                                     'SUPPORT TO',
-                                    const Color(0xFF5B6678),
+                                    colors.navInactive,
                                   ),
                                   _yearDropdown(
                                     key: const ValueKey('program-support-to'),
@@ -404,7 +403,7 @@ class _ScholarshipProgramDetailsScreenState
                                 children: [
                                   _fieldLabel(
                                     'SLOTS',
-                                    const Color(0xFF5B6678),
+                                    colors.navInactive,
                                   ),
                                   TextField(
                                     key: const ValueKey('program-slots'),
@@ -436,7 +435,7 @@ class _ScholarshipProgramDetailsScreenState
                                 children: [
                                   _fieldLabel(
                                     'PROGRAM BUDGET (PHP)',
-                                    const Color(0xFF5B6678),
+                                    colors.navInactive,
                                   ),
                                   TextField(
                                     key: const ValueKey('program-budget'),
@@ -462,10 +461,10 @@ class _ScholarshipProgramDetailsScreenState
                                     ),
                                   ),
                                   const SizedBox(height: 4),
-                                  const Text(
+                                  Text(
                                     'Leave empty for no limit.',
                                     style: TextStyle(
-                                      color: Color(0xFF5B6678),
+                                      color: colors.textBody,
                                       fontSize: 12,
                                     ),
                                   ),
@@ -494,8 +493,8 @@ class _ScholarshipProgramDetailsScreenState
                   label: 'Save changes',
                   onPressed: _saving ? null : _save,
                   loading: _saving,
-                  backgroundColor: const Color(0xFF1E5AA8),
-                  foregroundColor: Colors.white,
+                  backgroundColor: colors.brand,
+                  foregroundColor: colors.onPrimary,
                   minHeight: 56,
                   borderRadius: 18,
                   fontSize: 16,
@@ -514,9 +513,9 @@ class _ScholarshipProgramDetailsScreenState
       height: 56,
       padding: const EdgeInsets.all(4),
       decoration: BoxDecoration(
-        color: Colors.white,
+        color: context.colors.surface,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: const Color(0xFFD5DCE7)),
+        border: Border.all(color: context.colors.signupProgressInactive),
       ),
       child: Row(
         children: [
@@ -549,15 +548,15 @@ class _ScholarshipProgramDetailsScreenState
       radius: 22,
       shadow: false,
       padding: const EdgeInsets.all(16),
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text(
+          Text(
             'BUDGET USE',
             style: TextStyle(
-              color: Color(0xFF5B6678),
+              color: context.colors.navInactive,
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: .96,
@@ -570,18 +569,18 @@ class _ScholarshipProgramDetailsScreenState
               child: LinearProgressIndicator(
                 value: progress,
                 minHeight: 8,
-                backgroundColor: const Color(0xFFE3E8EF),
-                valueColor: const AlwaysStoppedAnimation<Color>(
-                  Color(0xFF1E5AA8),
+                backgroundColor: context.colors.border,
+                valueColor: AlwaysStoppedAnimation<Color>(
+                  context.colors.brand,
                 ),
               ),
             ),
           ] else ...[
             const SizedBox(height: 8),
-            const Text(
+            Text(
               'No budget set',
               style: TextStyle(
-                color: Color(0xFF5B6678),
+                color: context.colors.textBody,
                 fontSize: 13,
               ),
             ),
@@ -610,8 +609,8 @@ class _ScholarshipProgramDetailsScreenState
             Expanded(
               child: Text(
                 label,
-                style: const TextStyle(
-                  color: Color(0xFF5B6678),
+                style: TextStyle(
+                  color: context.colors.navInactive,
                   fontSize: 13,
                 ),
               ),
@@ -620,8 +619,8 @@ class _ScholarshipProgramDetailsScreenState
             Text(
               value,
               textAlign: TextAlign.right,
-              style: const TextStyle(
-                color: Color(0xFF1B2433),
+              style: TextStyle(
+                color: context.colors.tabTitleText,
                 fontSize: 13,
                 fontWeight: FontWeight.w700,
               ),
@@ -665,7 +664,7 @@ class _ScholarshipProgramDetailsScreenState
                 label,
                 maxLines: 1,
                 style: TextStyle(
-                  color: selected ? colors.onHeader : colors.textBody,
+                  color: selected ? colors.onPrimary : colors.textBody,
                   fontSize: 13,
                   fontWeight: FontWeight.w700,
                 ),

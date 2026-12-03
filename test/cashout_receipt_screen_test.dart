@@ -52,7 +52,7 @@ void main() {
     await tester.pump();
 
     expect(find.text('Withdraw Allowance completed'), findsOneWidget);
-    expect(find.text('Simulation - no real money was sent'), findsOneWidget);
+    expect(find.text('Sent to your account.'), findsOneWidget);
     expect(find.byType(ReceiptCard), findsOneWidget);
     expect(find.bySemanticsLabel('PHP 1,250.00'), findsOneWidget);
     expect(find.text('Alex Scholar - 9012'), findsOneWidget);

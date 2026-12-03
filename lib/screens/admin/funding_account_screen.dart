@@ -78,12 +78,14 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
   }
 
   Future<void> _openLinkSheet() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final result = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      barrierColor: context.colors.modalScrim.withValues(alpha: .55),
+      barrierColor:
+          context.colors.modalScrim.withValues(alpha: isDark ? .6 : .55),
       sheetAnimationStyle: _sheetAnimationStyle(context),
       builder: (_) => _LinkFundingAccountSheet(account: _account),
     );
@@ -95,12 +97,14 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
     final summary = _summary;
     if (account == null || summary == null) return;
 
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final amount = await showModalBottomSheet<double>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      barrierColor: context.colors.modalScrim.withValues(alpha: .55),
+      barrierColor:
+          context.colors.modalScrim.withValues(alpha: isDark ? .6 : .55),
       sheetAnimationStyle: _sheetAnimationStyle(context),
       builder: (_) => _TopUpFundSheet(account: account, summary: summary),
     );
@@ -197,18 +201,16 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: Material(
-            color: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xFFE3E8EF)),
-            ),
+            color: colors.surface,
+            shape: CircleBorder(side: BorderSide(color: colors.border)),
             child: IconButton(
               onPressed: () => Navigator.maybePop(context),
               tooltip: 'Back',
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              icon: const Icon(
+              icon: Icon(
                 AppIcons.back,
-                color: Color(0xFF1B2433),
+                color: colors.textPrimary,
                 size: 20,
               ),
             ),
@@ -247,10 +249,10 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
                 minHeight: 56,
                 borderRadius: 18,
                 fontSize: 16,
-                backgroundColor: const Color(0xFF1E5AA8),
-                foregroundColor: Colors.white,
-                disabledBackgroundColor: const Color(0xFF9DB8DD),
-                disabledForegroundColor: Colors.white,
+                backgroundColor: colors.brand,
+                foregroundColor: colors.onPrimary,
+                disabledBackgroundColor: colors.brand.withValues(alpha: .5),
+                disabledForegroundColor: colors.onPrimary,
                 onPressed: _refreshingTopUp
                     ? null
                     : _account == null
@@ -378,8 +380,8 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
         AppCard(
           radius: 22,
           shadow: false,
-          backgroundColor: Colors.white,
-          borderColor: const Color(0xFFE3E8EF),
+          backgroundColor: colors.surface,
+          borderColor: colors.border,
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
@@ -436,8 +438,8 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
                 minHeight: 48,
                 borderRadius: 16,
                 fontSize: 14,
-                backgroundColor: const Color(0xFF1E5AA8),
-                foregroundColor: Colors.white,
+                backgroundColor: colors.brand,
+                foregroundColor: colors.onPrimary,
               ),
             ],
           ),
@@ -447,30 +449,17 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
   }
 
   Widget _linkedContent() {
+    final colors = context.colors;
     return ListView(
       padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
       children: [
-        const InfoBanner(
-          icon: AppIcons.info,
-          leading: SizedBox.shrink(),
-          leadingSpacing: 0,
-          message: 'Allocate Funds is a simulation. No real money moves.',
-          backgroundColor: Color(0xFFE8F0FB),
-          textColor: Color(0xFF1E5AA8),
-          padding: EdgeInsets.symmetric(horizontal: 18, vertical: 14),
-          borderRadius: 22,
-          fontSize: 14,
-          textWeight: FontWeight.w500,
-          textHeight: 1.4,
-        ),
-        const SizedBox(height: 12),
         _summaryHero(_summary!),
         const SizedBox(height: 12),
         _linkedAccountCard(_account!),
         const SizedBox(height: 14),
-        const SectionLabel(
+        SectionLabel(
           'ACTIVITY',
-          labelColor: Color(0xFF5B6678),
+          labelColor: colors.receiptTextSecondary,
           fontSize: 12,
           letterSpacing: .72,
         ),
@@ -481,6 +470,7 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
   }
 
   Widget _summaryHero(FundSummary summary) {
+    final colors = context.colors;
     return AppCard(
       radius: 28,
       padding: EdgeInsets.zero,
@@ -488,10 +478,10 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
       clipBehavior: Clip.hardEdge,
       borderColor: Colors.transparent,
       borderWidth: 0,
-      gradient: const LinearGradient(
+      gradient: LinearGradient(
         begin: Alignment.topLeft,
         end: Alignment.bottomRight,
-        colors: [Color(0xFF1E5AA8), Color(0xFF123F86)],
+        colors: [colors.header, colors.receiptHeroEnd],
       ),
       child: Padding(
         padding: const EdgeInsets.all(22),
@@ -503,7 +493,7 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: TextStyle(
-                color: Colors.white.withValues(alpha: .9),
+                color: colors.onHeader.withValues(alpha: .9),
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: .96,
@@ -518,10 +508,10 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
                 crossAxisAlignment: CrossAxisAlignment.baseline,
                 textBaseline: TextBaseline.alphabetic,
                 children: [
-                  const Text(
+                  Text(
                     'PHP',
                     style: TextStyle(
-                      color: Colors.white,
+                      color: colors.onHeader,
                       fontSize: 16,
                       fontWeight: FontWeight.w600,
                     ),
@@ -535,8 +525,8 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
                         fmtPhp(summary.available),
                         maxLines: 1,
                         softWrap: false,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: colors.onHeader,
                           fontSize: 34,
                           fontWeight: FontWeight.w700,
                         ),
@@ -571,11 +561,12 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
   }
 
   Widget _heroAmountCard({required String label, required double amount}) {
+    final colors = context.colors;
     return Container(
       width: double.infinity,
       padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
       decoration: BoxDecoration(
-        color: Colors.white.withValues(alpha: .14),
+        color: colors.onHeader.withValues(alpha: .14),
         borderRadius: BorderRadius.circular(14),
       ),
       child: Column(
@@ -584,7 +575,7 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
           Text(
             label,
             style: TextStyle(
-              color: Colors.white.withValues(alpha: .9),
+              color: colors.onHeader.withValues(alpha: .9),
               fontSize: 11,
               fontWeight: FontWeight.w700,
             ),
@@ -597,8 +588,8 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
               'PHP ${fmtPhp(amount)}',
               maxLines: 1,
               softWrap: false,
-              style: const TextStyle(
-                color: Colors.white,
+              style: TextStyle(
+                color: colors.onHeader,
                 fontSize: 15,
                 fontWeight: FontWeight.w700,
               ),
@@ -610,11 +601,12 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
   }
 
   Widget _linkedAccountCard(FundingAccount account) {
+    final colors = context.colors;
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
       child: Row(
         children: [
@@ -622,13 +614,13 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-              color: const Color(0xFFFFF3D6),
+              color: colors.warningBg,
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
-            child: const Icon(
+            child: Icon(
               AppIcons.bankAccount,
-              color: Color(0xFF8A5A00),
+              color: colors.warningText,
               size: 22,
             ),
           ),
@@ -641,8 +633,8 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
                   account.bankName,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF1B2433),
+                  style: TextStyle(
+                    color: colors.textPrimary,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
@@ -652,8 +644,8 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
                   '${account.accountName} - ${account.last4}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: colors.receiptTextSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -666,7 +658,7 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
             child: TextButton(
               onPressed: _openLinkSheet,
               style: TextButton.styleFrom(
-                foregroundColor: const Color(0xFF1E5AA8),
+                foregroundColor: colors.brand,
                 padding: EdgeInsets.zero,
                 minimumSize: const Size(44, 44),
                 tapTargetSize: MaterialTapTargetSize.shrinkWrap,
@@ -686,13 +678,14 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
   }
 
   Widget _activityCard(List<FundEntry> entries) {
+    final colors = context.colors;
     if (entries.isEmpty) {
-      return const AppCard(
+      return AppCard(
         radius: 22,
         shadow: false,
-        backgroundColor: Colors.white,
-        borderColor: Color(0xFFE3E8EF),
-        child: EmptyState(
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+        child: const EmptyState(
           icon: AppIcons.wallet,
           message: 'No fund activity yet.',
         ),
@@ -701,16 +694,16 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
 
     final displayable = entries
         .map((entry) =>
-            (entry: entry, presentation: _activityPresentation(entry)))
+            (entry: entry, presentation: _activityPresentation(entry, colors)))
         .where((item) => item.presentation != null)
         .toList(growable: false);
     if (displayable.isEmpty) {
-      return const AppCard(
+      return AppCard(
         radius: 22,
         shadow: false,
-        backgroundColor: Colors.white,
-        borderColor: Color(0xFFE3E8EF),
-        child: EmptyState(
+        backgroundColor: colors.surface,
+        borderColor: colors.border,
+        child: const EmptyState(
           icon: AppIcons.wallet,
           message: 'No fund activity yet.',
         ),
@@ -720,13 +713,13 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
     return AppCard(
       radius: 22,
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: colors.surface,
+      borderColor: colors.border,
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       child: Column(
         children: [
           for (var index = 0; index < displayable.length; index++) ...[
-            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            if (index > 0) Divider(height: 1, color: colors.borderSoft),
             _activityRow(
               displayable[index].entry,
               displayable[index].presentation!,
@@ -737,30 +730,33 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
     );
   }
 
-  _FundActivityPresentation? _activityPresentation(FundEntry entry) {
+  _FundActivityPresentation? _activityPresentation(
+    FundEntry entry,
+    AppColors colors,
+  ) {
     switch (entry.kind) {
       case FundEntryKind.topup:
-        return const _FundActivityPresentation(
+        return _FundActivityPresentation(
           title: 'Funds allocated',
-          amountColor: Color(0xFF0F7B4F),
+          amountColor: colors.successText,
           sign: '+ ',
         );
       case FundEntryKind.reserve:
-        return const _FundActivityPresentation(
+        return _FundActivityPresentation(
           title: 'Reserved for payout',
-          amountColor: Color(0xFF1B2433),
+          amountColor: colors.textPrimary,
           sign: '- ',
         );
       case FundEntryKind.release:
-        return const _FundActivityPresentation(
+        return _FundActivityPresentation(
           title: 'Returned to fund',
-          amountColor: Color(0xFF0F7B4F),
+          amountColor: colors.successText,
           sign: '+ ',
         );
       case FundEntryKind.disburse:
-        return const _FundActivityPresentation(
+        return _FundActivityPresentation(
           title: 'Paid out',
-          amountColor: Color(0xFF1B2433),
+          amountColor: colors.textPrimary,
           sign: '- ',
         );
     }
@@ -770,6 +766,7 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
     FundEntry entry,
     _FundActivityPresentation presentation,
   ) {
+    final colors = context.colors;
     final note = entry.note?.trim();
     final date =
         DateFormat('MMM d, yyyy · h:mm a').format(entry.createdAt.toLocal());
@@ -791,8 +788,8 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
               children: [
                 Text(
                   presentation.title,
-                  style: const TextStyle(
-                    color: Color(0xFF1B2433),
+                  style: TextStyle(
+                    color: colors.textPrimary,
                     fontSize: 14,
                     fontWeight: FontWeight.w600,
                   ),
@@ -800,8 +797,8 @@ class _FundingAccountScreenState extends State<FundingAccountScreen> {
                 const SizedBox(height: 2),
                 Text(
                   subtitle,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: colors.receiptTextSecondary,
                     fontSize: 12,
                   ),
                 ),
@@ -1111,10 +1108,10 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
         : '';
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F7FA),
+      backgroundColor: colors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: const Color(0xFFF5F7FA),
+        backgroundColor: colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
@@ -1122,27 +1119,25 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
           child: Material(
-            color: Colors.white,
-            shape: const CircleBorder(
-              side: BorderSide(color: Color(0xFFE3E8EF)),
-            ),
+            color: colors.surface,
+            shape: CircleBorder(side: BorderSide(color: colors.border)),
             child: IconButton(
               onPressed: () => Navigator.of(context).pop(),
               tooltip: 'Back',
               constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              icon: const Icon(
+              icon: Icon(
                 AppIcons.back,
-                color: Color(0xFF1B2433),
+                color: colors.textPrimary,
                 size: 20,
               ),
             ),
           ),
         ),
-        title: const Text(
+        title: Text(
           'Allocate Funds',
           style: TextStyle(
-            color: Color(0xFF1B2433),
+            color: colors.textPrimary,
             fontSize: 18,
             fontWeight: FontWeight.w700,
           ),
@@ -1151,33 +1146,19 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
         children: [
-          const InfoBanner(
-            icon: AppIcons.info,
-            leading: SizedBox.shrink(),
-            leadingSpacing: 0,
-            message: 'Allocate Funds is a simulation. No real money moves.',
-            backgroundColor: Color(0xFFE8F0FB),
-            textColor: Color(0xFF123F86),
-            padding: EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-            borderRadius: 16,
-            fontSize: 13,
-            textWeight: FontWeight.w400,
-            textHeight: 1.5,
-          ),
-          const SizedBox(height: 12),
           AppCard(
             radius: 22,
             padding: const EdgeInsets.all(16),
             shadow: false,
-            backgroundColor: Colors.white,
-            borderColor: const Color(0xFFE3E8EF),
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                Text(
                   'AMOUNT (PHP)',
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: colors.receiptTextSecondary,
                     fontSize: 12,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .96,
@@ -1198,24 +1179,24 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
                     onChanged: (_) => setState(() => _topUpError = null),
                     decoration: InputDecoration(
                       hintText: '0.00',
-                      hintStyle: const TextStyle(
-                        color: Color(0xFF9AA4B2),
+                      hintStyle: TextStyle(
+                        color: colors.hintContrast,
                         fontSize: 28,
                       ),
                       filled: true,
-                      fillColor: Colors.white,
+                      fillColor: colors.surface,
                       contentPadding: const EdgeInsets.symmetric(
                         horizontal: 16,
                         vertical: 10,
                       ),
                       enabledBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                        borderSide: BorderSide(color: colors.borderSoft),
                       ),
                       focusedBorder: OutlineInputBorder(
                         borderRadius: BorderRadius.circular(16),
-                        borderSide: const BorderSide(
-                          color: Color(0xFF1E5AA8),
+                        borderSide: BorderSide(
+                          color: colors.brand,
                           width: 1.5,
                         ),
                       ),
@@ -1237,17 +1218,17 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
                           onSelected: (selected) {
                             if (selected) _setAmount(preset.key);
                           },
-                          backgroundColor: Colors.white,
-                          selectedColor: const Color(0xFFE8F0FB),
+                          backgroundColor: colors.surface,
+                          selectedColor: colors.receiptBrandBg,
                           side: BorderSide(
                             color: selectedPreset == preset.key
-                                ? const Color(0xFF1E5AA8)
-                                : const Color(0xFFD5DCE7),
+                                ? colors.brand
+                                : colors.borderSoft,
                           ),
                           labelStyle: TextStyle(
                             color: selectedPreset == preset.key
-                                ? const Color(0xFF123F86)
-                                : const Color(0xFF1B2433),
+                                ? colors.brandTintText
+                                : colors.textPrimary,
                             fontSize: 13,
                             fontWeight: selectedPreset == preset.key
                                 ? FontWeight.w700
@@ -1273,21 +1254,21 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
             radius: 22,
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             shadow: false,
-            backgroundColor: Colors.white,
-            borderColor: const Color(0xFFE3E8EF),
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
             child: Row(
               children: [
                 Container(
                   width: 44,
                   height: 44,
                   decoration: BoxDecoration(
-                    color: const Color(0xFFFFF3D6),
+                    color: colors.warningBg,
                     borderRadius: BorderRadius.circular(14),
                   ),
                   alignment: Alignment.center,
-                  child: const Icon(
+                  child: Icon(
                     AppIcons.bankAccount,
-                    color: Color(0xFF8A5A00),
+                    color: colors.warningText,
                     size: 22,
                   ),
                 ),
@@ -1296,10 +1277,10 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'From funding account',
                         style: TextStyle(
-                          color: Color(0xFF5B6678),
+                          color: colors.receiptTextSecondary,
                           fontSize: 12,
                         ),
                       ),
@@ -1308,8 +1289,8 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
                         '${widget.account.bankName} - ${widget.account.last4}',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: Color(0xFF1B2433),
+                        style: TextStyle(
+                          color: colors.textPrimary,
                           fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
@@ -1325,25 +1306,25 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
             radius: 22,
             padding: const EdgeInsets.symmetric(vertical: 6, horizontal: 16),
             shadow: false,
-            backgroundColor: Colors.white,
-            borderColor: const Color(0xFFE3E8EF),
+            backgroundColor: colors.surface,
+            borderColor: colors.border,
             child: Column(
               children: [
                 _summaryRow(
                   label: 'Available fund now',
                   value: 'PHP ${fmtPhp(widget.summary.available)}',
-                  valueColor: const Color(0xFF1B2433),
+                  valueColor: colors.textPrimary,
                   valueWeight: FontWeight.w600,
                 ),
-                const Divider(
+                Divider(
                   height: 1,
                   thickness: 1,
-                  color: Color(0xFFEEF1F6),
+                  color: colors.borderSoft,
                 ),
                 _summaryRow(
                   label: 'Available fund after',
                   value: 'PHP ${fmtPhp(widget.summary.available + amount)}',
-                  valueColor: const Color(0xFF0F7B4F),
+                  valueColor: colors.successText,
                   valueWeight: FontWeight.w700,
                 ),
               ],
@@ -1373,10 +1354,10 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
             minHeight: 56,
             borderRadius: 18,
             fontSize: 16,
-            backgroundColor: const Color(0xFF1E5AA8),
-            foregroundColor: Colors.white,
-            disabledBackgroundColor: const Color(0xFF9DB8DD),
-            disabledForegroundColor: Colors.white,
+            backgroundColor: colors.brand,
+            foregroundColor: colors.onPrimary,
+            disabledBackgroundColor: colors.brand.withValues(alpha: .5),
+            disabledForegroundColor: colors.onPrimary,
             onPressed: _isValid && !_busy ? _topUp : null,
           ),
         ),
@@ -1397,8 +1378,8 @@ class _TopUpFundSheetState extends State<_TopUpFundSheet> {
           Expanded(
             child: Text(
               label,
-              style: const TextStyle(
-                color: Color(0xFF5B6678),
+              style: TextStyle(
+                color: context.colors.receiptTextSecondary,
                 fontSize: 14,
               ),
             ),

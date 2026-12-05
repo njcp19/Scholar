@@ -180,7 +180,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
       if (!mounted) return;
       if (!verified) {
         throw WalletException(
-            'Biometrics not verified. Allowance receipt was not recorded.');
+            'We could not match your fingerprint. Nothing was added to your wallet. Try again.');
       }
       final receivedAmount = eventBatchId == null
           ? await state.wallet.claimAllowance(
@@ -469,7 +469,7 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                                   padding: EdgeInsets.symmetric(horizontal: 8),
                                   child: Text(
                                     'Your allowance is added after you confirm '
-                                    'with your fingerprint or face.',
+                                    'with your fingerprint.',
                                     textAlign: TextAlign.center,
                                     style: TextStyle(
                                       color: AppColors.scannerMutedText,

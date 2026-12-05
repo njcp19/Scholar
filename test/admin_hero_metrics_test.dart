@@ -622,7 +622,7 @@ void main() {
           matching: find.byType(Container),
         )
         .first;
-    expect(tester.getSize(hero).height, inInclusiveRange(100, 125));
+    expect(tester.getSize(hero).height, inInclusiveRange(100, 126));
 
     tester.view.physicalSize = const Size(320, 640);
     await tester.pumpWidget(
@@ -794,7 +794,7 @@ void main() {
     expect(find.text('AUGUST 2026 - 2 PAYOUTS'), findsOneWidget);
     expect(
       find.text('Cancelled payouts are listed in the Activity Log.'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.byTooltip('View QR'), findsOneWidget);
 

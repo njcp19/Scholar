@@ -373,15 +373,6 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
                     ),
                     padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
                     children: [
-                      Text(
-                        'Accounts you can withdraw to.',
-                        style: TextStyle(
-                          color: context.colors.textBody,
-                          fontSize: 13,
-                          height: 1.5,
-                        ),
-                      ),
-                      const SizedBox(height: 12),
                       if (_loading)
                         AppSkeletonizer(
                           enabled: true,

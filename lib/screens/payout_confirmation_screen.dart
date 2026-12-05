@@ -278,7 +278,7 @@ class PayoutConfirmationScreen extends StatelessWidget {
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 28),
                         child: Text(
-                          'Use your fingerprint or face to confirm that you are the one receiving this allowance.',
+                          'Use your fingerprint to confirm that you are the one receiving this allowance.',
                           textAlign: TextAlign.center,
                           style: TextStyle(
                             color: context.colors.textSecondary,

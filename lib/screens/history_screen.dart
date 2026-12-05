@@ -146,6 +146,7 @@ class _HistoryScreenState extends State<HistoryScreen> {
             groups.keys.elementAt(index).toUpperCase(),
             style: TextStyle(
               color: context.colors.receiptTextSecondary,
+              fontFamily: 'InterTitle',
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: 0.72,
@@ -357,24 +358,24 @@ class _HistoryScreenState extends State<HistoryScreen> {
         .length;
     final left = switch (_filter) {
       _Filter.all => (
-          'LOADED RECEIVED',
+          'RECEIVED',
           '+ PHP ${fmtPhp(credits)}',
           context.colors.receiptSuccessText,
         ),
       _Filter.credit => (
-          'LOADED RECEIVED',
+          'RECEIVED',
           '+ PHP ${fmtPhp(credits)}',
           context.colors.receiptSuccessText,
         ),
       _Filter.debit => (
-          'LOADED WITHDRAWN',
+          'WITHDRAWN',
           '- PHP ${fmtPhp(debits)}',
           context.colors.receiptTextPrimary,
         ),
     };
     final right = switch (_filter) {
       _Filter.all => (
-          'LOADED WITHDRAWN',
+          'WITHDRAWN',
           '- PHP ${fmtPhp(debits)}',
           context.colors.receiptTextPrimary,
         ),

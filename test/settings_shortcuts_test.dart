@@ -99,7 +99,7 @@ void main() {
 
     expect(
       find.text('To retake your selfie, ask the administrator.'),
-      findsOneWidget,
+      findsNothing,
     );
     expect(find.text('Biometric confirmation'), findsOneWidget);
     expect(find.text('Biometric login'), findsOneWidget);
@@ -140,6 +140,93 @@ void main() {
     expect(find.text('Change password'), findsNothing);
     expect(find.text('Log out'), findsOneWidget);
   });
+
+  testWidgets('Profile and Linked accounts omit helper lines', (tester) async {
+    _setProfileViewport(tester);
+    final state = AppState()
+      ..user = AppUser(
+        id: 'scholar-helper-copy',
+        fullName: 'Test Scholar',
+        email: 'scholar@example.test',
+      );
+    addTearDown(state.dispose);
+
+    await _pumpProfile(tester, state);
+    await tester.drag(find.byType(ListView).first, const Offset(0, -500));
+    await tester.pumpAndSettle();
+    expect(
+      find.text('To retake your selfie, ask the administrator.'),
+      findsNothing,
+    );
+
+    await tester.drag(find.byType(ListView).first, const Offset(0, 500));
+    await tester.pumpAndSettle();
+    final linkedAccountsShortcut = find.text('Linked accounts');
+    await tester.ensureVisible(linkedAccountsShortcut);
+    await tester.tap(linkedAccountsShortcut);
+    await tester.pumpAndSettle();
+
+    expect(find.byType(LinkedAccountsScreen), findsOneWidget);
+    expect(find.text('Accounts you can withdraw to.'), findsNothing);
+  });
+
+  testWidgets('confirm password dialog disables Confirm when empty',
+      (tester) async {
+    _setProfileViewport(tester);
+    final state = AppState()
+      ..user = AppUser(
+        id: 'scholar-password-check',
+        fullName: 'Test Scholar',
+        email: 'scholar@example.test',
+      )
+      ..fingerprintRegistered = true;
+    addTearDown(state.dispose);
+
+    await _pumpProfile(tester, state);
+    final biometricLoginSwitch = find.byType(Switch).first;
+    await tester.ensureVisible(biometricLoginSwitch);
+    await tester.tap(biometricLoginSwitch);
+    await tester.pumpAndSettle();
+
+    final confirmButton = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Confirm'),
+    );
+    expect(confirmButton.onPressed, isNull);
+    expect(find.text('Confirm your password'), findsOneWidget);
+  });
+
+  testWidgets('logout dialog has Cancel and Log out without signing out',
+      (tester) async {
+    _setProfileViewport(tester);
+    final state = _LogoutTestAppState()
+      ..user = AppUser(
+        id: 'scholar-logout-test',
+        fullName: 'Test Scholar',
+        email: 'scholar@example.test',
+      );
+    addTearDown(state.dispose);
+
+    await _pumpProfile(tester, state, embedded: true);
+    final profileLogout = find.widgetWithText(OutlinedButton, 'Log out');
+    await tester.ensureVisible(profileLogout);
+    await tester.tap(profileLogout);
+    await tester.pumpAndSettle();
+
+    final dialog = find.byType(Dialog);
+    expect(
+      find.descendant(of: dialog, matching: find.text('Cancel')),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: dialog, matching: find.text('Log out')),
+      findsOneWidget,
+    );
+
+    await tester.tap(find.widgetWithText(OutlinedButton, 'Cancel'));
+    await tester.pumpAndSettle();
+    expect(state.logoutCalls, 0);
+    expect(find.text('Log out?'), findsNothing);
+  });
 }
 
 void _setProfileViewport(WidgetTester tester) {
@@ -149,13 +236,17 @@ void _setProfileViewport(WidgetTester tester) {
   addTearDown(tester.view.resetDevicePixelRatio);
 }
 
-Future<void> _pumpProfile(WidgetTester tester, AppState state) async {
+Future<void> _pumpProfile(
+  WidgetTester tester,
+  AppState state, {
+  bool embedded = false,
+}) async {
   await tester.pumpWidget(
     ChangeNotifierProvider<AppState>.value(
       value: state,
       child: MaterialApp(
         theme: AppTheme.light,
-        home: const SettingsScreen(),
+        home: SettingsScreen(embedded: embedded),
       ),
     ),
   );
@@ -190,4 +281,13 @@ class _SignedOutAuthPlatform extends FirebaseAuthPlatform {
 
   @override
   UserPlatform? get currentUser => null;
+}
+
+class _LogoutTestAppState extends AppState {
+  int logoutCalls = 0;
+
+  @override
+  Future<void> logout() async {
+    logoutCalls++;
+  }
 }

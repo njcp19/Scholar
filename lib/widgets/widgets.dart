@@ -74,8 +74,10 @@ class TabTitle extends StatelessWidget {
         textAlign: TextAlign.start,
         style: TextStyle(
           color: context.colors.tabTitleText,
+          fontFamily: 'InterTitle',
           fontSize: 26,
           fontWeight: FontWeight.w700,
+          height: 1.2,
         ),
       ),
     );
@@ -1888,6 +1890,41 @@ class ErrorCard extends StatelessWidget {
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class ConfirmationDialogShell extends StatelessWidget {
+  const ConfirmationDialogShell({super.key, required this.child});
+
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      backgroundColor: Colors.transparent,
+      elevation: 0,
+      insetPadding: const EdgeInsets.symmetric(horizontal: 28, vertical: 24),
+      child: ConstrainedBox(
+        constraints: const BoxConstraints(maxWidth: 440),
+        child: SingleChildScrollView(
+          child: Container(
+            padding: const EdgeInsets.fromLTRB(22, 24, 22, 20),
+            decoration: BoxDecoration(
+              color: context.colors.surface,
+              borderRadius: BorderRadius.circular(28),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x40121F33),
+                  blurRadius: 40,
+                  offset: Offset(0, 16),
+                ),
+              ],
+            ),
+            child: child,
+          ),
+        ),
       ),
     );
   }
@@ -4688,6 +4725,7 @@ void confirmLogout(BuildContext context) {
 
   showDialog<void>(
     context: context,
+    barrierColor: const Color(0x80121F33),
     animationStyle: ConfirmDialog._dangerAnimationStyle(context),
     barrierDismissible: false,
     builder: (dialogContext) {
@@ -4698,35 +4736,140 @@ void confirmLogout(BuildContext context) {
         builder: (context, setDialogState) {
           return PopScope(
             canPop: !isBusy,
-            child: ConfirmDialog(
-              title: 'Log out?',
-              message:
-                  'Are you sure you want to log out of Scholar Wallet? You can log back in anytime.',
-              confirmLabel: 'Log out',
-              cancelLabel: 'Cancel',
-              danger: true,
-              icon: AppIcons.logout,
-              loading: isBusy,
-              errorMessage: errorMessage,
-              onCancel: () => Navigator.of(dialogContext).pop(),
-              onConfirm: () async {
-                setDialogState(() {
-                  isBusy = true;
-                  errorMessage = null;
-                });
-                try {
-                  await state.logout();
-                  if (!dialogContext.mounted) return;
-                  Navigator.of(dialogContext).pop();
-                  navigator.popUntil((route) => route.isFirst);
-                } catch (error) {
-                  if (!dialogContext.mounted) return;
-                  setDialogState(() {
-                    isBusy = false;
-                    errorMessage = 'Could not log out: $error';
-                  });
-                }
-              },
+            child: ConfirmationDialogShell(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Container(
+                    width: 56,
+                    height: 56,
+                    decoration: const BoxDecoration(
+                      color: Color(0xFFFDE8E6),
+                      shape: BoxShape.circle,
+                    ),
+                    alignment: Alignment.center,
+                    child: const Icon(
+                      AppIcons.logout,
+                      color: Color(0xFFA32117),
+                      size: 26,
+                    ),
+                  ),
+                  const SizedBox(height: 14),
+                  Text(
+                    'Log out?',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: context.colors.textPrimary,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Text(
+                    'Are you sure you want to log out of Scholar Wallet? You can log back in anytime.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFF4A5568),
+                      fontSize: 14,
+                      height: 1.5,
+                    ),
+                  ),
+                  if (errorMessage != null) ...[
+                    const SizedBox(height: 12),
+                    Text(
+                      errorMessage!,
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(
+                        fontSize: 13,
+                        color: Color(0xFFA32117),
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 20),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: OutlinedButton(
+                            onPressed: isBusy
+                                ? null
+                                : () => Navigator.of(dialogContext).pop(),
+                            style: OutlinedButton.styleFrom(
+                              foregroundColor: const Color(0xFF1E5AA8),
+                              side: const BorderSide(
+                                color: Color(0xFFC9D3E3),
+                              ),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                            child: const Text('Cancel'),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      Expanded(
+                        child: SizedBox(
+                          height: 48,
+                          child: ElevatedButton(
+                            onPressed: isBusy
+                                ? null
+                                : () async {
+                                    setDialogState(() {
+                                      isBusy = true;
+                                      errorMessage = null;
+                                    });
+                                    try {
+                                      await state.logout();
+                                      if (!dialogContext.mounted) return;
+                                      Navigator.of(dialogContext).pop();
+                                      navigator.popUntil(
+                                        (route) => route.isFirst,
+                                      );
+                                    } catch (error) {
+                                      if (!dialogContext.mounted) return;
+                                      setDialogState(() {
+                                        isBusy = false;
+                                        errorMessage =
+                                            'Could not log out: $error';
+                                      });
+                                    }
+                                  },
+                            style: ElevatedButton.styleFrom(
+                              backgroundColor: const Color(0xFFB42318),
+                              foregroundColor: Colors.white,
+                              elevation: 0,
+                              shadowColor: Colors.transparent,
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(16),
+                              ),
+                              textStyle: const TextStyle(
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            child: isBusy
+                                ? const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      strokeWidth: 2,
+                                      color: Colors.white,
+                                    ),
+                                  )
+                                : const Text('Log out'),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
             ),
           );
         },

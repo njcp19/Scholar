@@ -1040,7 +1040,8 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                             '${DateFormat('MMMM yyyy').format(section.date.toLocal()).toUpperCase()} - '
                             '${section.count} ${section.count == 1 ? 'PAYOUT' : 'PAYOUTS'}',
                             style: TextStyle(
-                              color: context.colors.textBody,
+                              color: context.colors.receiptTextSecondary,
+                              fontFamily: 'InterTitle',
                               fontSize: 12,
                               fontWeight: FontWeight.w700,
                               letterSpacing: .72,
@@ -1055,14 +1056,6 @@ class _ClaimsMonitorScreenState extends State<ClaimsMonitorScreen> {
                           _legacyClaimsCard(section.legacyClaims),
                       ],
                   ],
-                  const SizedBox(height: 8),
-                  Text(
-                    'Cancelled payouts are listed in the Activity Log.',
-                    style: TextStyle(
-                      color: context.colors.textBody,
-                      fontSize: 12,
-                    ),
-                  ),
                 ],
               ),
             ),

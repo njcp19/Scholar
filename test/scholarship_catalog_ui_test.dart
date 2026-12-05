@@ -1,3 +1,5 @@
+import 'dart:ui' show CheckedState;
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:scholar_wallet/screens/admin/scholarship_programs_screen.dart';
@@ -81,6 +83,82 @@ void main() {
       ),
     );
     expect(selectedName.style?.fontWeight, FontWeight.w600);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('scholarship picker keeps one selected radio after details',
+      (tester) async {
+    _setViewport(tester);
+    final service = _FakeScholarshipCatalogService(
+      programs: const [
+        ScholarshipCatalogItem(id: 1, name: 'First program', isActive: true),
+        ScholarshipCatalogItem(id: 2, name: 'Second program', isActive: true),
+      ],
+    );
+    await tester.pumpWidget(_app(SignupScreen(catalogService: service)));
+    await tester.ensureVisible(find.text('SCHOLARSHIP'));
+    await tester.tap(find.byKey(const ValueKey('scholarship-picker-field')));
+    await tester.pumpAndSettle();
+
+    await _chooseInDetails(tester, 'First program');
+    expect(_optionChecked(tester, 1), isTrue);
+    expect(_selectedOptionCount(tester), 1);
+
+    await _chooseInDetails(tester, 'Second program');
+    expect(_optionChecked(tester, 1), isFalse);
+    expect(_optionChecked(tester, 2), isTrue);
+    expect(_selectedOptionCount(tester), 1);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('unselected Done preserves dismiss-without-selection behavior',
+      (tester) async {
+    _setViewport(tester);
+    final service = _FakeScholarshipCatalogService(
+      programs: const [
+        ScholarshipCatalogItem(id: 1, name: 'First program', isActive: true),
+      ],
+    );
+    await tester.pumpWidget(_app(SignupScreen(catalogService: service)));
+    await tester.ensureVisible(find.text('SCHOLARSHIP'));
+    await tester.tap(find.byKey(const ValueKey('scholarship-picker-field')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select one to continue.'), findsOneWidget);
+    final doneButton = tester.widget<ElevatedButton>(
+      find.widgetWithText(ElevatedButton, 'Done'),
+    );
+    expect(doneButton.onPressed, isNotNull);
+    await tester.tap(find.text('Done'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose your scholarship'), findsNothing);
+    expect(find.text('First program'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('scholarship picker fits at 360 by 640 with a long list',
+      (tester) async {
+    _setViewport(tester);
+    final service = _FakeScholarshipCatalogService(
+      programs: List<ScholarshipCatalogItem>.generate(
+        12,
+        (index) => ScholarshipCatalogItem(
+          id: index + 1,
+          name: 'Scholarship program ${index + 1}',
+          isActive: true,
+        ),
+      ),
+    );
+    await tester.pumpWidget(_app(SignupScreen(catalogService: service)));
+    await tester.ensureVisible(find.text('SCHOLARSHIP'));
+    await tester.tap(find.byKey(const ValueKey('scholarship-picker-field')));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Choose your scholarship'), findsOneWidget);
+    expect(find.text('Done'), findsOneWidget);
+    expect(tester.getBottomRight(find.text('Done')).dy, lessThanOrEqualTo(640));
+    expect(find.byType(ListView), findsOneWidget);
     expect(tester.takeException(), isNull);
   });
 
@@ -626,6 +704,31 @@ void main() {
     expect(service.activeChanges, [false]);
     expect(tester.takeException(), isNull);
   });
+}
+
+Future<void> _chooseInDetails(WidgetTester tester, String name) async {
+  await tester.tap(find.text(name));
+  await tester.pumpAndSettle();
+  await tester.tap(find.text('Continue with this scholarship'));
+  await tester.pumpAndSettle();
+}
+
+bool _optionChecked(WidgetTester tester, int id) {
+  return tester
+          .getSemantics(
+            find.byKey(ValueKey('scholarship-option-$id')),
+          )
+          .getSemanticsData()
+          .flagsCollection
+          .isChecked ==
+      CheckedState.isTrue;
+}
+
+int _selectedOptionCount(WidgetTester tester) {
+  return [
+    for (final id in [1, 2])
+      if (_optionChecked(tester, id)) id,
+  ].length;
 }
 
 void _setViewport(

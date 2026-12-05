@@ -23,6 +23,10 @@ void main() {
     final profileStyle = profileTitle.style;
     expect(profileTitle.data, 'Profile');
     expect(profileTitle.textAlign, TextAlign.start);
+    expect(profileStyle?.fontFamily, 'InterTitle');
+    expect(profileStyle?.fontSize, 26);
+    expect(profileStyle?.fontWeight, FontWeight.w700);
+    expect(profileStyle?.height, 1.2);
 
     final screens = [
       (const HistoryScreen(), 'Transaction history', UserRole.scholar),
@@ -39,6 +43,8 @@ void main() {
       expect(titleText.data, title);
       expect(titleText.textAlign, TextAlign.start);
       expect(titleText.style, profileStyle);
+      expect(titleText.style?.fontSize, 26);
+      expect(titleText.style?.fontWeight, FontWeight.w700);
     }
   });
 

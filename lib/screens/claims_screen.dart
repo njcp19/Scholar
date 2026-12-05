@@ -658,6 +658,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                                 'EARLIER',
                                 style: TextStyle(
                                   color: context.colors.receiptTextSecondary,
+                                  fontFamily: 'InterTitle',
                                   fontSize: 12,
                                   fontWeight: FontWeight.w700,
                                   letterSpacing: .72,

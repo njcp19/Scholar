@@ -11,6 +11,7 @@ import 'services/notification_service.dart';
 import 'screens/login_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/verification_screen.dart';
+import 'screens/splash_screen.dart';
 import 'screens/admin/admin_dashboard_screen.dart';
 import 'models/models.dart';
 
@@ -152,8 +153,7 @@ class _AuthGateState extends State<AuthGate> {
       stream: _authStream,
       builder: (context, snap) {
         if (snap.connectionState == ConnectionState.waiting && !snap.hasData) {
-          return const Scaffold(
-              body: Center(child: CircularProgressIndicator()));
+          return const SplashScreen();
         }
         final firebaseUser = snap.data;
         if (firebaseUser == null) {
@@ -172,8 +172,7 @@ class _AuthGateState extends State<AuthGate> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        Text(
-                            _friendlyProfileError(userSnap.error),
+                        Text(_friendlyProfileError(userSnap.error),
                             textAlign: TextAlign.center,
                             maxLines: 6,
                             overflow: TextOverflow.ellipsis),
@@ -204,8 +203,7 @@ class _AuthGateState extends State<AuthGate> {
               );
             }
             if (!userSnap.hasData) {
-              return const Scaffold(
-                  body: Center(child: CircularProgressIndicator()));
+              return const SplashScreen();
             }
             final profile = state.user?.id == userSnap.data!.id
                 ? state.user!

@@ -12,16 +12,18 @@ class _TestWalletService implements WalletService {
   _TestWalletService({
     this.amountPerScholar = 6000,
     this.batchCount = 1,
+    this.title = 'Allowance 2026',
   });
 
   final double amountPerScholar;
   final int batchCount;
+  final String title;
 
   @override
   Future<List<Map<String, dynamic>>> getDisbursements() async => List.generate(
         batchCount,
         (index) => {
-          'title': index == 0 ? 'Allowance 2026' : 'Allowance 2026 $index',
+          'title': index == 0 ? title : '$title $index',
           'created_at': DateTime.utc(2026, 11, 5 + index).toIso8601String(),
           'recipient_count': 1,
           'amount_per_scholar': amountPerScholar,
@@ -73,7 +75,7 @@ void main() {
 
       expect(find.text('Reports'), findsOneWidget);
       expect(find.text('View history'), findsNothing);
-      expect(find.text('TOTAL DISBURSED (ALL BATCHES)'), findsOneWidget);
+      expect(find.text('TOTAL DISBURSED'), findsOneWidget);
       expect(find.text('1 batch recorded'), findsOneWidget);
       expect(find.text('Allowance 2026'), findsOneWidget);
       expect(
@@ -100,8 +102,7 @@ void main() {
     }
   });
 
-  testWidgets('reports summary clips shapes at narrow scaled size',
-      (tester) async {
+  testWidgets('reports summary fits at narrow scaled size', (tester) async {
     tester.view.physicalSize = const Size(320, 640);
     tester.view.devicePixelRatio = 1;
     addTearDown(tester.view.resetPhysicalSize);
@@ -129,9 +130,9 @@ void main() {
     );
     await tester.pumpAndSettle();
 
-    expect(find.text('TOTAL DISBURSED (ALL BATCHES)'), findsOneWidget);
+    expect(find.text('TOTAL DISBURSED'), findsOneWidget);
     expect(find.text('9 batches recorded'), findsOneWidget);
-    final label = find.text('TOTAL DISBURSED (ALL BATCHES)');
+    final label = find.text('TOTAL DISBURSED');
     final amount = find.bySemanticsLabel('PHP 1,234,567.89');
     final count = find.text('9 batches recorded');
     expect(
@@ -140,7 +141,7 @@ void main() {
     );
     final summaryCard = find
         .ancestor(
-          of: find.text('TOTAL DISBURSED (ALL BATCHES)'),
+          of: find.text('TOTAL DISBURSED'),
           matching: find.byType(AppCard),
         )
         .first;
@@ -149,12 +150,58 @@ void main() {
       labelLeft - tester.getRect(summaryCard).left,
       greaterThanOrEqualTo(14),
     );
-    expect(tester.getTopLeft(amount).dx, closeTo(labelLeft, 1));
+    expect(tester.getRect(amount).right,
+        lessThanOrEqualTo(tester.getRect(summaryCard).right - 16 + 1));
     expect(tester.getTopLeft(count).dx, closeTo(labelLeft, 1));
     expectNoForegroundPaint(tester, summaryCard);
-    expect(tester.widget<AppCard>(summaryCard).radius, 18);
+    expect(tester.widget<AppCard>(summaryCard).radius, 22);
     expect(find.text('Export report'), findsOneWidget);
     expect(find.text('View history'), findsNothing);
+    expect(tester.takeException(), isNull);
+  });
+
+  testWidgets('long batch name keeps its amount on one line at 360px',
+      (tester) async {
+    tester.view.physicalSize = const Size(360, 800);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+
+    const longTitle =
+        'University Merit Scholarship Program Allowance Disbursement Batch';
+    final state = _TestAppState(
+      _TestWalletService(title: longTitle),
+    );
+    addTearDown(state.dispose);
+
+    await tester.pumpWidget(
+      ChangeNotifierProvider<AppState>.value(
+        value: state,
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const ReportsScreen(),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    final name = find.text(longTitle);
+    final amount = find.byWidgetPredicate(
+      (widget) =>
+          widget is Text &&
+          widget.data == 'PHP 6,000.00' &&
+          widget.style?.fontSize == 14,
+    );
+    expect(name, findsOneWidget);
+    expect(amount, findsOneWidget);
+    final amountText = tester.widget<Text>(amount);
+    expect(amountText.maxLines, 1);
+    expect(amountText.softWrap, isFalse);
+    expect(amountText.textAlign, TextAlign.right);
+    expect(
+      tester.getTopLeft(amount).dy,
+      closeTo(tester.getTopLeft(name).dy, 1),
+    );
     expect(tester.takeException(), isNull);
   });
 }

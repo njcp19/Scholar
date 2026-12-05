@@ -1,3 +1,4 @@
+import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
@@ -29,45 +30,13 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  Future<String?> _askPassword() {
-    final controller = TextEditingController();
-    return showDialog<String>(
+  Future<bool?> _askPassword(
+    Future<void> Function(String password) onConfirm,
+  ) {
+    return showDialog<bool>(
       context: context,
-      builder: (ctx) => AlertDialog(
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(28),
-        ),
-        title: const Text('Confirm password'),
-        content: TextField(
-          controller: controller,
-          obscureText: true,
-          maxLines: 1,
-          autofocus: true,
-          decoration: const InputDecoration(hintText: 'Enter your password'),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            style: TextButton.styleFrom(
-              minimumSize: const Size(64, 52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-            ),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, controller.text),
-            style: TextButton.styleFrom(
-              minimumSize: const Size(64, 52),
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(18),
-              ),
-            ),
-            child: const Text('Confirm'),
-          ),
-        ],
-      ),
+      barrierColor: const Color(0x80121F33),
+      builder: (_) => _ConfirmPasswordDialog(onConfirm: onConfirm),
     );
   }
 
@@ -77,17 +46,13 @@ class _SettingsScreenState extends State<SettingsScreen> {
       showMsg(context, 'Enable device biometrics first.', error: true);
       return false;
     }
-    final password = await _askPassword();
-    if (password == null || password.isEmpty) return false;
-    try {
+    final confirmed = await _askPassword((password) async {
       await state.auth.signIn(email: state.user!.email, password: password);
       await state.enableBiometric(state.user!.email, password);
-      if (mounted) showMsg(context, 'Biometric login enabled.');
-      return true;
-    } catch (_) {
-      if (mounted) showMsg(context, 'Incorrect password.', error: true);
-      return false;
-    }
+    });
+    if (confirmed != true) return false;
+    if (mounted) showMsg(context, 'Biometric login enabled.');
+    return true;
   }
 
   Future<void> _openScreen(Widget screen) async {
@@ -259,17 +224,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
                   ),
                 ],
               ),
-              if (!isAdmin) ...[
-                const SizedBox(height: 10),
-                Text(
-                  'To retake your selfie, ask the administrator.',
-                  style: TextStyle(
-                    color: context.colors.receiptTextSecondary,
-                    fontSize: 12,
-                    height: 1.5,
-                  ),
-                ),
-              ],
               const SizedBox(height: 16),
               SizedBox(
                 height: 52,
@@ -306,6 +260,230 @@ class _SettingsScreenState extends State<SettingsScreen> {
         color: context.colors.receiptTextSecondary,
         size: 20,
       );
+}
+
+class _ConfirmPasswordDialog extends StatefulWidget {
+  const _ConfirmPasswordDialog({required this.onConfirm});
+
+  final Future<void> Function(String password) onConfirm;
+
+  @override
+  State<_ConfirmPasswordDialog> createState() => _ConfirmPasswordDialogState();
+}
+
+class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
+  final _controller = TextEditingController();
+  bool _obscurePassword = true;
+  bool _checking = false;
+  String? _error;
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _confirm() async {
+    if (_controller.text.isEmpty || _checking) return;
+    setState(() {
+      _checking = true;
+      _error = null;
+    });
+    try {
+      await widget.onConfirm(_controller.text);
+      if (mounted) Navigator.pop(context, true);
+    } on FirebaseAuthException catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _checking = false;
+        _error = switch (error.code) {
+          'wrong-password' || 'invalid-credential' => 'Incorrect password.',
+          _ => 'Could not confirm. Please try again.',
+        };
+      });
+    } catch (_) {
+      if (!mounted) return;
+      setState(() {
+        _checking = false;
+        _error = 'Could not confirm. Please try again.';
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return ConfirmationDialogShell(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: const BoxDecoration(
+              color: Color(0xFFE8F0FB),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: const Icon(
+              AppIcons.lock,
+              color: Color(0xFF1E5AA8),
+              size: 26,
+            ),
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Confirm your password',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFF202B3C),
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'For your security, enter your password to continue.',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: Color(0xFF4A5568),
+              fontSize: 14,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            height: 52,
+            child: TextField(
+              controller: _controller,
+              autofocus: true,
+              obscureText: _obscurePassword,
+              maxLines: 1,
+              enabled: !_checking,
+              textInputAction: TextInputAction.done,
+              onChanged: (_) => setState(() {}),
+              onSubmitted: (_) => _confirm(),
+              style: const TextStyle(
+                color: Color(0xFF202B3C),
+                fontSize: 15,
+              ),
+              decoration: InputDecoration(
+                hintText: 'Enter your password',
+                hintStyle: const TextStyle(
+                  color: Color(0xFF7F8FA8),
+                  fontSize: 15,
+                ),
+                contentPadding: const EdgeInsets.symmetric(horizontal: 14),
+                filled: true,
+                fillColor: Colors.white,
+                enabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                ),
+                focusedBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(
+                    color: Color(0xFF1E5AA8),
+                    width: 1.5,
+                  ),
+                ),
+                disabledBorder: OutlineInputBorder(
+                  borderRadius: BorderRadius.circular(14),
+                  borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                ),
+                suffixIcon: IconButton(
+                  onPressed: _checking
+                      ? null
+                      : () => setState(
+                            () => _obscurePassword = !_obscurePassword,
+                          ),
+                  tooltip: _obscurePassword ? 'Show password' : 'Hide password',
+                  icon: Icon(
+                    _obscurePassword ? AppIcons.eye : AppIcons.eyeOff,
+                    color: const Color(0xFF5B6678),
+                    size: 20,
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 4),
+          SizedBox(
+            height: 16,
+            width: double.infinity,
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                _error ?? '',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: const TextStyle(
+                  color: Color(0xFFA32117),
+                  fontSize: 12,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(height: 12),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed:
+                        _checking ? null : () => Navigator.pop(context, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF1E5AA8),
+                      side: const BorderSide(color: Color(0xFFC9D3E3)),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed:
+                        _controller.text.isEmpty || _checking ? null : _confirm,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF1E5AA8),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: _checking
+                        ? const SizedBox(
+                            width: 18,
+                            height: 18,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: Colors.white,
+                            ),
+                          )
+                        : const Text('Confirm'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }
 
 class ProfileIdentityCard extends StatelessWidget {
@@ -457,6 +635,7 @@ class ProfileSectionLabel extends StatelessWidget {
       label,
       style: TextStyle(
         color: context.colors.receiptTextSecondary,
+        fontFamily: 'InterTitle',
         fontSize: 12,
         fontWeight: FontWeight.w700,
         letterSpacing: 0.72,

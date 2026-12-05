@@ -46,10 +46,9 @@ void main() {
       findsOneWidget,
     );
     expect(find.text('Open Registration Verification'), findsNothing);
-    expect(
-        find.text('Tap a registration to open Registration verification. '
-            'Notifications never contain QR codes.'),
+    expect(find.text('Tap a registration to open Registration verification.'),
         findsOneWidget);
+    expect(find.text('Notifications never contain QR codes.'), findsNothing);
 
     await tester.tap(
       find.byKey(const ValueKey('admin-notification-today-registration')),

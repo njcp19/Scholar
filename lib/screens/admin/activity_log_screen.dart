@@ -171,17 +171,6 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       body: Column(
         children: [
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 6, 20, 0),
-            child: Text(
-              'Read-only record of payouts',
-              textAlign: TextAlign.center,
-              style: TextStyle(
-                color: context.colors.textBody,
-                fontSize: 13,
-              ),
-            ),
-          ),
-          Padding(
             padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
             child: Row(
               children: [
@@ -352,8 +341,6 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                 fontSize: 14,
               ),
             ),
-            const SizedBox(height: 10),
-            _footer(),
           ],
         ),
       ),
@@ -413,24 +400,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             ),
           ),
         ],
-        const SizedBox(height: 10),
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 20),
-          child: _footer(),
-        ),
       ],
-    );
-  }
-
-  Widget _footer() {
-    return Text(
-      'Cancelled payouts return to the fund and the program budget. '
-      'They stay here as a record and cannot be changed.',
-      style: TextStyle(
-        color: context.colors.textBody,
-        fontSize: 12,
-        height: 1.5,
-      ),
     );
   }
 
@@ -442,9 +412,8 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
         : '${event.kind == _ActivityKind.received ? 'Received' : 'Payout date'}: '
             '${DateFormat('MMM d, h:mm a').format(event.timestamp!)}';
     final isCancelled = event.kind == _ActivityKind.cancelled;
-    final statusColor = isCancelled
-        ? colors.errorBannerText
-        : details.foregroundColor(colors);
+    final statusColor =
+        isCancelled ? colors.errorBannerText : details.foregroundColor(colors);
     final statusBackground =
         isCancelled ? colors.dangerBg : details.backgroundColor(colors);
 

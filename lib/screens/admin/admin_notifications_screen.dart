@@ -232,8 +232,7 @@ class AdminNotificationsScreen extends StatelessWidget {
 
   Widget _footer(BuildContext context) {
     return Text(
-      'Tap a registration to open Registration verification. '
-      'Notifications never contain QR codes.',
+      'Tap a registration to open Registration verification.',
       style: TextStyle(
         color: context.colors.textBody,
         fontSize: 12,

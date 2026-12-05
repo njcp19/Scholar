@@ -946,18 +946,7 @@ class _IssuePayoutScreenState extends State<IssuePayoutScreen> {
                           ],
                         ),
                       ),
-                      const SizedBox(height: 12),
-                      Text(
-                        'Issuing reserves the program allowance for each '
-                        'selected scholar. Receipt is confirmed when a '
-                        'scholar scans the event QR.',
-                        textAlign: TextAlign.center,
-                        style: TextStyle(
-                          color: context.colors.textBody,
-                          fontSize: 11.5,
-                          height: 1.5,
-                        ),
-                      ),
+                      const SizedBox(height: 16),
                     ],
                   ),
           ),

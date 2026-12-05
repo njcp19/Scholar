@@ -54,32 +54,36 @@ flutter_native_splash:
   android: true
   ios: false
   web: true
-  color: "#F5F7FA"
-  color_dark: "#0F141B"
-  image: assets/images/logo.png
-  image_dark: assets/images/logo.png
+  color: "#123F86"
   android_12:
-    color: "#F5F7FA"
-    color_dark: "#0F141B"
-    image: assets/images/logo.png
-    image_dark: assets/images/logo.png
-    icon_background_color: "#1E5AA8"
-    icon_background_color_dark: "#14467F"
+    color: "#123F86"
 
 flutter_launcher_icons:
   android: true
-  ios: false
-  image_path: assets/images/logo.png
+  ios: true
+  image_path: assets/branding/logo_square.png
   adaptive_icon_background: "#1E5AA8"
-  adaptive_icon_foreground: assets/images/logo.png
+  adaptive_icon_foreground: assets/branding/logo_foreground.png
+  remove_alpha_ios: true
   web:
     generate: true
-    image_path: assets/images/logo.png
+    image_path: assets/branding/logo_square.png
     background_color: "#F5F7FA"
     theme_color: "#1E5AA8"
 
 flutter:
   uses-material-design: true
   assets:
-    - assets/images/
+    - assets/branding/
     - assets/animations/
+  fonts:
+    - family: InterTitle
+      fonts:
+        - asset: assets/fonts/InterTitle-Regular.ttf
+          weight: 400
+        - asset: assets/fonts/InterTitle-Medium.ttf
+          weight: 500
+        - asset: assets/fonts/InterTitle-SemiBold.ttf
+          weight: 600
+        - asset: assets/fonts/InterTitle-Bold.ttf
+          weight: 700

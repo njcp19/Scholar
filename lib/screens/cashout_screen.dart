@@ -1290,7 +1290,7 @@ class _CashoutReviewSheet extends StatelessWidget {
                 ),
                 const SizedBox(height: 12),
                 Text(
-                  'You will confirm with your fingerprint or face.',
+                  'You will confirm with your fingerprint.',
                   textAlign: TextAlign.center,
                   style: TextStyle(
                     color: context.colors.receiptTextSecondary,

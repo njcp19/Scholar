@@ -218,7 +218,7 @@ void main() {
         expect(
             find.text(
                 'Payout history is in My Payouts. Notifications never contain QR codes.'),
-            findsOneWidget);
+            findsNothing);
         expect(find.text('test-token'), findsNothing);
         await tester.tap(
           find.descendant(

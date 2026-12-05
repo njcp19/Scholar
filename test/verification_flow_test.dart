@@ -339,6 +339,70 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
+  testWidgets('verification headers use TabTitle below the safe area',
+      (tester) async {
+    tester.view.physicalSize = const Size(390, 844);
+    tester.view.devicePixelRatio = 1;
+    tester.view.viewPadding = const FakeViewPadding(top: 32);
+    addTearDown(tester.view.resetPhysicalSize);
+    addTearDown(tester.view.resetDevicePixelRatio);
+    addTearDown(tester.view.resetViewPadding);
+
+    final states = [
+      ('pending', 'We are reviewing your registration'),
+      ('needs_info', 'We need a little more from you'),
+      ('rejected', 'Your application was not approved'),
+    ];
+    double? expectedTitleTop;
+
+    for (final (status, headline) in states) {
+      final state = _VerificationFixtureAppState(
+        AppUser.fromMap({
+          ...profile(status: status),
+          'selfie_path': 'student-1/selfie.jpg',
+          'selfie_retake_allowed': false,
+        }),
+      );
+
+      await tester.pumpWidget(
+        ChangeNotifierProvider<AppState>.value(
+          value: state,
+          child: MaterialApp(
+            theme: AppTheme.light,
+            home: const VerificationScreen(),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final titleFinder = find.text('Verification');
+      expect(titleFinder, findsOneWidget);
+      final title = tester.widget<Text>(titleFinder);
+      expect(title.style?.fontWeight, FontWeight.w700);
+      expect(title.style?.fontSize, 26);
+
+      final mediaPaddingTop =
+          MediaQuery.of(tester.element(find.byType(VerificationScreen)))
+              .padding
+              .top;
+      final titleTop = tester.getTopLeft(titleFinder).dy;
+      expect(titleTop, greaterThan(mediaPaddingTop));
+      expect(titleTop, mediaPaddingTop + 28);
+      expectedTitleTop ??= titleTop;
+      expect(titleTop, expectedTitleTop);
+
+      final headlineStyle = tester.widget<Text>(find.text(headline)).style;
+      expect(headlineStyle?.fontSize, 22);
+      expect(headlineStyle?.fontWeight, FontWeight.w700);
+      expect(headlineStyle?.height, 1.3);
+
+      await tester.pumpWidget(const SizedBox.shrink());
+      state.dispose();
+    }
+
+    expect(tester.takeException(), isNull);
+  });
+
   testWidgets('pending verification hides an empty scholarship card',
       (tester) async {
     tester.view.physicalSize = const Size(360, 640);

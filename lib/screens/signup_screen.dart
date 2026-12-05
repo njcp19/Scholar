@@ -1,5 +1,6 @@
 import 'dart:async';
 import 'dart:io';
+import 'dart:ui' show SemanticsRole;
 
 import 'package:firebase_auth/firebase_auth.dart' show FirebaseAuthException;
 import 'package:flutter/material.dart';
@@ -990,6 +991,7 @@ class _SignupScreenState extends State<SignupScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
+      barrierColor: const Color(0x80121F33),
       builder: (_) => _ScholarshipPickerSheet(
         programs: _scholarshipPrograms,
         selectedName: _scholarshipName.text,
@@ -1385,52 +1387,89 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
 
   Widget _option(ScholarshipCatalogItem program) {
     final selected = _selectedName == program.name;
-    return Material(
-      color: selected ? context.colors.brandTint : context.colors.surface,
-      borderRadius: BorderRadius.circular(16),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(16),
-        onTap: () async {
-          final selectedName = await Navigator.push<String>(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ScholarshipDetailsScreen(program: program),
-            ),
-          );
-          if (selectedName != null && mounted) {
-            setState(() => _selectedName = selectedName);
-          }
-        },
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color:
-                  selected ? context.colors.brand : context.colors.borderSoft,
-            ),
-          ),
-          child: Row(
-            children: [
-              Expanded(
-                child: Text(
-                  program.name,
-                  style: TextStyle(
-                    color: context.colors.textPrimary,
-                    fontSize: 14,
-                    fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-                  ),
+    Future<void> openDetails() async {
+      final selectedName = await Navigator.push<String>(
+        context,
+        MaterialPageRoute(
+          builder: (_) => ScholarshipDetailsScreen(program: program),
+        ),
+      );
+      if (selectedName != null && mounted) {
+        setState(() => _selectedName = selectedName);
+      }
+    }
+
+    return Semantics(
+      key: ValueKey('scholarship-option-${program.id}'),
+      container: true,
+      label: program.name,
+      checked: selected,
+      inMutuallyExclusiveGroup: true,
+      onTap: openDetails,
+      child: ExcludeSemantics(
+        child: Material(
+          color: selected ? const Color(0xFFE8F0FB) : context.colors.surface,
+          borderRadius: BorderRadius.circular(18),
+          child: InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: openDetails,
+            child: Container(
+              constraints: const BoxConstraints(minHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(18),
+                border: Border.all(
+                  color: selected
+                      ? const Color(0xFF1E5AA8)
+                      : const Color(0xFFD5DCE7),
+                  width: selected ? 1.5 : 1,
                 ),
               ),
-              if (selected) ...[
-                const SizedBox(width: 8),
-                Icon(
-                  AppIcons.check,
-                  color: context.colors.brand,
-                  size: 22,
-                ),
-              ],
-            ],
+              child: Row(
+                children: [
+                  Container(
+                    width: 24,
+                    height: 24,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: selected
+                          ? const Color(0xFF1E5AA8)
+                          : Colors.transparent,
+                      border: selected
+                          ? null
+                          : Border.all(
+                              color: const Color(0xFFB8C3D4),
+                              width: 2,
+                            ),
+                    ),
+                    alignment: Alignment.center,
+                    child: selected
+                        ? const Icon(
+                            AppIcons.check,
+                            color: Colors.white,
+                            size: 14,
+                          )
+                        : null,
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      program.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: selected
+                            ? const Color(0xFF174A8C)
+                            : const Color(0xFF1B2433),
+                        fontSize: 15,
+                        fontWeight:
+                            selected ? FontWeight.w700 : FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
         ),
       ),
@@ -1439,32 +1478,107 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
 
   @override
   Widget build(BuildContext context) {
-    return AppBottomSheet(
-      title: 'Choose your scholarship',
-      showDragHandle: true,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Text(
-            'Pick the one you already belong to.',
-            style: TextStyle(
-              color: context.colors.textBody,
-              fontSize: 14,
+    final colors = context.colors;
+    final hasSelection = _selectedName != null;
+    return ConstrainedBox(
+      constraints: BoxConstraints(
+        maxHeight: MediaQuery.sizeOf(context).height * .85,
+      ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: colors.surface,
+          borderRadius: const BorderRadius.vertical(
+            top: Radius.circular(28),
+          ),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x2E121F33),
+              offset: Offset(0, -8),
+              blurRadius: 30,
+            ),
+          ],
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 44,
+                    height: 5,
+                    decoration: BoxDecoration(
+                      color: const Color(0xFFD5DCE7),
+                      borderRadius: BorderRadius.circular(3),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 18),
+                Text(
+                  'Choose your scholarship',
+                  style: TextStyle(
+                    color: colors.textPrimary,
+                    fontSize: 20,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Pick the one you already belong to.',
+                  style: TextStyle(
+                    color: colors.textBody,
+                    fontSize: 14,
+                    height: 1.45,
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Flexible(
+                  child: Semantics(
+                    container: true,
+                    label: 'Scholarship options',
+                    role: SemanticsRole.radioGroup,
+                    explicitChildNodes: true,
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: widget.programs.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (context, index) =>
+                          _option(widget.programs[index]),
+                    ),
+                  ),
+                ),
+                if (!hasSelection) ...[
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Select one to continue.',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      color: Color(0xFF5B6678),
+                      fontSize: 12,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                ] else
+                  const SizedBox(height: 18),
+                PrimaryButton(
+                  label: 'Done',
+                  onPressed: () => Navigator.pop(context, _selectedName),
+                  minHeight: 56,
+                  borderRadius: 18,
+                  backgroundColor: hasSelection
+                      ? const Color(0xFF1E5AA8)
+                      : const Color(0xFFC9D3E3),
+                  foregroundColor: Colors.white,
+                  disabledBackgroundColor: const Color(0xFFC9D3E3),
+                  disabledForegroundColor: Colors.white,
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 18),
-          for (var index = 0; index < widget.programs.length; index++) ...[
-            if (index > 0) const SizedBox(height: 8),
-            _option(widget.programs[index]),
-          ],
-          const SizedBox(height: 18),
-          PrimaryButton(
-            label: 'Done',
-            onPressed: () => Navigator.pop(context, _selectedName),
-            minHeight: 52,
-            borderRadius: 18,
-          ),
-        ],
+        ),
       ),
     );
   }

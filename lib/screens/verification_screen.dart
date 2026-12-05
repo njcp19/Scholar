@@ -562,209 +562,206 @@ class _VerificationScreenState extends State<VerificationScreen> {
     final scholarshipName = user.scholarshipName.trim();
     return Scaffold(
       backgroundColor: colors.background,
-      body: Column(
-        children: [
-          Expanded(
-            child: RefreshIndicator(
-              onRefresh: _refresh,
-              child: ListView(
-                physics: const AlwaysScrollableScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
-                children: [
-                  Text(
-                    'Verification',
-                    style: TextStyle(
-                      color: colors.textPrimary,
-                      fontSize: 26,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(24),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      border: Border.all(color: colors.border),
-                      borderRadius: BorderRadius.circular(28),
-                    ),
-                    child: Column(
-                      children: [
-                        Container(
-                          width: 72,
-                          height: 72,
-                          decoration: BoxDecoration(
-                            color: colors.warningBg,
-                            shape: BoxShape.circle,
-                          ),
-                          alignment: Alignment.center,
-                          child: Icon(
-                            AppIcons.clock,
-                            color: colors.warningText,
-                            size: 34,
-                          ),
-                        ),
-                        const SizedBox(height: 14),
-                        Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.warningBg,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Text(
-                            'Pending review',
-                            style: TextStyle(
-                              color: colors.warningText,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(height: 10),
-                        Text(
-                          'We are reviewing your registration',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: colors.textPrimary,
-                            fontSize: 20,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          'You can use your wallet once the administrator '
-                          'approves it. We will notify you.',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: colors.textBody,
-                            fontSize: 14,
-                            height: 1.5,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const SizedBox(height: 14),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      border: Border.all(color: colors.border),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'PROGRESS',
-                          style: TextStyle(
-                            color: colors.receiptTextSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.08,
-                          ),
-                        ),
-                        const SizedBox(height: 12),
-                        _pendingProgressStep(
-                          number: 1,
-                          title: 'Registration submitted',
-                          caption: 'Details and selfie received',
-                          done: true,
-                        ),
-                        _progressConnector(context),
-                        _pendingProgressStep(
-                          number: 2,
-                          title: 'Administrator review',
-                          caption: 'In progress',
-                          current: true,
-                        ),
-                        _progressConnector(context),
-                        _pendingProgressStep(
-                          number: 3,
-                          title: 'Decision',
-                          caption: 'Approved, or we ask for more information',
-                        ),
-                      ],
-                    ),
-                  ),
-                  if (scholarshipName.isNotEmpty) ...[
-                    const SizedBox(height: 12),
+      body: SafeArea(
+        top: true,
+        child: Column(
+          children: [
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: _refresh,
+                child: ListView(
+                  physics: const AlwaysScrollableScrollPhysics(),
+                  padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                  children: [
+                    const TabTitle(title: 'Verification'),
+                    const SizedBox(height: 16),
                     Container(
                       width: double.infinity,
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 14,
-                        vertical: 12,
-                      ),
+                      padding: const EdgeInsets.all(24),
                       decoration: BoxDecoration(
-                        color: colors.receiptBrandBg,
-                        borderRadius: BorderRadius.circular(18),
+                        color: colors.surface,
+                        border: Border.all(color: colors.border),
+                        borderRadius: BorderRadius.circular(28),
                       ),
                       child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          Text(
-                            'YOUR SCHOLARSHIP',
-                            style: TextStyle(
-                              color: colors.brandTintText,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w700,
-                              letterSpacing: 0.06,
+                          Container(
+                            width: 72,
+                            height: 72,
+                            decoration: BoxDecoration(
+                              color: colors.warningBg,
+                              shape: BoxShape.circle,
+                            ),
+                            alignment: Alignment.center,
+                            child: Icon(
+                              AppIcons.clock,
+                              color: colors.warningText,
+                              size: 34,
                             ),
                           ),
-                          const SizedBox(height: 4),
+                          const SizedBox(height: 14),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 12,
+                              vertical: 4,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colors.warningBg,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              'Pending review',
+                              style: TextStyle(
+                                color: colors.warningText,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 10),
                           Text(
-                            scholarshipName,
+                            'We are reviewing your registration',
+                            textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: colors.brandTintText,
-                              fontSize: 15,
+                              color: colors.textPrimary,
+                              fontSize: 22,
                               fontWeight: FontWeight.w700,
+                              height: 1.3,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          const Text(
+                            'You can use your wallet once the administrator '
+                            'approves it. We will notify you.',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: Color(0xFF4A5568),
+                              fontSize: 14,
+                              height: 1.5,
                             ),
                           ),
                         ],
                       ),
                     ),
+                    const SizedBox(height: 14),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        border: Border.all(color: colors.border),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'PROGRESS',
+                            style: TextStyle(
+                              color: colors.receiptTextSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.72,
+                            ),
+                          ),
+                          const SizedBox(height: 12),
+                          _pendingProgressStep(
+                            number: 1,
+                            title: 'Registration submitted',
+                            caption: 'Details and selfie received',
+                            done: true,
+                          ),
+                          _progressConnector(context),
+                          _pendingProgressStep(
+                            number: 2,
+                            title: 'Administrator review',
+                            caption: 'In progress',
+                            current: true,
+                          ),
+                          _progressConnector(context),
+                          _pendingProgressStep(
+                            number: 3,
+                            title: 'Decision',
+                            caption: 'Approved, or we ask for more information',
+                          ),
+                        ],
+                      ),
+                    ),
+                    if (scholarshipName.isNotEmpty) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        width: double.infinity,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 12,
+                        ),
+                        decoration: BoxDecoration(
+                          color: colors.receiptBrandBg,
+                          borderRadius: BorderRadius.circular(18),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'YOUR SCHOLARSHIP',
+                              style: TextStyle(
+                                color: colors.brandTintText,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w700,
+                                letterSpacing: 0.72,
+                              ),
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              scholarshipName,
+                              style: TextStyle(
+                                color: colors.brandTintText,
+                                fontSize: 15,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
+                    if (_error != null) ...[
+                      const SizedBox(height: 12),
+                      ErrorCard(message: _error!, onRetry: _refresh),
+                    ],
                   ],
-                  if (_error != null) ...[
-                    const SizedBox(height: 12),
-                    ErrorCard(message: _error!, onRetry: _refresh),
-                  ],
-                ],
+                ),
               ),
             ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
-              child: SizedBox(
-                width: double.infinity,
-                height: 52,
-                child: OutlinedButton(
-                  onPressed: () => confirmLogout(context),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: colors.surface,
-                    foregroundColor: colors.brand,
-                    side: BorderSide(color: colors.receiptSecondaryBorder),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(20, 0, 20, 28),
+                child: SizedBox(
+                  width: double.infinity,
+                  height: 52,
+                  child: OutlinedButton(
+                    onPressed: () => confirmLogout(context),
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: colors.surface,
+                      foregroundColor: colors.brand,
+                      side: BorderSide(color: colors.receiptSecondaryBorder),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18),
+                      ),
                     ),
-                  ),
-                  child: const Text(
-                    'Log out',
-                    style: TextStyle(
-                      fontSize: 15,
-                      fontWeight: FontWeight.w600,
+                    child: const Text(
+                      'Log out',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
                 ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }
@@ -863,152 +860,159 @@ class _VerificationScreenState extends State<VerificationScreen> {
 
     return Scaffold(
       backgroundColor: colors.background,
-      body: Column(
-        children: [
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.fromLTRB(24, 120, 24, 20),
-              children: [
-                Column(
-                  children: [
-                    Container(
-                      width: 88,
-                      height: 88,
-                      decoration: BoxDecoration(
-                        color: circleColor,
-                        shape: BoxShape.circle,
-                      ),
-                      alignment: Alignment.center,
-                      child: Icon(
-                        rejected ? AppIcons.cancel : AppIcons.error,
-                        color: iconColor,
-                        size: 40,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 3,
-                      ),
-                      decoration: BoxDecoration(
-                        color: circleColor,
-                        borderRadius: BorderRadius.circular(10),
-                      ),
-                      child: Text(
-                        statusLabel,
-                        style: TextStyle(
-                          color: rejected
-                              ? colors.errorBannerText
-                              : colors.warningText,
-                          fontSize: 12,
-                          fontWeight: FontWeight.w700,
+      body: SafeArea(
+        top: true,
+        child: Column(
+          children: [
+            Expanded(
+              child: ListView(
+                padding: const EdgeInsets.fromLTRB(20, 28, 20, 20),
+                children: [
+                  const TabTitle(title: 'Verification'),
+                  const SizedBox(height: 16),
+                  Column(
+                    children: [
+                      Container(
+                        width: 88,
+                        height: 88,
+                        decoration: BoxDecoration(
+                          color: circleColor,
+                          shape: BoxShape.circle,
+                        ),
+                        alignment: Alignment.center,
+                        child: Icon(
+                          rejected ? AppIcons.cancel : AppIcons.error,
+                          color: iconColor,
+                          size: 40,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 12),
-                    Text(
-                      title,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: colors.textPrimary,
-                        fontSize: 24,
-                        fontWeight: FontWeight.w700,
+                      const SizedBox(height: 20),
+                      Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 12,
+                          vertical: 3,
+                        ),
+                        decoration: BoxDecoration(
+                          color: circleColor,
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        child: Text(
+                          statusLabel,
+                          style: TextStyle(
+                            color: rejected
+                                ? colors.errorBannerText
+                                : colors.warningText,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                      Text(
+                        title,
+                        textAlign: TextAlign.center,
+                        style: TextStyle(
+                          color: colors.textPrimary,
+                          fontSize: 22,
+                          fontWeight: FontWeight.w700,
+                          height: 1.3,
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Text(
+                        body,
+                        textAlign: TextAlign.center,
+                        style: const TextStyle(
+                          color: Color(0xFF4A5568),
+                          fontSize: 14,
+                          height: 1.5,
+                        ),
+                      ),
+                    ],
+                  ),
+                  if (note.isNotEmpty) ...[
+                    const SizedBox(height: 24),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        color: colors.surface,
+                        border: Border.all(color: colors.border),
+                        borderRadius: BorderRadius.circular(22),
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            noteLabel,
+                            style: TextStyle(
+                              color: colors.receiptTextSecondary,
+                              fontSize: 12,
+                              fontWeight: FontWeight.w700,
+                              letterSpacing: 0.08,
+                            ),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            note,
+                            style: TextStyle(
+                              color: colors.receiptTextPrimary,
+                              fontSize: 14,
+                              height: 1.55,
+                            ),
+                          ),
+                        ],
                       ),
                     ),
-                    const SizedBox(height: 10),
-                    Text(
-                      body,
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                        color: colors.textBody,
-                        fontSize: 14,
-                        height: 1.55,
+                  ],
+                ],
+              ),
+            ),
+            SafeArea(
+              top: false,
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    if (!rejected)
+                      PrimaryButton(
+                        label: 'Update my details',
+                        onPressed: _busy ? null : () => _correct(user),
+                        minHeight: 56,
+                        borderRadius: 18,
+                        fontSize: 16,
+                      ),
+                    if (!rejected) const SizedBox(height: 10),
+                    SizedBox(
+                      width: double.infinity,
+                      height: 52,
+                      child: OutlinedButton(
+                        onPressed: () => confirmLogout(context),
+                        style: OutlinedButton.styleFrom(
+                          backgroundColor: colors.surface,
+                          foregroundColor: colors.brand,
+                          side:
+                              BorderSide(color: colors.receiptSecondaryBorder),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
+                        ),
+                        child: const Text(
+                          'Sign out',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ),
-                if (note.isNotEmpty) ...[
-                  const SizedBox(height: 24),
-                  Container(
-                    width: double.infinity,
-                    padding: const EdgeInsets.all(16),
-                    decoration: BoxDecoration(
-                      color: colors.surface,
-                      border: Border.all(color: colors.border),
-                      borderRadius: BorderRadius.circular(22),
-                    ),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          noteLabel,
-                          style: TextStyle(
-                            color: colors.receiptTextSecondary,
-                            fontSize: 12,
-                            fontWeight: FontWeight.w700,
-                            letterSpacing: 0.08,
-                          ),
-                        ),
-                        const SizedBox(height: 8),
-                        Text(
-                          note,
-                          style: TextStyle(
-                            color: colors.receiptTextPrimary,
-                            fontSize: 14,
-                            height: 1.55,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ),
-          SafeArea(
-            top: false,
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(24, 0, 24, 28),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  if (!rejected)
-                    PrimaryButton(
-                      label: 'Update my details',
-                      onPressed: _busy ? null : () => _correct(user),
-                      minHeight: 56,
-                      borderRadius: 18,
-                      fontSize: 16,
-                    ),
-                  if (!rejected) const SizedBox(height: 10),
-                  SizedBox(
-                    width: double.infinity,
-                    height: 52,
-                    child: OutlinedButton(
-                      onPressed: () => confirmLogout(context),
-                      style: OutlinedButton.styleFrom(
-                        backgroundColor: colors.surface,
-                        foregroundColor: colors.brand,
-                        side: BorderSide(color: colors.receiptSecondaryBorder),
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18),
-                        ),
-                      ),
-                      child: const Text(
-                        'Sign out',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w600,
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

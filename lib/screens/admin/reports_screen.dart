@@ -255,11 +255,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
             const SizedBox(height: 12),
           ],
           _summaryCard(),
-          const SizedBox(height: 14),
-          Text(
+          const SizedBox(height: 16),
+          const Text(
             'BATCHES',
             style: TextStyle(
-              color: context.colors.textBody,
+              color: Color(0xFF5B6678),
+              fontFamily: 'InterTitle',
               fontSize: 12,
               fontWeight: FontWeight.w700,
               letterSpacing: .72,
@@ -283,49 +284,65 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final countLabel =
         '${_batches.length} ${_batches.length == 1 ? 'batch' : 'batches'} recorded';
     return AppCard(
-      radius: 18,
-      padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 14),
+      radius: 22,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       shadow: false,
-      backgroundColor: context.colors.surface,
-      borderColor: context.colors.border,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: <Widget>[
-          Text(
-            'TOTAL DISBURSED (ALL BATCHES)',
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: context.colors.textBody,
-              fontSize: 11,
-              fontWeight: FontWeight.w700,
-              letterSpacing: .66,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+        children: [
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                const Text(
+                  'TOTAL DISBURSED',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .66,
+                  ),
+                ),
+                const SizedBox(height: 2),
+                Text(
+                  countLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: Color(0xFF5B6678),
+                    fontSize: 12,
+                  ),
+                ),
+              ],
             ),
           ),
-          const SizedBox(height: 2),
-          Semantics(
-            container: true,
-            label: 'PHP ${fmtPhp(_grandTotal)}',
-            excludeSemantics: true,
-            child: Text(
-              'PHP ${fmtPhp(_grandTotal)}',
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: TextStyle(
-                color: context.colors.textPrimary,
-                fontSize: 17,
-                fontWeight: FontWeight.w700,
+          const SizedBox(width: 12),
+          Flexible(
+            child: Semantics(
+              container: true,
+              label: 'PHP ${fmtPhp(_grandTotal)}',
+              excludeSemantics: true,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'PHP ${fmtPhp(_grandTotal)}',
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.right,
+                  style: const TextStyle(
+                    color: Color(0xFF202B3C),
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: [FontFeature.tabularFigures()],
+                  ),
+                ),
               ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Text(
-            countLabel,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: TextStyle(
-              color: context.colors.textBody,
-              fontSize: 12,
             ),
           ),
         ],
@@ -342,17 +359,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
       radius: 22,
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
       shadow: false,
-      backgroundColor: context.colors.surface,
-      borderColor: context.colors.border,
+      backgroundColor: Colors.white,
+      borderColor: const Color(0xFFE3E8EF),
       child: Column(
         children: [
           for (var index = 0; index < visibleBatches.length; index++) ...[
             _batchCard(visibleBatches[index]),
             if (index < visibleBatches.length - 1)
-              Divider(
+              const Divider(
                 height: 1,
                 thickness: 1,
-                color: context.colors.borderSoft,
+                color: Color(0xFFEEF1F6),
               ),
           ],
         ],
@@ -366,56 +383,63 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final total = batch.total;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 12),
-      child: Row(
+      child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
         children: <Widget>[
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              mainAxisSize: MainAxisSize.min,
-              children: <Widget>[
-                if (batch.title != null)
-                  Text(
-                    batch.title!,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: context.colors.textPrimary,
-                      fontSize: 14,
-                      fontWeight: FontWeight.w600,
+          if (batch.title != null || total != null)
+            LayoutBuilder(
+              builder: (context, constraints) => Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
+                children: [
+                  Expanded(
+                    child: Text(
+                      batch.title ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: const TextStyle(
+                        color: Color(0xFF202B3C),
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
                     ),
                   ),
-                if (details.isNotEmpty) ...[
-                  if (batch.title != null) const SizedBox(height: 4),
-                  Text(
-                    details,
-                    maxLines: 2,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      color: context.colors.textBody,
-                      fontSize: 12,
+                  if (total != null) ...[
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth - 12,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'PHP ${fmtPhp(total)}',
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.right,
+                          style: const TextStyle(
+                            color: Color(0xFF202B3C),
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
+                  ],
                 ],
-              ],
+              ),
             ),
-          ),
-          if (total != null) ...<Widget>[
-            const SizedBox(width: 10),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.centerRight,
-                child: Text(
-                  'PHP ${fmtPhp(total)}',
-                  maxLines: 1,
-                  softWrap: false,
-                  style: TextStyle(
-                    color: context.colors.textPrimary,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
+          if (details.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              details,
+              style: const TextStyle(
+                color: Color(0xFF5B6678),
+                fontSize: 12,
+                height: 1.4,
               ),
             ),
           ],

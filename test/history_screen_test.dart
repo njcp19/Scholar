@@ -20,8 +20,8 @@ void main() {
     expect(wallet.requestedLimit, 200);
     expect(find.text('Allowance received'), findsNWidgets(2));
     expect(find.text('Withdraw Allowance'), findsNWidgets(2));
-    expect(find.text('LOADED RECEIVED'), findsOneWidget);
-    expect(find.text('LOADED WITHDRAWN'), findsOneWidget);
+    expect(find.text('RECEIVED'), findsOneWidget);
+    expect(find.text('WITHDRAWN'), findsOneWidget);
     expect(find.text('+ PHP 3,000.00'), findsOneWidget);
     expect(find.text('- PHP 1,500.00'), findsOneWidget);
 

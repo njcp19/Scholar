@@ -255,6 +255,7 @@ class _HomeScreenState extends State<HomeScreen> {
           label,
           style: TextStyle(
             color: context.colors.receiptTextSecondary,
+            fontFamily: 'InterTitle',
             fontSize: 12,
             fontWeight: FontWeight.w700,
             letterSpacing: .72,
@@ -288,17 +289,6 @@ class _HomeScreenState extends State<HomeScreen> {
 
   Widget _emptyNotifications() {
     return const NotificationsEmptyState();
-  }
-
-  Widget _notificationFooter() {
-    return Text(
-      'Payout history is in My Payouts. Notifications never contain QR codes.',
-      style: TextStyle(
-        color: context.colors.receiptTextSecondary,
-        fontSize: 12,
-        height: 1.5,
-      ),
-    );
   }
 
   void _showNotifications() {
@@ -393,8 +383,6 @@ class _HomeScreenState extends State<HomeScreen> {
                       Expanded(
                         child: Center(child: _emptyNotifications()),
                       ),
-                      const SizedBox(height: 12),
-                      _notificationFooter(),
                     ],
                   )
                 : ListView(
@@ -418,8 +406,6 @@ class _HomeScreenState extends State<HomeScreen> {
                           isToday: false,
                           onTap: openPayout,
                         ),
-                      const SizedBox(height: 12),
-                      _notificationFooter(),
                     ],
                   ),
           ),
@@ -1086,9 +1072,10 @@ class _HomeScreenState extends State<HomeScreen> {
                               'RECENT ACTIVITY',
                               style: TextStyle(
                                 color: context.colors.receiptTextSecondary,
-                                fontSize: 13,
+                                fontFamily: 'InterTitle',
+                                fontSize: 12,
                                 fontWeight: FontWeight.w700,
-                                letterSpacing: .78,
+                                letterSpacing: .72,
                               ),
                             ),
                           ),

@@ -110,7 +110,7 @@ void main() {
       expect(find.text('Cancelled'), findsNWidgets(2));
       expect(
         find.text('Read-only record of payouts'),
-        findsOneWidget,
+        findsNothing,
       );
       expect(find.text('Showing the latest 200 records.'), findsNothing);
       expect(find.text('Scholars'), findsNothing);
@@ -126,12 +126,7 @@ void main() {
       const footer =
           'Cancelled payouts return to the fund and the program budget. '
           'They stay here as a record and cannot be changed.';
-      await tester.scrollUntilVisible(
-        find.text(footer),
-        240,
-        scrollable: find.byType(Scrollable).last,
-      );
-      expect(find.text(footer), findsOneWidget);
+      expect(find.text(footer), findsNothing);
 
       await tester.tap(find.text('Cancelled').first);
       await tester.pumpAndSettle();

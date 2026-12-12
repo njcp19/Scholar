@@ -35,6 +35,12 @@ VerificationStatus verificationStatusFrom(Object? value) =>
 class AppUser {
   final String id; // Firebase UID == Supabase profiles.id
   final String fullName;
+  final DateTime? createdAt;
+  final String? lastName;
+  final String? firstName;
+  final String? middleName;
+  final String? suffix;
+  final DateTime? birthdate;
   final String email;
   final UserRole role;
   final String? studentNumber;
@@ -47,6 +53,11 @@ class AppUser {
   final VerificationStatus verificationStatus;
   final String reviewNotes;
   final bool isActive;
+  final String? selfiePath;
+  final DateTime? selfieSubmittedAt;
+  final bool selfieRetakeAllowed;
+  final String? idPhotoPath;
+  final DateTime? idPhotoSubmittedAt;
 
   bool get canReceiveAllowance =>
       role == UserRole.scholar &&
@@ -60,6 +71,12 @@ class AppUser {
   AppUser({
     required this.id,
     required this.fullName,
+    this.createdAt,
+    this.lastName,
+    this.firstName,
+    this.middleName,
+    this.suffix,
+    this.birthdate,
     required this.email,
     this.role = UserRole.scholar,
     this.studentNumber,
@@ -72,6 +89,11 @@ class AppUser {
     this.verificationStatus = VerificationStatus.pending,
     this.reviewNotes = '',
     this.isActive = false,
+    this.selfiePath,
+    this.selfieSubmittedAt,
+    this.selfieRetakeAllowed = false,
+    this.idPhotoPath,
+    this.idPhotoSubmittedAt,
     this.biometricRegistered = false,
     this.biometricEnrolledAt,
   });
@@ -86,6 +108,16 @@ class AppUser {
   factory AppUser.fromMap(Map<String, dynamic> m) => AppUser(
         id: m['id'] as String,
         fullName: (m['full_name'] ?? '') as String,
+        createdAt: m['created_at'] is String
+            ? DateTime.tryParse(m['created_at'] as String)?.toLocal()
+            : null,
+        lastName: m['last_name'] as String?,
+        firstName: m['first_name'] as String?,
+        middleName: m['middle_name'] as String?,
+        suffix: m['suffix'] as String?,
+        birthdate: m['birthdate'] is String
+            ? DateTime.tryParse(m['birthdate'] as String)
+            : null,
         email: (m['email'] ?? '') as String,
         role: m['role'] == 'admin' ? UserRole.admin : UserRole.scholar,
         studentNumber: m['student_number'] as String?,
@@ -98,6 +130,15 @@ class AppUser {
         verificationStatus: verificationStatusFrom(m['verification_status']),
         reviewNotes: (m['review_notes'] ?? '') as String,
         isActive: m['is_active'] == true,
+        selfiePath: m['selfie_path'] as String?,
+        selfieSubmittedAt: m['selfie_submitted_at'] is String
+            ? DateTime.tryParse(m['selfie_submitted_at'] as String)
+            : null,
+        selfieRetakeAllowed: (m['selfie_retake_allowed'] as bool?) ?? false,
+        idPhotoPath: m['id_photo_path'] as String?,
+        idPhotoSubmittedAt: m['id_photo_submitted_at'] is String
+            ? DateTime.tryParse(m['id_photo_submitted_at'] as String)
+            : null,
         biometricRegistered: (m['biometric_registered'] as bool?) ?? false,
         biometricEnrolledAt: m['biometric_enrolled_at'] is String
             ? DateTime.tryParse(m['biometric_enrolled_at'] as String)
@@ -116,17 +157,17 @@ class AllowanceSettings {
 
   const AllowanceSettings({
     required this.allowanceAmount,
-    this.label = 'Monthly Allowance',
+    this.label = 'Allowance',
     this.updatedAt,
   });
 
   static const AllowanceSettings fallback =
-      AllowanceSettings(allowanceAmount: 5000, label: 'Monthly Allowance');
+      AllowanceSettings(allowanceAmount: 5000, label: 'Allowance');
 
   factory AllowanceSettings.fromMap(Map<String, dynamic> m) =>
       AllowanceSettings(
         allowanceAmount: ((m['allowance_amount'] ?? 5000) as num).toDouble(),
-        label: (m['label'] ?? 'Monthly Allowance') as String,
+        label: (m['label'] ?? 'Allowance') as String,
         updatedAt: m['updated_at'] is String
             ? DateTime.tryParse(m['updated_at'] as String)
             : null,
@@ -323,6 +364,8 @@ class Scholar {
   final String studentId;
   final String name;
   final double balance;
+  final String? program;
+  final String scholarshipName;
   bool active;
   bool selected;
   final bool fingerprintRegistered;
@@ -333,6 +376,8 @@ class Scholar {
     required this.studentId,
     required this.name,
     required this.balance,
+    this.program,
+    this.scholarshipName = '',
     this.active = true,
     this.selected = false,
     this.fingerprintRegistered = false,
@@ -344,6 +389,8 @@ class Scholar {
         studentId: (m['student_number'] ?? m['student_id'] ?? '') as String,
         name: (m['full_name'] ?? '') as String,
         balance: ((m['balance'] ?? 0) as num).toDouble(),
+        program: m['program'] as String?,
+        scholarshipName: (m['scholarship_name'] ?? '') as String,
         active: m['is_active'] == true,
         verificationStatus: verificationStatusFrom(m['verification_status']),
         fingerprintRegistered: (m['biometric_registered'] as bool?) ?? false,
@@ -409,18 +456,22 @@ class LinkedAccount {
           : provider.label;
 
   /// Only the last 4 digits are shown in lists.
-  String get masked => accountNumber.length <= 4
-      ? accountNumber
-      : '•••• ${accountNumber.substring(accountNumber.length - 4)}';
+  String get masked {
+    final last4 = accountNumber.length <= 4
+        ? accountNumber
+        : accountNumber.substring(accountNumber.length - 4);
+    return last4.isEmpty ? '' : '•••• $last4';
+  }
 }
 
-enum WithdrawalStatus { pending, completed, rejected, cancelled }
+enum WithdrawalStatus { pending, processing, completed, failed, cancelled }
 
 extension WithdrawalStatusLabel on WithdrawalStatus {
   String get label => switch (this) {
         WithdrawalStatus.pending => 'Pending',
-        WithdrawalStatus.completed => 'Sent',
-        WithdrawalStatus.rejected => 'Rejected',
+        WithdrawalStatus.processing => 'Processing',
+        WithdrawalStatus.completed => 'Completed',
+        WithdrawalStatus.failed => 'Failed',
         WithdrawalStatus.cancelled => 'Cancelled',
       };
 }
@@ -435,6 +486,7 @@ class Withdrawal {
   final String accountName;
   final String accountNumber;
   final WithdrawalStatus status;
+  final bool simulated;
   final String reference;
   final String adminNote;
   final DateTime createdAt;
@@ -450,6 +502,7 @@ class Withdrawal {
     required this.accountName,
     required this.accountNumber,
     required this.status,
+    this.simulated = false,
     required this.reference,
     required this.adminNote,
     required this.createdAt,
@@ -469,6 +522,7 @@ class Withdrawal {
         accountNumber: (m['account_number'] ?? '') as String,
         status: WithdrawalStatus.values.firstWhere((s) => s.name == m['status'],
             orElse: () => WithdrawalStatus.pending),
+        simulated: m['simulated'] == true,
         reference: (m['reference'] ?? '') as String,
         adminNote: (m['admin_note'] ?? '') as String,
         createdAt: DateTime.parse(m['created_at'] as String).toLocal(),

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_animate/flutter_animate.dart';
 import '../theme/app_theme.dart';
-import 'app_icons.dart';
+import 'logo_mark.dart';
 
 class AnimatedLogo extends StatelessWidget {
   final double size;
@@ -11,34 +11,11 @@ class AnimatedLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    final image = Semantics(
-      image: true,
-      label: 'Scholar Wallet logo',
-      child: Image.asset(
-        'assets/images/logo.png',
-        width: size,
-        height: size * .62,
-        fit: BoxFit.contain,
-        errorBuilder: (context, error, stackTrace) => Container(
-          width: 74,
-          height: 74,
-          decoration: BoxDecoration(
-            color: AppTheme.primaryBlue,
-            borderRadius: BorderRadius.circular(18),
-          ),
-          alignment: Alignment.center,
-          child: Icon(
-            AppIcons.school,
-            color: context.colors.onHeader,
-            size: 38,
-          ),
-        ),
-      ),
-    );
+    final logo = LogoMark(size: size);
 
-    final animatedImage = reduceMotion
-        ? image
-        : image
+    final animatedLogo = reduceMotion
+        ? logo
+        : logo
             .animate()
             .fadeIn(
               duration: const Duration(milliseconds: 700),
@@ -74,7 +51,7 @@ class AnimatedLogo extends StatelessWidget {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        if (reduceMotion) image else animatedImage,
+        if (reduceMotion) logo else animatedLogo,
         const SizedBox(height: 18),
         if (reduceMotion)
           title

@@ -23,8 +23,11 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
   bool _busy = false;
   bool _supported = true;
   bool _probing = true;
+  bool _showingSetupGuidance = false;
   List<String> _available = const [];
 
+  static const _goldStart = Color(0xFFEFC45F);
+  static const _goldEnd = Color(0xFFDDA33B);
   @override
   void initState() {
     super.initState();
@@ -38,16 +41,27 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
     if (!mounted) return;
     setState(() {
       _supported = supported;
-      _available = enrolled.map((type) => _label(type.name)).toList();
+      _available = enrolled.map((type) => _label(type.name)).toSet().toList();
       _probing = false;
     });
   }
 
   String _label(String raw) {
     if (raw.contains('finger')) return 'Fingerprint';
-    if (raw.contains('face')) return 'Face';
-    if (raw.contains('iris')) return 'Iris';
-    return 'Device biometric';
+    return 'Device biometrics';
+  }
+
+  String _displayRegistrationError(String error) {
+    if (error == 'Sign in again to register your fingerprint.') {
+      return 'Sign in again to set up device biometrics.';
+    }
+    if (error ==
+        'Fingerprint registration cancelled or failed. Add a fingerprint in '
+            'your phone settings, then try again.') {
+      return 'Device biometrics setup was cancelled or failed. Enable '
+          'biometrics in your phone settings, then try again.';
+    }
+    return error;
   }
 
   Future<void> _register() async {
@@ -62,28 +76,31 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
         Navigator.pop(context, true);
       }
     } else {
-      showMsg(context, error, error: true);
+      showMsg(context, _displayRegistrationError(error), error: true);
       _probe();
     }
   }
 
   Future<void> _remove() async {
-    final ok = await ConfirmDialog.show(
-      context,
-      title: 'Remove device biometrics?',
-      message: 'You will have to register again before you can receive an '
-          'allowance payout.',
-      confirmLabel: 'Remove',
-      danger: true,
+    final isAdmin = context.read<AppState>().user?.role == UserRole.admin;
+    final colors = context.colors;
+    final ok = await showDialog<bool>(
+      context: context,
+      barrierColor: colors.dialogBarrier.withValues(alpha: .5),
+      builder: (context) => _RemoveBiometricsDialog(
+        message: isAdmin
+            ? 'You will need to set it up again before you can confirm payouts.'
+            : 'You will need to set it up again before you can receive an allowance.',
+      ),
     );
     if (ok != true || !mounted) return;
     await context.read<AppState>().removeFingerprint();
-    if (mounted) showMsg(context, 'Fingerprint removed.');
+    if (mounted) showMsg(context, 'Device biometrics removed.');
   }
 
   Widget _roundBackButton() {
     return Padding(
-      padding: const EdgeInsets.only(left: 8),
+      padding: const EdgeInsets.only(left: 20),
       child: Material(
         color: context.colors.surface,
         shape: CircleBorder(
@@ -100,188 +117,161 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
     );
   }
 
-  Widget _hero({
-    required bool registered,
-    required DateTime? enrolledAt,
-    required bool isAdmin,
-  }) {
-    final start = registered
-        ? context.colors.successText
-        : context.colors.balanceHeroStart;
-    final end =
-        registered ? context.colors.success : context.colors.balanceHeroEnd;
-    final textColor =
-        registered ? context.colors.onGold : context.colors.balanceHeroText;
+  Widget _hero({required bool registered, required DateTime? enrolledAt}) {
+    final colors = context.colors;
     final message = registered
         ? enrolledAt == null
             ? 'Enabled on this device'
-            : 'Enabled ${DateFormat('MMM d, yyyy · h:mm a').format(enrolledAt.toLocal())}'
-        : isAdmin
-            ? 'It’s required before you can disburse or cancel a payout.'
-            : 'It’s required before you can receive an allowance.';
+            : 'Enabled ${DateFormat('MMM d, yyyy - h:mm a').format(enrolledAt.toLocal())}'
+        : context.read<AppState>().user?.role == UserRole.admin
+            ? 'Needed to confirm payouts and cancellations.'
+            : 'Needed to confirm each allowance you receive.';
 
-    return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
-      child: Container(
-        width: double.infinity,
-        padding: const EdgeInsets.fromLTRB(22, 28, 22, 30),
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: [start, end],
+    return Container(
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: registered ? colors.successBg : null,
+        borderRadius: BorderRadius.circular(28),
+        gradient: registered
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_goldStart, _goldEnd],
+              ),
+      ),
+      padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
+      child: Column(
+        children: [
+          Container(
+            width: 72,
+            height: 72,
+            decoration: BoxDecoration(
+              color: colors.surface.withValues(alpha: .45),
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Container(
+              width: 56,
+              height: 56,
+              decoration: BoxDecoration(
+                color: colors.surface,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                registered ? AppIcons.check : AppIcons.fingerprint,
+                color: registered ? colors.successText : colors.onGold,
+                size: 30,
+              ),
+            ),
           ),
-        ),
-        child: Stack(
-          children: [
-            Positioned(
-              top: -124,
-              right: -48,
-              child: _circle(textColor.withValues(alpha: .1), 230),
+          const SizedBox(height: 12),
+          Text(
+            registered
+                ? 'Device biometrics enabled'
+                : 'Set up device biometrics',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: registered ? colors.successText : colors.onGold,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
             ),
-            Positioned(
-              bottom: -138,
-              left: -124,
-              child: _circle(textColor.withValues(alpha: .08), 250),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: registered ? colors.successText : colors.onGold,
+              fontSize: 14,
+              height: 1.45,
             ),
-            Column(
-              children: [
-                Container(
-                  width: 144,
-                  height: 144,
-                  decoration: BoxDecoration(
-                    color: textColor.withValues(alpha: .16),
-                    shape: BoxShape.circle,
-                  ),
-                  alignment: Alignment.center,
-                  child: Container(
-                    width: 112,
-                    height: 112,
-                    decoration: BoxDecoration(
-                      color: context.colors.surface,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: textColor.withValues(alpha: .12),
-                          blurRadius: 16,
-                          offset: const Offset(0, 6),
-                        ),
-                      ],
-                    ),
-                    alignment: Alignment.center,
-                    child: Icon(
-                      registered ? AppIcons.checkCircle : AppIcons.fingerprint,
-                      color: registered
-                          ? context.colors.successText
-                          : context.colors.onGold,
-                      size: 46,
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 20),
-                Text(
-                  registered
-                      ? 'Device biometrics enabled'
-                      : 'Enable device biometrics',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 24,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  message,
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    color: textColor,
-                    fontSize: 15,
-                    height: 1.4,
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
+          ),
+        ],
       ),
     );
   }
 
-  Widget _circle(Color color, double size) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
-
-  Widget _stepsCard() {
+  Widget _stepsCard({required bool registered, required bool isAdmin}) {
+    final colors = context.colors;
+    final stepTwoTitle = isAdmin ? 'Issue or cancel a payout' : 'Scan the QR';
+    final stepTwoBody = isAdmin
+        ? 'Biometrics are asked before each action.'
+        : 'Open Scan QR on Home when the office is paying out.';
     const steps = [
       (
-        title: 'Touch the sensor',
-        subtitle: "Use the finger you'll use every time",
+        title: 'Turn on biometrics on your phone',
+        subtitle:
+            'Use a fingerprint that is already saved in your phone settings.',
       ),
       (
-        title: 'Confirm on your device',
-        subtitle: 'Your phone checks it, we never see it',
+        title: '',
+        subtitle: '',
       ),
       (
-        title: 'Receive your allowance',
-        subtitle: 'Scan the QR and confirm each payout',
+        title: 'Confirm with biometrics',
+        subtitle: 'Your phone checks it. We never see or store it.',
       ),
     ];
 
-    return AppCard(
-      radius: 22,
-      shadow: true,
-      padding: const EdgeInsets.symmetric(horizontal: 16),
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(22),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
       child: Column(
         children: [
           for (var index = 0; index < steps.length; index++) ...[
-            if (index > 0) Divider(height: 1, color: context.colors.borderSoft),
+            if (index > 0) Divider(height: 1, color: colors.borderSoft),
             Padding(
-              padding: const EdgeInsets.symmetric(vertical: 16),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 32,
+                    height: 32,
                     decoration: BoxDecoration(
-                      color: index == 0
-                          ? context.colors.brand
-                          : context.colors.brandTint,
+                      color: index == 0 && !registered
+                          ? colors.brand
+                          : colors.brandTint,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       '${index + 1}',
                       style: TextStyle(
-                        color: index == 0
-                            ? context.colors.onHeader
-                            : context.colors.brand,
-                        fontSize: 17,
-                        fontWeight: FontWeight.w800,
+                        color: index == 0 && !registered
+                            ? colors.onPrimary
+                            : colors.brandTintText,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 14),
+                  const SizedBox(width: 12),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          steps[index].title,
+                          index == 1 ? stepTwoTitle : steps[index].title,
                           style: TextStyle(
-                            color: context.colors.textPrimary,
-                            fontSize: 15,
-                            fontWeight: FontWeight.w800,
+                            color: colors.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 3),
                         Text(
-                          steps[index].subtitle,
+                          index == 1 ? stepTwoBody : steps[index].subtitle,
                           style: TextStyle(
-                            color: context.colors.textBody,
+                            color: colors.textBody,
                             fontSize: 13,
+                            height: 1.45,
                           ),
                         ),
                       ],
@@ -296,128 +286,318 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
     );
   }
 
-  Widget _statusInfo() {
-    if (_probing) {
-      return AppCard(
-        radius: 18,
-        child: Row(
-          children: [
-            SizedBox(
-              width: 18,
-              height: 18,
-              child: CircularProgressIndicator(
-                strokeWidth: 2,
-                color: context.colors.brand,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Text(
-              'Checking device biometrics…',
-              style: TextStyle(color: context.colors.textBody),
-            ),
-          ],
-        ),
-      );
-    }
-    if (!_supported) {
-      return InfoBanner(
-        icon: AppIcons.error,
-        message:
-            'This device reports no biometric hardware. Add a fingerprint in Android Settings > Security > Fingerprint first.',
-        maxLines: 5,
-        backgroundColor: context.colors.dangerBg,
-        iconColor: context.colors.dangerText,
-        textColor: context.colors.dangerText,
-      );
-    }
-    if (_available.isEmpty) {
-      return InfoBanner(
-        icon: AppIcons.warning,
-        message:
-            'No fingerprint is enrolled on this phone yet. Add one in Android Settings > Security > Fingerprint, then come back.',
-        maxLines: 5,
-        backgroundColor: context.colors.warningBg,
-        iconColor: context.colors.warningText,
-        textColor: context.colors.warningText,
-      );
-    }
-
-    return AppCard(
-      radius: 18,
-      padding: const EdgeInsets.all(14),
-      child: Wrap(
-        spacing: 8,
-        runSpacing: 8,
-        crossAxisAlignment: WrapCrossAlignment.center,
+  Widget _supportRow() {
+    final colors = context.colors;
+    final hasBiometrics = !_probing && _supported && _available.isNotEmpty;
+    final label = _available.contains('Fingerprint')
+        ? 'Fingerprint'
+        : 'Device biometrics';
+    final background = hasBiometrics ? colors.successBg : colors.warningBg;
+    final foreground = hasBiometrics ? colors.successText : colors.warningText;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.surface,
+        border: Border.all(color: colors.border),
+        borderRadius: BorderRadius.circular(18),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+      child: Row(
         children: [
-          Text(
-            'Available on this device:',
-            style: TextStyle(
-              color: context.colors.textBody,
-              fontSize: 13,
+          Expanded(
+            child: Text(
+              'Supported on this phone',
+              style: TextStyle(color: colors.textBody, fontSize: 13),
             ),
           ),
-          for (final type in _available)
-            StatusChip(
-              type,
-              color: context.colors.brand,
-              bg: context.colors.brandTint,
+          Container(
+            decoration: BoxDecoration(
+              color: background,
+              borderRadius: BorderRadius.circular(10),
             ),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Container(
+                  width: 7,
+                  height: 7,
+                  decoration: BoxDecoration(
+                    color: foreground,
+                    shape: BoxShape.circle,
+                  ),
+                ),
+                const SizedBox(width: 6),
+                Text(
+                  hasBiometrics ? label : 'Not set up on this phone',
+                  style: TextStyle(
+                    color: foreground,
+                    fontSize: 12,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ],
+            ),
+          ),
         ],
       ),
     );
   }
 
+  Widget _privacyNote() {
+    final colors = context.colors;
+    return Container(
+      decoration: BoxDecoration(
+        color: colors.brandTint,
+        borderRadius: BorderRadius.circular(16),
+      ),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Icon(AppIcons.lock, color: colors.brandTintText, size: 18),
+          const SizedBox(width: 10),
+          Expanded(
+            child: Text(
+              'Scholar Wallet never captures or stores your biometric data. Your phone does the check.',
+              softWrap: true,
+              style: TextStyle(
+                color: colors.brandTintText,
+                fontSize: 12,
+                height: 1.5,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  void _showSetupGuidance() {
+    setState(() => _showingSetupGuidance = true);
+  }
+
   Widget _bottomActions({required bool registered, required bool canRegister}) {
+    final colors = context.colors;
+    final buttonShape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+    );
     return SafeArea(
       top: false,
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 10, 20, 12),
+        padding: const EdgeInsets.fromLTRB(20, 6, 20, 24),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
             if (!registered)
-              PrimaryButton(
-                label: 'Start scan',
-                icon: AppIcons.fingerprint,
-                loading: _busy,
-                onPressed: canRegister && !_busy ? _register : null,
-                minHeight: 56,
-                borderRadius: 18,
-                disabledBackgroundColor: context.colors.borderSoft,
-                disabledForegroundColor: context.colors.textBody,
+              SizedBox(
+                height: 56,
+                width: double.infinity,
+                child: ElevatedButton.icon(
+                  onPressed: _busy || _probing
+                      ? null
+                      : canRegister
+                          ? _register
+                          : _showSetupGuidance,
+                  icon: _busy
+                      ? SizedBox(
+                          width: 22,
+                          height: 22,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            color: colors.onPrimary,
+                          ),
+                        )
+                      : const Icon(AppIcons.fingerprint, size: 22),
+                  label: const Text('Set up now'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    disabledBackgroundColor: colors.primary,
+                    disabledForegroundColor: colors.onPrimary,
+                    textStyle: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w700,
+                    ),
+                    shape: buttonShape,
+                  ),
+                ),
               )
-            else ...[
-              SecondaryButton(
-                label: 'Enable again',
-                icon: AppIcons.fingerprint,
-                loading: _busy,
-                onPressed: canRegister && !_busy ? _register : null,
-                minHeight: 56,
-                borderRadius: 18,
-              ),
-              const SizedBox(height: 4),
-              TextButton(
-                onPressed: _busy ? null : _remove,
-                style: TextButton.styleFrom(
-                  foregroundColor: context.colors.dangerText,
-                  minimumSize: const Size.fromHeight(44),
+            else
+              SizedBox(
+                height: 52,
+                width: double.infinity,
+                child: OutlinedButton.icon(
+                  onPressed: canRegister && !_busy ? _register : null,
+                  icon: const Icon(AppIcons.fingerprint, size: 20),
+                  label: const Text('Enable again'),
+                  style: OutlinedButton.styleFrom(
+                    backgroundColor: colors.surface,
+                    foregroundColor: colors.primary,
+                    side: BorderSide(color: colors.border),
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    shape: buttonShape,
+                  ),
                 ),
-                child: const Text('Remove device biometrics'),
               ),
-            ],
-            if (!widget.required && !registered) ...[
-              const SizedBox(height: 2),
-              TextButton(
-                onPressed: _busy ? null : () => Navigator.maybePop(context),
-                style: TextButton.styleFrom(
-                  foregroundColor: context.colors.textBody,
-                  minimumSize: const Size.fromHeight(44),
+            if (registered) ...[
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 44,
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: _busy ? null : _remove,
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.dangerText,
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: const Text('Remove device biometrics'),
                 ),
-                child: const Text('Not now'),
+              ),
+            ] else if (!widget.required) ...[
+              const SizedBox(height: 6),
+              SizedBox(
+                height: 44,
+                width: double.infinity,
+                child: TextButton(
+                  onPressed: _busy ? null : () => Navigator.maybePop(context),
+                  style: TextButton.styleFrom(
+                    foregroundColor: colors.textBody,
+                    textStyle: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  child: const Text('Not now'),
+                ),
               ),
             ],
           ],
+        ),
+      ),
+    );
+  }
+
+  Widget _noEnrolledBiometricsScreen() {
+    return Scaffold(
+      backgroundColor: context.colors.background,
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(24, 130, 24, 24),
+          child: Column(
+            children: [
+              Container(
+                width: 88,
+                height: 88,
+                decoration: BoxDecoration(
+                  color: context.colors.warningBg,
+                  shape: BoxShape.circle,
+                ),
+                alignment: Alignment.center,
+                child: Icon(
+                  AppIcons.fingerprint,
+                  color: context.colors.warningText,
+                  size: 42,
+                ),
+              ),
+              const SizedBox(height: 22),
+              Text(
+                'Set up biometrics',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: context.colors.textPrimary,
+                  fontSize: 24,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const SizedBox(height: 10),
+              Text(
+                'Add a fingerprint in your phone settings. You need it to confirm and receive your allowance.',
+                textAlign: TextAlign.center,
+                style: TextStyle(
+                  color: context.colors.textBody,
+                  fontSize: 14,
+                  height: 1.55,
+                ),
+              ),
+              const SizedBox(height: 24),
+              AppCard(
+                radius: 24,
+                shadow: false,
+                backgroundColor: context.colors.surface,
+                borderColor: context.colors.border,
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'HOW TO SET UP',
+                      style: TextStyle(
+                        color: context.colors.receiptTextSecondary,
+                        fontSize: 12,
+                        fontWeight: FontWeight.w700,
+                        letterSpacing: 0.96,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    for (final step in [
+                      '1. Open your phone Settings',
+                      '2. Go to Security or Biometrics',
+                      '3. Add a fingerprint',
+                      '4. Come back and scan again',
+                    ])
+                      Padding(
+                        padding: const EdgeInsets.only(bottom: 4),
+                        child: Text(
+                          step,
+                          style: TextStyle(
+                            color: context.colors.textPrimary,
+                            fontSize: 14,
+                            height: 1.7,
+                          ),
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(24, 10, 24, 28),
+          child: SizedBox(
+            height: 52,
+            child: OutlinedButton(
+              onPressed: () => Navigator.popUntil(
+                context,
+                (route) => route.isFirst,
+              ),
+              style: OutlinedButton.styleFrom(
+                foregroundColor: context.colors.brand,
+                backgroundColor: context.colors.surface,
+                side: BorderSide(color: context.colors.border),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+              child: Text(
+                'Back to Home',
+                style: TextStyle(
+                  color: context.colors.brand,
+                  fontSize: 15,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+            ),
+          ),
         ),
       ),
     );
@@ -425,6 +605,8 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
 
   @override
   Widget build(BuildContext context) {
+    if (_showingSetupGuidance) return _noEnrolledBiometricsScreen();
+
     final state = context.watch<AppState>();
     final registered = state.fingerprintRegistered;
     final enrolledAt = state.fingerprintEnrolledAt;
@@ -435,58 +617,44 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
       backgroundColor: context.colors.background,
       resizeToAvoidBottomInset: true,
       appBar: AppBar(
-        leadingWidth: 60,
+        leadingWidth: 64,
         leading: _roundBackButton(),
         centerTitle: true,
-        title: Text(
-          'Device Biometrics',
-          style: TextStyle(
-            color: context.colors.textPrimary,
-            fontSize: 18,
-            fontWeight: FontWeight.w800,
-          ),
-        ),
+        title: const Text('Device biometrics'),
         backgroundColor: context.colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         scrolledUnderElevation: 0,
       ),
-      body: Column(
-        children: [
-          Expanded(
-            child: ScrollConfiguration(
-              behavior: const _FingerprintScrollBehavior(),
-              child: ListView(
-                physics: const ClampingScrollPhysics(),
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
-                children: [
-                  _hero(
-                    registered: registered,
-                    enrolledAt: enrolledAt,
-                    isAdmin: isAdmin,
-                  ),
-                  const SizedBox(height: 22),
-                  const SectionLabel('HOW IT WORKS'),
-                  const SizedBox(height: 10),
-                  _stepsCard(),
-                  const SizedBox(height: 20),
-                  _statusInfo(),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Scholar Wallet uses the biometrics already enrolled on your phone. It does not capture or store your fingerprint.',
-                    textAlign: TextAlign.center,
-                    style: TextStyle(
-                      color: context.colors.textBody,
-                      fontSize: 12,
-                      height: 1.45,
-                    ),
-                  ),
-                ],
+      body: ScrollConfiguration(
+        behavior: const _FingerprintScrollBehavior(),
+        child: ListView(
+          physics: const ClampingScrollPhysics(),
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 16),
+          children: [
+            _hero(registered: registered, enrolledAt: enrolledAt),
+            const SizedBox(height: 18),
+            Text(
+              'HOW IT WORKS',
+              style: TextStyle(
+                color: context.colors.textBody,
+                fontSize: 12,
+                fontWeight: FontWeight.w700,
+                letterSpacing: 0.96,
               ),
             ),
-          ),
-          _bottomActions(registered: registered, canRegister: canRegister),
-        ],
+            const SizedBox(height: 8),
+            _stepsCard(registered: registered, isAdmin: isAdmin),
+            const SizedBox(height: 10),
+            _supportRow(),
+            const SizedBox(height: 10),
+            _privacyNote(),
+          ],
+        ),
+      ),
+      bottomNavigationBar: _bottomActions(
+        registered: registered,
+        canRegister: canRegister,
       ),
     );
   }
@@ -502,4 +670,102 @@ class _FingerprintScrollBehavior extends MaterialScrollBehavior {
     ScrollableDetails details,
   ) =>
       child;
+}
+
+class _RemoveBiometricsDialog extends StatelessWidget {
+  const _RemoveBiometricsDialog({required this.message});
+
+  final String message;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return ConfirmationDialogShell(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 56,
+            height: 56,
+            decoration: BoxDecoration(
+              color: colors.dangerBg,
+              shape: BoxShape.circle,
+            ),
+            alignment: Alignment.center,
+            child: Icon(
+              AppIcons.warning,
+              color: colors.dangerText,
+              size: 26,
+            ),
+          ),
+          const SizedBox(height: 14),
+          Text(
+            'Remove device biometrics?',
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: colors.textPrimary,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+            ),
+          ),
+          const SizedBox(height: 8),
+          Text(
+            message,
+            textAlign: TextAlign.center,
+            style: TextStyle(
+              color: colors.textBody,
+              fontSize: 14,
+              height: 1.5,
+            ),
+          ),
+          const SizedBox(height: 20),
+          Row(
+            children: [
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: OutlinedButton(
+                    onPressed: () => Navigator.pop(context, false),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.border),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    child: const Text('Cancel'),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: SizedBox(
+                  height: 48,
+                  child: ElevatedButton(
+                    onPressed: () => Navigator.pop(context, true),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: colors.dangerButtonFill,
+                      foregroundColor: colors.dangerActionText,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      textStyle: const TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    child: const Text('Remove'),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
 }

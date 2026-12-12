@@ -40,7 +40,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       _error = null;
       _offline = false;
     } catch (e) {
-      _error = '$e';
+      _error = 'Could not load reports. Please try again.';
       _offline = isOfflineLoadError(e);
     }
     if (mounted) {
@@ -95,38 +95,24 @@ class _ReportsScreenState extends State<ReportsScreen> {
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        leadingWidth: 62,
+        leadingWidth: 64,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 14),
+          padding: const EdgeInsets.only(left: 20),
           child: _roundAction(
             icon: AppIcons.back,
             tooltip: 'Back',
-            size: 42,
+            size: 44,
             onPressed: () => Navigator.maybePop(context),
           ),
         ),
         title: Text(
-          'Disbursement Reports',
+          'Reports',
           style: TextStyle(
             color: context.colors.textPrimary,
             fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
-        actions: [
-          if (canExport)
-            Padding(
-              padding: const EdgeInsets.only(right: 14),
-              child: _roundAction(
-                icon: AppIcons.download,
-                tooltip: 'Export report',
-                size: 44,
-                onPressed: _openExportSheet,
-              ),
-            )
-          else
-            const SizedBox(width: 14),
-        ],
       ),
       body: Column(
         children: [
@@ -143,13 +129,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
             SafeArea(
               top: false,
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(20, 12, 20, 16),
+                padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
                 child: PrimaryButton(
                   label: 'Export report',
-                  icon: AppIcons.download,
                   minHeight: 56,
                   borderRadius: 18,
-                  shadow: true,
+                  shadow: false,
                   onPressed: _openExportSheet,
                 ),
               ),
@@ -168,14 +153,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
     return Material(
       color: context.colors.surface,
       shape: CircleBorder(
-        side: BorderSide(color: context.colors.borderSoft),
+        side: BorderSide(color: context.colors.border),
       ),
       child: IconButton(
         onPressed: onPressed,
         tooltip: tooltip,
         constraints: BoxConstraints.tightFor(width: size, height: size),
         padding: EdgeInsets.zero,
-        icon: Icon(icon, color: context.colors.brand, size: 21),
+        icon: Icon(icon, color: context.colors.textPrimary, size: 21),
       ),
     );
   }
@@ -257,7 +242,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       onRefresh: _retry,
       child: ListView(
         physics: const AlwaysScrollableScrollPhysics(),
-        padding: EdgeInsets.fromLTRB(20, 8, 20, canExport ? 112 : 24),
+        padding: const EdgeInsets.fromLTRB(20, 8, 20, 100),
         children: [
           if (_error != null) ...[
             ErrorCard(
@@ -270,9 +255,18 @@ class _ReportsScreenState extends State<ReportsScreen> {
             const SizedBox(height: 12),
           ],
           _summaryCard(),
-          const SizedBox(height: 24),
-          const SectionLabel('BATCHES'),
-          const SizedBox(height: 12),
+          const SizedBox(height: 16),
+          Text(
+            'BATCHES',
+            style: TextStyle(
+              color: context.colors.textBody,
+              fontFamily: 'InterTitle',
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .72,
+            ),
+          ),
+          const SizedBox(height: 8),
           if (_batches.isEmpty)
             const EmptyState(
               icon: AppIcons.fileText,
@@ -280,90 +274,104 @@ class _ReportsScreenState extends State<ReportsScreen> {
               message: 'Disbursement batches will appear here.',
             )
           else
-            ...reportBatches.map(_batchCard),
+            _batchListCard(reportBatches),
         ],
       ),
     );
   }
 
   Widget _summaryCard() {
-    final muted = context.colors.onHeader.withValues(alpha: .84);
     final countLabel =
         '${_batches.length} ${_batches.length == 1 ? 'batch' : 'batches'} recorded';
     return AppCard(
-      radius: 28,
-      padding: const EdgeInsets.all(22),
-      shadow: true,
-      clipBehavior: Clip.hardEdge,
-      borderColor: Colors.transparent,
-      borderWidth: 0,
-      gradient: LinearGradient(
-        begin: Alignment.topLeft,
-        end: Alignment.bottomRight,
-        colors: [context.colors.header, context.colors.receiptHeroEnd],
-      ),
-      child: Stack(
+      radius: 22,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      shadow: false,
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
+      child: Row(
+        mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
-          Positioned(
-            top: -118,
-            right: -100,
-            child: _circle(context.colors.onHeader.withValues(alpha: .12), 230),
-          ),
-          Positioned(
-            bottom: -132,
-            left: -104,
-            child: _circle(context.colors.onHeader.withValues(alpha: .1), 250),
-          ),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Text(
-                'TOTAL DISBURSED (ALL BATCHES)',
-                style: TextStyle(
-                  color: muted,
-                  fontSize: 11,
-                  fontWeight: FontWeight.w800,
-                  letterSpacing: 1.3,
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Text(
+                  'TOTAL DISBURSED',
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colors.textBody,
+                    fontSize: 11,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: .66,
+                  ),
                 ),
-              ),
-              const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: FittedBox(
-                  fit: BoxFit.scaleDown,
-                  alignment: Alignment.centerLeft,
-                  child: Text.rich(
-                    TextSpan(
-                      style: TextStyle(
-                        color: context.colors.onHeader,
-                        fontWeight: FontWeight.w800,
-                      ),
-                      children: [
-                        const TextSpan(
-                          text: 'PHP ',
-                          style: TextStyle(fontSize: 16),
-                        ),
-                        TextSpan(
-                          text: fmtPhp(_grandTotal),
-                          style: const TextStyle(
-                            fontSize: 36,
-                            letterSpacing: -.8,
-                          ),
-                        ),
-                      ],
-                    ),
-                    maxLines: 1,
-                    softWrap: false,
+                const SizedBox(height: 2),
+                Text(
+                  countLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: context.colors.textBody,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(width: 12),
+          Flexible(
+            child: Semantics(
+              container: true,
+              label: 'PHP ${fmtPhp(_grandTotal)}',
+              excludeSemantics: true,
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: Text(
+                  'PHP ${fmtPhp(_grandTotal)}',
+                  maxLines: 1,
+                  softWrap: false,
+                  textAlign: TextAlign.right,
+                  style: TextStyle(
+                    color: context.colors.textPrimary,
+                    fontSize: 22,
+                    fontWeight: FontWeight.w700,
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
-              const SizedBox(height: 8),
-              Text(
-                countLabel,
-                style: TextStyle(color: muted, fontSize: 12.5),
-              ),
-            ],
+            ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _batchListCard(List<_DisbursementBatch> batches) {
+    final visibleBatches =
+        batches.where((batch) => batch.hasDisplayableData).toList();
+    if (visibleBatches.isEmpty) return const SizedBox.shrink();
+
+    return AppCard(
+      radius: 22,
+      padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
+      shadow: false,
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
+      child: Column(
+        children: [
+          for (var index = 0; index < visibleBatches.length; index++) ...[
+            _batchCard(visibleBatches[index]),
+            if (index < visibleBatches.length - 1)
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: context.colors.borderSoft,
+              ),
+          ],
         ],
       ),
     );
@@ -374,83 +382,73 @@ class _ReportsScreenState extends State<ReportsScreen> {
     final details = batch.details;
     final total = batch.total;
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
-      child: AppCard(
-        radius: 22,
-        shadow: true,
-        padding: const EdgeInsets.all(14),
-        child: Row(
-          crossAxisAlignment: CrossAxisAlignment.center,
-          children: [
-            Container(
-              width: 44,
-              height: 44,
-              decoration: BoxDecoration(
-                color: context.colors.brandTint,
-                borderRadius: BorderRadius.circular(14),
-              ),
-              alignment: Alignment.center,
-              child: Icon(
-                AppIcons.fileText,
-                color: context.colors.brand,
-                size: 22,
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              flex: 3,
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisSize: MainAxisSize.min,
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        mainAxisSize: MainAxisSize.min,
+        children: <Widget>[
+          if (batch.title != null || total != null)
+            LayoutBuilder(
+              builder: (context, constraints) => Row(
+                crossAxisAlignment: CrossAxisAlignment.baseline,
+                textBaseline: TextBaseline.alphabetic,
                 children: [
-                  if (batch.title != null)
-                    Text(
-                      batch.title!,
+                  Expanded(
+                    child: Text(
+                      batch.title ?? '',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: context.colors.textPrimary,
-                        fontSize: 15,
-                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
                       ),
                     ),
-                  if (details.isNotEmpty) ...[
-                    if (batch.title != null) const SizedBox(height: 4),
-                    Text(
-                      details,
-                      style: TextStyle(
-                        color: context.colors.textBody,
-                        fontSize: 12,
+                  ),
+                  if (total != null) ...[
+                    const SizedBox(width: 12),
+                    ConstrainedBox(
+                      constraints: BoxConstraints(
+                        maxWidth: constraints.maxWidth - 12,
+                      ),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'PHP ${fmtPhp(total)}',
+                          maxLines: 1,
+                          softWrap: false,
+                          textAlign: TextAlign.right,
+                          style: TextStyle(
+                            color: context.colors.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ],
                 ],
               ),
             ),
-            if (total != null) ...[
-              const SizedBox(width: 8),
-              Flexible(
-                flex: 2,
-                child: Text(
-                  'PHP ${fmtPhp(total)}',
-                  textAlign: TextAlign.right,
-                  style: TextStyle(
-                    color: context.colors.brand,
-                    fontSize: 15,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
+          if (details.isNotEmpty) ...[
+            const SizedBox(height: 3),
+            Text(
+              details,
+              style: TextStyle(
+                color: context.colors.textBody,
+                fontSize: 12,
+                height: 1.4,
               ),
-            ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
-
-  Widget _circle(Color color, double size) => Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-      );
 }
 
 class _DisbursementBatch {
@@ -600,9 +598,10 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
       } else if (result.status == ShareResultStatus.success) {
         Navigator.of(context).pop();
       }
-    } catch (error) {
+    } catch (_) {
       if (mounted) {
-        showMsg(context, 'Could not export the report: $error', error: true);
+        showMsg(context, 'Could not export the report. Please try again.',
+            error: true);
       }
     } finally {
       if (mounted) setState(() => _exporting = false);
@@ -718,8 +717,8 @@ class _ExportReportSheetState extends State<_ExportReportSheet> {
       label: '$label, $description',
       child: AppCard(
         onTap: _exporting ? null : () => setState(() => _format = format),
-        radius: 18,
-        padding: const EdgeInsets.all(14),
+        radius: 22,
+        padding: const EdgeInsets.all(16),
         backgroundColor:
             selected ? context.colors.brandTint : context.colors.surface,
         borderColor: selected ? context.colors.brand : context.colors.border,

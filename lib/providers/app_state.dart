@@ -151,14 +151,20 @@ class AppState extends ChangeNotifier {
   }
 
   Future<void> setThemeMode(ThemeMode mode) async {
-    if (mode == themeMode) return;
-    themeMode = mode;
-    notifyListeners();
+    if (mode != themeMode) {
+      themeMode = mode;
+      notifyListeners();
+    }
     final uid = _themeUid;
     if (uid == null) return;
     try {
       final prefs = await SharedPreferences.getInstance();
-      await prefs.setString(_themeKeyFor(uid), mode.name);
+      final key = _themeKeyFor(uid);
+      if (mode == ThemeMode.system) {
+        await prefs.remove(key);
+      } else {
+        await prefs.setString(key, mode.name);
+      }
     } catch (_) {}
   }
 

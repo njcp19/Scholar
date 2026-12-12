@@ -59,24 +59,6 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
     }
   }
 
-  IconData _icon(PayoutProvider provider) => switch (provider) {
-        PayoutProvider.gcash => AppIcons.phone,
-        PayoutProvider.maya => AppIcons.wallet,
-        PayoutProvider.bank => AppIcons.bankAccount,
-      };
-
-  Color _providerColor(PayoutProvider provider) => switch (provider) {
-        PayoutProvider.gcash => context.colors.brand,
-        PayoutProvider.maya => context.colors.brand,
-        PayoutProvider.bank => context.colors.brand,
-      };
-
-  Color _providerTint(PayoutProvider provider) => switch (provider) {
-        PayoutProvider.gcash => context.colors.brandTint,
-        PayoutProvider.maya => context.colors.brandTint,
-        PayoutProvider.bank => context.colors.brandTint,
-      };
-
   Future<void> _remove(LinkedAccount account) async {
     final ok = await showDialog<bool>(
       context: context,
@@ -123,11 +105,14 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
   }
 
   Future<void> _add() async {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final added = await showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       backgroundColor: context.colors.surface.withValues(alpha: 0),
-      barrierColor: context.colors.scanGradientStart.withValues(alpha: .64),
+      barrierColor: isDark
+          ? context.colors.modalScrim.withValues(alpha: .6)
+          : context.colors.scanGradientStart.withValues(alpha: .64),
       builder: (_) => const _AddAccountSheet(),
     );
     if (added == true) {
@@ -136,56 +121,41 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
     }
   }
 
-  Widget _infoCard() {
-    return InfoBanner(
-      icon: AppIcons.info,
-      message: 'Link the GCash, Maya or bank account that will receive your '
-          'cash-outs. It must be registered in your own name.',
-      maxLines: 8,
-      backgroundColor: context.colors.brandTint,
-      textColor: Theme.of(context).brightness == Brightness.dark
-          ? context.colors.textBody
-          : context.colors.brand,
-      borderRadius: 24,
-      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-      leading: Container(
-        width: 40,
-        height: 40,
-        decoration: BoxDecoration(
-          color: context.colors.surface,
-          shape: BoxShape.circle,
-        ),
-        alignment: Alignment.center,
-        child: Icon(
-          AppIcons.info,
-          color: context.colors.brand,
-          size: 21,
-        ),
-      ),
-    );
-  }
-
-  Widget _accountCard(LinkedAccount account) {
-    final color = _providerColor(account.provider);
+  Widget _accountCard(
+    LinkedAccount account, {
+    required bool isDefault,
+  }) {
+    final lastFour = account.accountNumber.length <= 4
+        ? account.accountNumber
+        : account.accountNumber.substring(account.accountNumber.length - 4);
+    final details = lastFour.isEmpty
+        ? account.accountName
+        : '${account.accountName} - $lastFour';
     return AppCard(
-      padding: const EdgeInsets.all(16),
-      radius: 24,
-      shadow: true,
+      padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
+      radius: 22,
+      shadow: false,
+      backgroundColor: context.colors.surface,
+      borderColor: isDefault ? context.colors.brand : context.colors.border,
+      borderWidth: isDefault ? 1.5 : 1,
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Container(
-            width: 56,
-            height: 56,
+            width: 44,
+            height: 44,
             decoration: BoxDecoration(
-              color: _providerTint(account.provider),
-              borderRadius: BorderRadius.circular(18),
+              color: isDefault
+                  ? context.colors.avatarBackground
+                  : context.colors.navPill,
+              borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
             child: Icon(
-              _icon(account.provider),
-              color: color,
-              size: 26,
+              AppIcons.bankAccount,
+              color:
+                  isDefault ? context.colors.accentGold : context.colors.brand,
+              size: 22,
             ),
           ),
           const SizedBox(width: 12),
@@ -194,99 +164,144 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  account.accountName,
+                  account.providerLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: context.colors.textPrimary,
+                    color: context.colors.tabTitleText,
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                const SizedBox(height: 4),
+                const SizedBox(height: 2),
                 Text(
-                  '${account.providerLabel} · ${account.masked}',
+                  details,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: context.colors.textBody,
-                    fontSize: 14,
+                    color: context.colors.receiptTextSecondary,
+                    fontSize: 12,
                   ),
                 ),
               ],
             ),
           ),
-          PopupMenuButton<String>(
-            tooltip: 'Account actions',
-            position: PopupMenuPosition.under,
-            offset: const Offset(0, 8),
-            color: context.colors.surface,
-            elevation: 10,
-            shadowColor: context.colors.cardShadow,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(20),
-              side: BorderSide(color: context.colors.borderSoft),
-            ),
-            constraints: const BoxConstraints(minWidth: 150),
-            child: Container(
-              width: 40,
-              height: 40,
+          if (isDefault) ...[
+            Container(
+              padding: const EdgeInsets.symmetric(vertical: 3, horizontal: 10),
               decoration: BoxDecoration(
-                color: context.colors.brandTint.withValues(alpha: .65),
-                shape: BoxShape.circle,
+                color: context.colors.navPill,
+                borderRadius: BorderRadius.circular(10),
               ),
-              alignment: Alignment.center,
-              child: Icon(AppIcons.menu, color: context.colors.textBody),
+              child: Text(
+                'Default',
+                style: TextStyle(
+                  color: context.colors.brandTintText,
+                  fontSize: 12,
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
             ),
-            onSelected: (action) {
-              if (action == 'remove') _remove(account);
-            },
-            itemBuilder: (context) => [
-              PopupMenuItem(
-                value: 'remove',
-                padding: const EdgeInsets.all(8),
-                child: Container(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                  decoration: BoxDecoration(
-                    color: context.colors.dangerBg,
-                    borderRadius: BorderRadius.circular(16),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(AppIcons.delete, color: context.colors.dangerText),
-                      const SizedBox(width: 10),
-                      Text(
-                        'Remove',
-                        style: TextStyle(
-                          color: context.colors.dangerText,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                    ],
+            const SizedBox(width: 4),
+            PopupMenuButton<String>(
+              tooltip: 'Account actions',
+              position: PopupMenuPosition.under,
+              offset: Offset.zero,
+              color: Colors.transparent,
+              elevation: 0,
+              shadowColor: Colors.transparent,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
+              ),
+              menuPadding: EdgeInsets.zero,
+              constraints: const BoxConstraints(minWidth: 0),
+              child: SizedBox(
+                width: 48,
+                height: 48,
+                child: Center(
+                  child: Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: context.colors.background,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    alignment: Alignment.center,
+                    child: Icon(
+                      AppIcons.menu,
+                      color: context.colors.receiptTextSecondary,
+                    ),
                   ),
                 ),
               ),
-            ],
-          ),
+              onSelected: (action) {
+                if (action == 'remove') _remove(account);
+              },
+              itemBuilder: (context) => [
+                PopupMenuItem(
+                  value: 'remove',
+                  height: 40,
+                  padding: EdgeInsets.zero,
+                  child: IntrinsicWidth(
+                    stepWidth: 56,
+                    child: Container(
+                      height: 40,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      decoration: BoxDecoration(
+                        color: context.colors.dangerBg,
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(AppIcons.delete,
+                              color: context.colors.dangerText),
+                          const SizedBox(width: 10),
+                          Text(
+                            'Remove',
+                            style: TextStyle(
+                              color: context.colors.dangerText,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ] else
+            TextButton(
+              onPressed: () => _remove(account),
+              style: TextButton.styleFrom(
+                foregroundColor: context.colors.errorBannerText,
+                minimumSize: const Size(48, 48),
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                tapTargetSize: MaterialTapTargetSize.padded,
+              ),
+              child: const Text(
+                'Remove',
+                style: TextStyle(fontSize: 13, fontWeight: FontWeight.w700),
+              ),
+            ),
         ],
       ),
     );
   }
 
-  Widget _emptyState() {
+  Widget _emptyState(BuildContext context) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 52, horizontal: 12),
       child: EmptyState(
-        icon: AppIcons.link,
+        icon: AppIcons.bankAccount,
         iconContainerSize: 72,
-        iconSize: 28,
+        iconSize: 26,
         iconColor: context.colors.brand,
         titleFontSize: 20,
-        messageFontSize: 15,
-        title: 'No linked accounts yet',
-        message: 'Link an account to receive your cash-outs.',
+        messageFontSize: 14,
+        title: 'No linked accounts',
+        message: 'Link an account for allowance payments.',
       ),
     );
   }
@@ -311,23 +326,32 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
     return Scaffold(
       backgroundColor: context.colors.background,
       appBar: AppBar(
-        leadingWidth: 62,
+        leadingWidth: 64,
         leading: Padding(
           padding: const EdgeInsets.only(left: 20),
-          child: IconButton(
-            onPressed: () => Navigator.maybePop(context),
-            style: IconButton.styleFrom(
-              fixedSize: const Size(42, 42),
-              padding: EdgeInsets.zero,
-              backgroundColor: context.colors.surface,
-              foregroundColor: context.colors.textPrimary,
-              shape: const CircleBorder(),
-              side: BorderSide(color: context.colors.borderSoft),
+          child: SizedBox(
+            width: 44,
+            height: 44,
+            child: IconButton(
+              onPressed: () => Navigator.maybePop(context),
+              style: IconButton.styleFrom(
+                fixedSize: const Size(44, 44),
+                padding: EdgeInsets.zero,
+                backgroundColor: context.colors.surface,
+                foregroundColor: context.colors.textPrimary,
+                shape: const CircleBorder(),
+                side: BorderSide(color: context.colors.borderSoft),
+              ),
+              icon: const Icon(AppIcons.back, size: 22),
             ),
-            icon: const Icon(AppIcons.back, size: 22),
           ),
         ),
-        title: const Text('Linked Accounts'),
+        title: const Text(
+          'Linked accounts',
+          style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+        ),
+        centerTitle: true,
+        actions: const [SizedBox(width: 64)],
         backgroundColor: context.colors.background,
         foregroundColor: context.colors.textPrimary,
         surfaceTintColor: Colors.transparent,
@@ -347,54 +371,54 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
                     physics: const ClampingScrollPhysics(
                       parent: AlwaysScrollableScrollPhysics(),
                     ),
-                    padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
-                    children: _loading
-                        ? [
-                            AppSkeletonizer(
-                              enabled: true,
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  _infoCard(),
-                                  const SizedBox(height: 16),
-                                  _accountCard(
-                                    LinkedAccount(
-                                      id: -1,
-                                      provider: PayoutProvider.gcash,
-                                      bankName: '',
-                                      accountName: 'Account holder',
-                                      accountNumber: '1234567890',
-                                    ),
-                                  ),
-                                  const SizedBox(height: 8),
-                                  _accountCard(
-                                    LinkedAccount(
-                                      id: -2,
-                                      provider: PayoutProvider.bank,
-                                      bankName: 'Bank',
-                                      accountName: 'Account holder',
-                                      accountNumber: '1234567890',
-                                    ),
-                                  ),
-                                ],
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 100),
+                    children: [
+                      if (_loading)
+                        AppSkeletonizer(
+                          enabled: true,
+                          child: Column(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              _accountCard(
+                                LinkedAccount(
+                                  id: -1,
+                                  provider: PayoutProvider.gcash,
+                                  bankName: '',
+                                  accountName: 'Account holder',
+                                  accountNumber: '1234567890',
+                                ),
+                                isDefault: true,
                               ),
-                            ),
-                          ]
-                        : [
-                            _infoCard(),
-                            const SizedBox(height: 16),
-                            if (_error != null)
-                              _errorCard()
-                            else if (_accounts.isEmpty)
-                              _emptyState()
-                            else
-                              ..._accounts.expand(
-                                (account) => [
-                                  _accountCard(account),
-                                  const SizedBox(height: 16),
-                                ],
+                              const SizedBox(height: 12),
+                              _accountCard(
+                                LinkedAccount(
+                                  id: -2,
+                                  provider: PayoutProvider.bank,
+                                  bankName: 'Bank',
+                                  accountName: 'Account holder',
+                                  accountNumber: '1234567890',
+                                ),
+                                isDefault: false,
                               ),
-                          ],
+                            ],
+                          ),
+                        )
+                      else if (_error != null)
+                        _errorCard()
+                      else if (_accounts.isEmpty)
+                        _emptyState(context)
+                      else
+                        for (var index = 0;
+                            index < _accounts.length;
+                            index++) ...[
+                          _accountCard(
+                            _accounts[index],
+                            isDefault: index == 0,
+                          ),
+                          if (index < _accounts.length - 1)
+                            const SizedBox(height: 12),
+                        ],
+                    ],
                   ),
                 ),
               ),
@@ -402,14 +426,14 @@ class _LinkedAccountsScreenState extends State<LinkedAccountsScreen> {
           ),
           SafeArea(
             top: false,
-            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 12),
+            minimum: const EdgeInsets.fromLTRB(20, 8, 20, 28),
             child: PrimaryButton(
               label: 'Link account',
               onPressed: _add,
               icon: AppIcons.plus,
               minHeight: 56,
-              borderRadius: 20,
-              shadow: true,
+              borderRadius: 18,
+              shadow: false,
             ),
           ),
         ],
@@ -529,8 +553,11 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
             accountNumber: _digits,
           );
       if (mounted) Navigator.pop(context, true);
-    } on WalletException catch (e) {
-      if (mounted) setState(() => _saveError = e.message);
+    } on WalletException {
+      if (mounted) {
+        setState(() =>
+            _saveError = 'Could not link this account. Please try again.');
+      }
     } finally {
       if (mounted) setState(() => _busy = false);
     }
@@ -639,7 +666,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
                         height: 52,
                         decoration: BoxDecoration(
                           color: selected ? colors.brand : providerTint,
-                          borderRadius: BorderRadius.circular(18),
+                          borderRadius: BorderRadius.circular(16),
                         ),
                         alignment: Alignment.center,
                         child: Icon(
@@ -715,7 +742,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
     List<TextInputFormatter>? inputFormatters,
   }) {
     final colors = context.colors;
-    final borderColor = error == null ? colors.borderSoft : colors.dangerText;
+    final borderColor = error == null ? colors.border : colors.dangerBorder;
     OutlineInputBorder border({double width = 1}) => OutlineInputBorder(
           borderRadius: BorderRadius.circular(18),
           borderSide: BorderSide(color: borderColor, width: width),
@@ -738,7 +765,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
         isDense: true,
         contentPadding: const EdgeInsets.symmetric(
           horizontal: 14,
-          vertical: 15,
+          vertical: 12,
         ),
         border: border(),
         enabledBorder: border(),
@@ -780,9 +807,9 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
 
     return AppBottomSheet(
       title: 'Link an account',
-      radius: 32,
+      radius: 28,
       maxHeightFactor: .92,
-      contentPadding: const EdgeInsets.fromLTRB(24, 12, 24, 24),
+      contentPadding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
       showDragHandle: true,
       header: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -797,7 +824,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
           ),
           const SizedBox(height: 4),
           Text(
-            'Choose where your cash-outs will go.',
+            'Choose an account for your allowance payments.',
             style: TextStyle(color: colors.textBody, fontSize: 16),
           ),
         ],
@@ -894,18 +921,6 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
             ),
           ],
           const SizedBox(height: 18),
-          Row(
-            children: [
-              Icon(AppIcons.lock, color: colors.textBody, size: 18),
-              const SizedBox(width: 8),
-              Expanded(
-                child: Text(
-                  'Your details are used only for cash-outs.',
-                  style: TextStyle(color: colors.textBody, fontSize: 13),
-                ),
-              ),
-            ],
-          ),
           const SizedBox(height: 14),
           PrimaryButton(
             label: 'Save account',
@@ -915,7 +930,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
             backgroundColor:
                 _isValid ? colors.brand : colors.brand.withValues(alpha: .45),
             disabledBackgroundColor: colors.brand.withValues(alpha: .45),
-            foregroundColor: colors.onHeader,
+            foregroundColor: colors.onPrimary,
             disabledForegroundColor: colors.onHeader,
             minHeight: 56,
             borderRadius: 20,

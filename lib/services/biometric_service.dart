@@ -57,7 +57,7 @@ class BiometricService {
   static String labelFor(BiometricType t) {
     switch (t) {
       case BiometricType.face:
-        return 'Face';
+        return 'Device biometrics';
       case BiometricType.fingerprint:
         return 'Fingerprint';
       case BiometricType.iris:

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:image_picker/image_picker.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 import 'package:provider/provider.dart';
+import '../models/models.dart';
 import '../providers/app_state.dart';
 import '../services/qr_service.dart';
 import '../services/wallet_service.dart';
@@ -11,8 +11,12 @@ import '../widgets/widgets.dart';
 import '../widgets/app_icons.dart';
 import '../widgets/shell_tab_controller.dart';
 import 'fingerprint_screen.dart';
+import 'not_on_payout_list_screen.dart';
 import 'payout_confirmation_screen.dart';
 import 'payout_received_screen.dart';
+
+const _notOnPayoutListMessage =
+    'You are not on this payout list. Please check with the office.';
 
 /// Scholar: scan the QR code the ADMIN issued for this payout.
 ///
@@ -25,6 +29,26 @@ class ScanClaimScreen extends StatefulWidget {
 
   @override
   State<ScanClaimScreen> createState() => _ScanClaimScreenState();
+}
+
+Future<AllowanceClaim> loadScannedPayoutPreview({
+  required WalletService wallet,
+  required String token,
+  required String scholarId,
+  String? eventBatchId,
+}) async {
+  final preview = eventBatchId == null
+      ? await wallet.previewClaim(token)
+      : await wallet.previewProgramPayout(
+          batchId: eventBatchId,
+          scholarId: scholarId,
+        );
+  if (preview == null) {
+    throw WalletException(eventBatchId == null
+        ? 'This is not a valid payout QR.'
+        : _notOnPayoutListMessage);
+  }
+  return preview;
 }
 
 class _ScanClaimScreenState extends State<ScanClaimScreen>
@@ -90,14 +114,17 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
     if (raw == null) return;
     final payload = ClaimQrPayload.tryParse(raw);
     if (payload == null) {
-      setState(() => _message =
-          'Not a payout QR. Attendance/event QR codes cannot release allowance.');
+      setState(() =>
+          _message = 'Not a payout QR. Scan a payout QR or enter its code.');
       return;
     }
-    await _handleToken(payload.token);
+    await _handleToken(
+      payload.token,
+      eventBatchId: payload.isProgramEvent ? payload.claimId : null,
+    );
   }
 
-  Future<void> _handleToken(String token) async {
+  Future<void> _handleToken(String token, {String? eventBatchId}) async {
     if (_handling) return;
     _scanLine.stop();
     setState(() {
@@ -117,19 +144,21 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
         throw WalletException(
             'Only active, admin-verified scholars can receive allowance.');
       }
-      final preview = await state.wallet.previewClaim(token);
+      final preview = await loadScannedPayoutPreview(
+        wallet: state.wallet,
+        token: token,
+        scholarId: state.user!.id,
+        eventBatchId: eventBatchId,
+      );
       if (!mounted) return;
-      if (preview == null) {
-        throw WalletException('This is not a valid payout QR.');
-      }
       if (preview.scholarId != state.user!.id) {
         throw WalletException(
             'This payout QR does not belong to your account.');
       }
       if (!preview.isPending) {
         throw WalletException(preview.isReceived
-            ? 'Already received — each payout QR can only be used once.'
-            : 'This payout was cancelled by the administrator.');
+            ? 'You already received this allowance.'
+            : 'This payout was cancelled.');
       }
       // Amount is reviewed BEFORE either biometric setup or confirmation.
       final confirmed = await Navigator.push<bool>(
@@ -151,10 +180,17 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
       if (!mounted) return;
       if (!verified) {
         throw WalletException(
-            'Biometrics not verified. Allowance receipt was not recorded.');
+            'We could not match your fingerprint. Nothing was added to your wallet. Try again.');
       }
-      final receivedAmount = await state.wallet
-          .claimAllowance(token: token, scholarId: state.user!.id);
+      final receivedAmount = eventBatchId == null
+          ? await state.wallet.claimAllowance(
+              token: token,
+              scholarId: state.user!.id,
+            )
+          : await state.wallet.claimProgramPayout(
+              eventToken: token,
+              scholarId: state.user!.id,
+            );
       // Receipt already succeeded: a refresh failure must not imply it failed.
       try {
         await state.refreshBalance();
@@ -174,8 +210,21 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
         ),
         result: true,
       );
-    } on WalletException catch (e) {
-      if (mounted) showMsg(context, e.message, error: true);
+    } on WalletException catch (error) {
+      if (mounted &&
+          eventBatchId != null &&
+          error.message == _notOnPayoutListMessage) {
+        await Navigator.push<void>(
+          context,
+          MaterialPageRoute<void>(
+            builder: (_) => NotOnPayoutListScreen(
+              shellController: widget.shellController,
+            ),
+          ),
+        );
+      } else if (mounted) {
+        showMsg(context, error.message, error: true);
+      }
     } catch (_) {
       if (mounted) {
         showMsg(context,
@@ -191,27 +240,6 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
             await _controller.start();
           } catch (_) {}
         }
-      }
-    }
-  }
-
-  /// Pick a saved/screenshotted Payout QR image from the gallery and read it.
-  Future<void> _pickFromGallery() async {
-    if (_handling) return;
-    final picked = await ImagePicker().pickImage(source: ImageSource.gallery);
-    if (picked == null || !mounted) return;
-    try {
-      final capture = await _controller.analyzeImage(picked.path);
-      if (!mounted) return;
-      if (capture == null || capture.barcodes.isEmpty) {
-        setState(() => _message = 'No QR code found in that image.');
-        return;
-      }
-      await _onDetect(capture);
-    } catch (_) {
-      if (mounted) {
-        setState(
-            () => _message = 'Could not read that image. Try another one.');
       }
     }
   }
@@ -249,12 +277,14 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
     if (!mounted || code == null || code.isEmpty) return;
     final parsed = ClaimQrPayload.tryParse(code);
     if (parsed == null) {
-      showMsg(context,
-          'Invalid payout code. Event or attendance QR codes are not supported here.',
+      showMsg(context, 'Invalid payout code. Check the code and try again.',
           error: true);
       return;
     }
-    await _handleToken(parsed.token);
+    await _handleToken(
+      parsed.token,
+      eventBatchId: parsed.isProgramEvent ? parsed.claimId : null,
+    );
   }
 
   Future<void> _toggleTorch() async {
@@ -274,55 +304,26 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
     );
   }
 
-  Widget _statusPill(BuildContext context) {
-    final label = _cameraError
-        ? 'Camera unavailable'
-        : _cameraReady
-            ? 'Camera ready'
-            : 'Starting camera';
-    final color = _cameraError
-        ? context.colors.danger
-        : _cameraReady
-            ? context.colors.success
-            : context.colors.accentGold;
-    return Container(
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-      decoration: BoxDecoration(
-        color: context.colors.onHeader.withValues(alpha: .12),
-        borderRadius: BorderRadius.circular(24),
-        border: Border.all(
-          color: context.colors.onHeader.withValues(alpha: .08),
-        ),
-      ),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 9,
-            height: 9,
-            decoration: BoxDecoration(color: color, shape: BoxShape.circle),
-          ),
-          const SizedBox(width: 9),
-          Text(
-            label,
-            style: TextStyle(
-              color: context.colors.onHeader,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
   Widget _scanFrame(BuildContext context, double frameSize) {
     return ClipRRect(
-      borderRadius: BorderRadius.circular(26),
+      borderRadius: BorderRadius.circular(28),
       child: SizedBox.square(
         dimension: frameSize,
         child: Stack(
           fit: StackFit.expand,
           children: [
+            const DecoratedBox(
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                  colors: [
+                    AppColors.scannerFrameStart,
+                    AppColors.scannerFrameEnd,
+                  ],
+                ),
+              ),
+            ),
             if (!_cameraError)
               MobileScanner(
                 controller: _controller,
@@ -335,66 +336,51 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
                   });
                   return const SizedBox.shrink();
                 },
-              )
-            else
-              ColoredBox(
-                color: context.colors.onHeader.withValues(alpha: .08),
               ),
-            ColoredBox(
-              color: context.colors.scanGradientStart.withValues(alpha: .28),
-            ),
-            if (!_cameraReady || _cameraError)
-              Center(
-                child: Icon(
-                  _cameraError ? AppIcons.cameraOff : AppIcons.qrCode,
-                  size: 88,
-                  color: context.colors.onHeader.withValues(alpha: .38),
-                ),
-              ),
+            const ColoredBox(color: AppColors.scannerFrameOverlay),
             if (!_reduceMotion)
               AnimatedBuilder(
                 animation: _scanLine,
                 builder: (context, child) => Positioned(
-                  top: 20 + (frameSize - 40) * _scanLine.value,
-                  left: 22,
-                  right: 22,
+                  top: 28 + (frameSize - 56) * _scanLine.value,
+                  left: 28,
+                  right: 28,
                   child: child!,
                 ),
-                child: Container(
-                  height: 2,
+                child: const DecoratedBox(
                   decoration: BoxDecoration(
-                    color: context.colors.accentGold,
-                    boxShadow: [
-                      BoxShadow(
-                        color: context.colors.accentGold.withValues(alpha: .8),
-                        blurRadius: 12,
-                        spreadRadius: 2,
-                      ),
-                    ],
+                    color: AppColors.scannerGoldLine,
+                    borderRadius: BorderRadius.all(Radius.circular(2)),
                   ),
+                  child: SizedBox(height: 3),
                 ),
               )
             else
               Positioned(
                 top: frameSize / 2,
-                left: 22,
-                right: 22,
-                child: Container(
-                  height: 2,
-                  color: context.colors.accentGold.withValues(alpha: .8),
+                left: 28,
+                right: 28,
+                child: const DecoratedBox(
+                  decoration: BoxDecoration(
+                    color: AppColors.scannerGoldLine,
+                    borderRadius: BorderRadius.all(Radius.circular(2)),
+                  ),
+                  child: SizedBox(height: 3),
                 ),
               ),
-            IgnorePointer(
+            const IgnorePointer(
               child: CustomPaint(
-                painter: _ScanFramePainter(color: context.colors.accentGold),
+                painter: _ScanFramePainter(
+                  color: AppColors.scannerGold,
+                ),
               ),
             ),
             if (_handling)
-              ColoredBox(
-                color: context.colors.scanGradientStart.withValues(alpha: .58),
+              const ColoredBox(
+                color: AppColors.scannerLoadingOverlay,
                 child: Center(
                   child: CircularProgressIndicator(
-                    color: context.colors.accentGold,
+                    color: AppColors.scannerGold,
                   ),
                 ),
               ),
@@ -407,253 +393,482 @@ class _ScanClaimScreenState extends State<ScanClaimScreen>
   @override
   Widget build(BuildContext context) {
     final state = context.watch<AppState>();
-    final screenSize = MediaQuery.sizeOf(context);
-    final frameSize = (screenSize.width - 40).clamp(0.0, 260.0).toDouble();
-    final buttonHeight = (MediaQuery.textScalerOf(context).scale(14) + 32)
-        .clamp(56.0, 96.0)
-        .toDouble();
     final torchAvailable =
         _cameraReady && _controller.value.torchState != TorchState.unavailable;
+    final torchIsOn = _controller.value.torchState == TorchState.on;
 
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: SystemUiOverlayStyle.light,
       child: Scaffold(
-        backgroundColor: context.colors.scanGradientStart,
-        body: DecoratedBox(
-          decoration: BoxDecoration(
-            gradient: LinearGradient(
-              begin: Alignment.topCenter,
-              end: Alignment.bottomCenter,
-              colors: [
-                context.colors.scanGradientStart,
-                context.colors.heroGradientEnd,
-              ],
-            ),
-          ),
-          child: SafeArea(
-            child: ContentWidth(
-              child: LayoutBuilder(
-                builder: (context, constraints) {
-                  final contentWidth = constraints.maxWidth;
-                  final frame = frameSize > contentWidth - 40
-                      ? (contentWidth - 40).clamp(0.0, 260.0).toDouble()
-                      : frameSize;
-                  return Column(
-                    children: [
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 20),
-                        child: SizedBox(
-                          height: 54,
-                          child: Stack(
-                            alignment: Alignment.center,
-                            children: [
-                              Text(
+        backgroundColor: AppColors.scannerBackground,
+        body: SafeArea(
+          child: ContentWidth(
+            child: Stack(
+              children: [
+                Column(
+                  children: [
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 28, 20, 0),
+                      child: SizedBox(
+                        height: 44,
+                        child: Stack(
+                          alignment: Alignment.center,
+                          children: [
+                            const Padding(
+                              padding: EdgeInsets.symmetric(horizontal: 44),
+                              child: Text(
                                 'Scan QR',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                textAlign: TextAlign.center,
                                 style: TextStyle(
-                                  color: context.colors.onHeader,
+                                  color: AppColors.scannerText,
                                   fontSize: 18,
-                                  fontWeight: FontWeight.w800,
+                                  fontWeight: FontWeight.w700,
                                 ),
                               ),
-                              Align(
-                                alignment: Alignment.centerLeft,
-                                child: _RoundScanBarButton(
-                                  tooltip: 'Back',
-                                  icon: AppIcons.back,
-                                  onPressed: () => Navigator.maybePop(context),
-                                ),
+                            ),
+                            Align(
+                              alignment: Alignment.centerLeft,
+                              child: _RoundScanBarButton(
+                                tooltip: 'Back',
+                                icon: AppIcons.back,
+                                onPressed: () => Navigator.maybePop(context),
                               ),
-                              if (torchAvailable)
-                                Align(
-                                  alignment: Alignment.centerRight,
-                                  child: _RoundScanBarButton(
-                                    tooltip: _controller.value.torchState ==
-                                            TorchState.on
-                                        ? 'Turn flashlight off'
-                                        : 'Turn flashlight on',
-                                    icon: _controller.value.torchState ==
-                                            TorchState.on
-                                        ? AppIcons.flashlight
-                                        : AppIcons.flashlightOff,
-                                    onPressed: _toggleTorch,
-                                  ),
-                                ),
-                            ],
-                          ),
+                            ),
+                          ],
                         ),
                       ),
-                      Expanded(
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(20, 16, 20, 18),
-                          child: Column(
-                            children: [
-                              Text(
-                                'Scan your payout QR',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: context.colors.onHeader,
-                                  fontSize: 24,
-                                  fontWeight: FontWeight.w800,
-                                ),
-                              ),
-                              const SizedBox(height: 8),
-                              Text(
-                                'Hold your phone over the QR code your admin generated for you.',
-                                textAlign: TextAlign.center,
-                                style: TextStyle(
-                                  color: context.colors.onHeader
-                                      .withValues(alpha: .78),
-                                  fontSize: 15,
-                                ),
-                              ),
-                              const SizedBox(height: 24),
-                              Center(child: _scanFrame(context, frame)),
-                              const SizedBox(height: 18),
-                              _statusPill(context),
-                              if (_cameraError) ...[
-                                const SizedBox(height: 14),
-                                InfoBanner(
-                                  icon: AppIcons.cameraOff,
-                                  message:
-                                      'Camera is not available on this device. Enter your payout code or choose a QR image below.',
-                                  backgroundColor: context.colors.dangerBg,
-                                  iconColor: context.colors.dangerText,
-                                  textColor: context.colors.dangerText,
-                                  maxLines: 4,
-                                ),
-                              ],
-                              if (_message != null) ...[
-                                const SizedBox(height: 12),
-                                InfoBanner(
-                                  icon: AppIcons.error,
-                                  message: _message!,
-                                  backgroundColor: context.colors.dangerBg,
-                                  iconColor: context.colors.dangerText,
-                                  textColor: context.colors.dangerText,
-                                  maxLines: 4,
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      ),
-                      ConstrainedBox(
-                        constraints: BoxConstraints(
-                          maxHeight: constraints.maxHeight * .42,
-                        ),
-                        child: SingleChildScrollView(
-                          padding: const EdgeInsets.fromLTRB(20, 0, 20, 12),
-                          child: AppCard(
-                            radius: 26,
-                            shadow: true,
-                            padding: const EdgeInsets.all(18),
+                    ),
+                    Expanded(
+                      child: LayoutBuilder(
+                        builder: (context, constraints) {
+                          final frameSize = (constraints.maxWidth - 40)
+                              .clamp(0.0, 280.0)
+                              .toDouble();
+                          return SingleChildScrollView(
+                            padding: const EdgeInsets.fromLTRB(20, 28, 20, 340),
                             child: Column(
-                              mainAxisSize: MainAxisSize.min,
                               children: [
-                                Tooltip(
-                                  message: state.fingerprintRegistered
-                                      ? 'Device biometrics settings'
-                                      : 'Set up device biometrics',
-                                  child: InkWell(
-                                    borderRadius: BorderRadius.circular(14),
-                                    onTap: _openBiometricSetup,
-                                    child: Padding(
-                                      padding: const EdgeInsets.symmetric(
-                                        vertical: 2,
-                                      ),
-                                      child: Row(
-                                        children: [
-                                          Container(
-                                            width: 52,
-                                            height: 52,
-                                            decoration: BoxDecoration(
-                                              color: context.colors.goldTint,
-                                              borderRadius:
-                                                  BorderRadius.circular(16),
-                                            ),
-                                            alignment: Alignment.center,
-                                            child: Icon(
-                                              AppIcons.fingerprint,
-                                              color: context.colors.warningText,
-                                              size: 26,
-                                            ),
-                                          ),
-                                          const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Column(
-                                              crossAxisAlignment:
-                                                  CrossAxisAlignment.start,
-                                              children: [
-                                                Text(
-                                                  'Device biometrics confirm the payout',
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    color: context
-                                                        .colors.textPrimary,
-                                                    fontSize: 15,
-                                                    fontWeight: FontWeight.w800,
-                                                  ),
-                                                ),
-                                                const SizedBox(height: 3),
-                                                Text(
-                                                  "You'll be asked right after scanning",
-                                                  maxLines: 2,
-                                                  overflow:
-                                                      TextOverflow.ellipsis,
-                                                  style: TextStyle(
-                                                    color:
-                                                        context.colors.textBody,
-                                                    fontSize: 13,
-                                                  ),
-                                                ),
-                                              ],
-                                            ),
-                                          ),
-                                        ],
-                                      ),
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 8),
+                                  child: Text(
+                                    "Point your camera at the administrator's "
+                                    'QR code',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AppColors.scannerText,
+                                      fontSize: 20,
+                                      fontWeight: FontWeight.w700,
+                                      height: 1.3,
                                     ),
                                   ),
                                 ),
-                                const SizedBox(height: 16),
-                                Row(
-                                  children: [
-                                    Expanded(
-                                      child: SecondaryButton(
-                                        label: 'From gallery',
-                                        icon: AppIcons.image,
-                                        onPressed:
-                                            _handling ? null : _pickFromGallery,
-                                        minHeight: buttonHeight,
-                                        borderRadius: 18,
-                                      ),
+                                const SizedBox(height: 8),
+                                const Padding(
+                                  padding: EdgeInsets.symmetric(horizontal: 8),
+                                  child: Text(
+                                    'Your allowance is added after you confirm '
+                                    'with your fingerprint.',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: AppColors.scannerMutedText,
+                                      fontSize: 14,
+                                      height: 1.5,
                                     ),
-                                    const SizedBox(width: 12),
-                                    Expanded(
-                                      child: PrimaryButton(
-                                        label: 'Enter code',
-                                        icon: AppIcons.keyboard,
-                                        onPressed:
-                                            _handling ? null : _manualEntry,
-                                        minHeight: buttonHeight,
-                                        borderRadius: 18,
-                                      ),
-                                    ),
-                                  ],
+                                  ),
                                 ),
+                                const SizedBox(height: 30),
+                                Center(
+                                  child: _scanFrame(context, frameSize),
+                                ),
+                                const SizedBox(height: 44),
+                                const Text(
+                                  'Hold steady. It scans automatically.',
+                                  textAlign: TextAlign.center,
+                                  style: TextStyle(
+                                    color: AppColors.scannerMutedText,
+                                    fontSize: 13,
+                                  ),
+                                ),
+                                const SizedBox(height: 76),
+                                IntrinsicHeight(
+                                  child: Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Expanded(
+                                        child: _scanStepCard(
+                                          'STEP 1',
+                                          'Go to the office',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: _scanStepCard(
+                                          'STEP 2',
+                                          'Scan the QR',
+                                        ),
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
+                                        child: _scanStepCard(
+                                          'STEP 3',
+                                          'Confirm with biometrics',
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                                if (_cameraError) ...[
+                                  const SizedBox(height: 20),
+                                  const InfoBanner(
+                                    icon: AppIcons.cameraOff,
+                                    message:
+                                        'Camera is not available on this device. Enter your payout code below.',
+                                    backgroundColor:
+                                        AppColors.scannerErrorBackground,
+                                    iconColor: AppColors.scannerErrorText,
+                                    textColor: AppColors.scannerErrorText,
+                                    maxLines: 4,
+                                  ),
+                                ],
+                                if (_message != null) ...[
+                                  const SizedBox(height: 12),
+                                  InfoBanner(
+                                    icon: AppIcons.error,
+                                    message: _message!,
+                                    backgroundColor:
+                                        AppColors.scannerErrorBackground,
+                                    iconColor: AppColors.scannerErrorText,
+                                    textColor: AppColors.scannerErrorText,
+                                    maxLines: 4,
+                                  ),
+                                ],
                               ],
                             ),
+                          );
+                        },
+                      ),
+                    ),
+                  ],
+                ),
+                Positioned(
+                  left: 20,
+                  right: 20,
+                  bottom: 28,
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      ScanQrActionCard(
+                        fingerprintRegistered: state.fingerprintRegistered,
+                        onBiometricTap: _openBiometricSetup,
+                        onManualPressed: _handling ? null : _manualEntry,
+                      ),
+                      const SizedBox(height: 12),
+                      SizedBox(
+                        width: double.infinity,
+                        height: 52,
+                        child: OutlinedButton(
+                          onPressed: torchAvailable ? _toggleTorch : null,
+                          style: OutlinedButton.styleFrom(
+                            foregroundColor: AppColors.scannerText,
+                            side: BorderSide(
+                              color:
+                                  AppColors.scannerText.withValues(alpha: .3),
+                            ),
+                            backgroundColor: Colors.transparent,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                          ),
+                          child: Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                torchIsOn
+                                    ? AppIcons.flashlight
+                                    : AppIcons.flashlightOff,
+                                size: 20,
+                                color: AppColors.scannerText,
+                              ),
+                              const SizedBox(width: 10),
+                              Flexible(
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(
+                                    torchIsOn
+                                        ? 'Turn off flashlight'
+                                        : 'Turn on flashlight',
+                                    maxLines: 1,
+                                    softWrap: false,
+                                    style: const TextStyle(
+                                      color: AppColors.scannerText,
+                                      fontSize: 15,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ],
                           ),
                         ),
                       ),
                     ],
-                  );
-                },
-              ),
+                  ),
+                ),
+              ],
             ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _scanStepCard(String label, String instruction) {
+    return Container(
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: AppColors.scannerText.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.scannerText.withValues(alpha: .16),
+        ),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(
+              color: AppColors.scannerGold,
+              fontSize: 12,
+              fontWeight: FontWeight.w700,
+              letterSpacing: .72,
+            ),
+          ),
+          const SizedBox(height: 4),
+          Text(
+            instruction,
+            style: const TextStyle(
+              color: AppColors.scannerText,
+              fontSize: 13,
+              height: 1.4,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class ScanQrActionCard extends StatefulWidget {
+  final bool fingerprintRegistered;
+  final VoidCallback onBiometricTap;
+  final VoidCallback? onManualPressed;
+
+  const ScanQrActionCard({
+    super.key,
+    required this.fingerprintRegistered,
+    required this.onBiometricTap,
+    required this.onManualPressed,
+  });
+
+  @override
+  State<ScanQrActionCard> createState() => _ScanQrActionCardState();
+}
+
+class _ScanQrActionCardState extends State<ScanQrActionCard> {
+  bool _expanded = false;
+
+  Widget _actionButton(
+    BuildContext context, {
+    required String label,
+    required IconData icon,
+    required VoidCallback? onPressed,
+    required bool primary,
+  }) {
+    final colors = context.colors;
+    final foreground = primary ? colors.onHeader : colors.textPrimary;
+    final shape = RoundedRectangleBorder(
+      borderRadius: BorderRadius.circular(18),
+    );
+    final content = Row(
+      mainAxisAlignment: MainAxisAlignment.center,
+      children: [
+        Icon(icon, size: primary ? 24 : 18, color: foreground),
+        const SizedBox(width: 8),
+        Flexible(
+          child: FittedBox(
+            fit: BoxFit.scaleDown,
+            child: Text(
+              label,
+              maxLines: 1,
+              softWrap: false,
+              style: const TextStyle(fontWeight: FontWeight.w700),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    return SizedBox(
+      height: 48,
+      width: double.infinity,
+      child: primary
+          ? ElevatedButton(
+              onPressed: onPressed,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.scannerText.withValues(alpha: .1),
+                foregroundColor: foreground,
+                minimumSize: const Size.fromHeight(48),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                elevation: 0,
+                shape: shape.copyWith(
+                  side: BorderSide(
+                    color: AppColors.scannerText.withValues(alpha: .3),
+                  ),
+                ),
+              ),
+              child: content,
+            )
+          : OutlinedButton(
+              onPressed: onPressed,
+              style: OutlinedButton.styleFrom(
+                foregroundColor: foreground,
+                side: BorderSide(color: colors.border),
+                minimumSize: const Size.fromHeight(48),
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                shape: shape,
+              ),
+              child: content,
+            ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final manualButton = _actionButton(
+      context,
+      label: 'Enter code',
+      icon: AppIcons.keyboard,
+      onPressed: widget.onManualPressed,
+      primary: true,
+    );
+
+    return Container(
+      decoration: BoxDecoration(
+        color: AppColors.scannerText.withValues(alpha: .08),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: AppColors.scannerText.withValues(alpha: .16),
+        ),
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          InkWell(
+            borderRadius: BorderRadius.circular(18),
+            onTap: () => setState(() => _expanded = !_expanded),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
+              child: Row(
+                children: [
+                  const Icon(
+                    AppIcons.keyboard,
+                    color: AppColors.scannerGold,
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  const Expanded(
+                    child: Text(
+                      'Enter code',
+                      style: TextStyle(
+                        color: AppColors.scannerText,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    _expanded ? Icons.expand_less : Icons.expand_more,
+                    color: AppColors.scannerText,
+                    size: 20,
+                  ),
+                ],
+              ),
+            ),
+          ),
+          if (_expanded) ...[
+            Divider(
+              height: 1,
+              color: AppColors.scannerText.withValues(alpha: .16),
+            ),
+            Padding(
+              padding: const EdgeInsets.all(14),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Tooltip(
+                    message: widget.fingerprintRegistered
+                        ? 'Device biometrics settings'
+                        : 'Set up device biometrics',
+                    child: InkWell(
+                      borderRadius: BorderRadius.circular(14),
+                      onTap: widget.onBiometricTap,
+                      child: Row(
+                        crossAxisAlignment: CrossAxisAlignment.center,
+                        children: [
+                          Container(
+                            width: 44,
+                            height: 44,
+                            decoration: BoxDecoration(
+                              color: AppColors.scannerGoldWash,
+                              borderRadius: BorderRadius.circular(14),
+                            ),
+                            alignment: Alignment.center,
+                            child: const Icon(
+                              AppIcons.fingerprint,
+                              color: AppColors.scannerGold,
+                              size: 24,
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          const Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  'Device biometrics confirm the payout',
+                                  style: TextStyle(
+                                    color: AppColors.scannerText,
+                                    fontSize: 14,
+                                    fontWeight: FontWeight.w700,
+                                  ),
+                                ),
+                                SizedBox(height: 3),
+                                Text(
+                                  "You'll be asked right after scanning",
+                                  style: TextStyle(
+                                    color: AppColors.scannerMutedText,
+                                    fontSize: 12,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  manualButton,
+                ],
+              ),
+            ),
+          ],
+        ],
       ),
     );
   }
@@ -675,14 +890,18 @@ class _RoundScanBarButton extends StatelessWidget {
     return Tooltip(
       message: tooltip,
       child: Material(
-        color: context.colors.onHeader.withValues(alpha: .14),
-        shape: const CircleBorder(),
+        color: AppColors.scannerText.withValues(alpha: .1),
+        shape: CircleBorder(
+          side: BorderSide(
+            color: AppColors.scannerText.withValues(alpha: .25),
+          ),
+        ),
         child: IconButton(
           onPressed: onPressed,
-          constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+          constraints: const BoxConstraints.tightFor(width: 44, height: 44),
           padding: EdgeInsets.zero,
-          color: context.colors.onHeader,
-          icon: Icon(icon, size: 21),
+          color: AppColors.scannerText,
+          icon: Icon(icon, size: 22),
         ),
       ),
     );
@@ -696,14 +915,14 @@ class _ScanFramePainter extends CustomPainter {
 
   @override
   void paint(Canvas canvas, Size size) {
-    const arm = 28.0;
-    const radius = 18.0;
-    const inset = 2.0;
+    const arm = 56.0;
+    const radius = 28.0;
+    const inset = 2.5;
     final width = size.width - inset * 2;
     final height = size.height - inset * 2;
     final paint = Paint()
       ..color = color
-      ..strokeWidth = 4
+      ..strokeWidth = 5
       ..strokeCap = StrokeCap.round
       ..style = PaintingStyle.stroke;
 

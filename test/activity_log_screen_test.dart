@@ -6,6 +6,8 @@ import 'package:scholar_wallet/providers/app_state.dart';
 import 'package:scholar_wallet/screens/admin/activity_log_screen.dart';
 import 'package:scholar_wallet/services/wallet_service.dart';
 import 'package:scholar_wallet/theme/app_theme.dart';
+import 'package:scholar_wallet/widgets/app_icons.dart';
+import 'package:scholar_wallet/widgets/widgets.dart';
 
 class _TestWalletService implements WalletService {
   _TestWalletService(this.loadClaims);
@@ -42,7 +44,7 @@ AllowanceClaim _claim({
   return AllowanceClaim(
     id: id,
     batchId: 'batch-$id',
-    batchTitle: 'Monthly Allowance',
+    batchTitle: 'Allowance',
     scholarId: 'scholar-$id',
     scholarName: 'Alex Scholar',
     amount: 6000,
@@ -105,15 +107,11 @@ void main() {
       expect(service.requestedLimit, 200);
       expect(find.text('Activity Log'), findsOneWidget);
       expect(find.text('All'), findsOneWidget);
-      expect(find.text('Payouts'), findsOneWidget);
+      expect(find.text('Cancelled'), findsNWidgets(2));
       expect(
-          find.text(
-              'Read-only. This list is built from existing payout records.'),
-          findsOneWidget);
-      expect(
-          find.text(
-              'Cancelled entries show the available payout-record date; the cancellation time is not stored.'),
-          findsOneWidget);
+        find.text('Read-only record of payouts'),
+        findsNothing,
+      );
       expect(find.text('Showing the latest 200 records.'), findsNothing);
       expect(find.text('Scholars'), findsNothing);
       expect(find.text('Settings'), findsNothing);
@@ -122,14 +120,64 @@ void main() {
 
       expect(find.text('Payout issued'), findsNWidgets(3));
       expect(find.text('Payout received'), findsOneWidget);
-      expect(find.text('Payout cancelled'), findsOneWidget);
+      expect(find.text('Cancelled'), findsNWidgets(2));
       expect(find.textContaining('confirmed with device biometrics'),
           findsOneWidget);
+      const footer =
+          'Cancelled payouts return to the fund and the program budget. '
+          'They stay here as a record and cannot be changed.';
+      expect(find.text(footer), findsNothing);
 
-      await tester.tap(find.text('Payouts'));
+      await tester.tap(find.text('Cancelled').first);
+      await tester.pumpAndSettle();
+      expect(find.text('NOVEMBER 2026 - 1 CANCELLED'), findsOneWidget);
+      final cancelledRow =
+          find.byKey(const ValueKey('activity-cancelled-voided'));
+      expect(cancelledRow, findsOneWidget);
+      expect(find.text('Alex Scholar'), findsOneWidget);
+      expect(find.text('Payout date: Nov 6, 10:37 AM'), findsOneWidget);
+      expect(find.text('PHP 6,000.00'), findsOneWidget);
+      expect(
+        tester.widget<Text>(find.text('PHP 6,000.00')).style?.decoration,
+        TextDecoration.lineThrough,
+      );
+      final cancelledChip = find.ancestor(
+        of: find.text('Cancelled'),
+        matching: find.byType(StatusChip),
+      );
+      expect(cancelledChip, findsOneWidget);
+      expect(
+        tester.widget<StatusChip>(cancelledChip).color,
+        theme.extension<AppColors>()!.errorBannerText,
+      );
+      expect(
+        find.descendant(
+          of: cancelledRow,
+          matching: find.byIcon(AppIcons.qrCode),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: cancelledRow, matching: find.text('Void')),
+        findsNothing,
+      );
+      expect(
+        find.descendant(
+          of: cancelledRow,
+          matching: find.byType(IconButton),
+        ),
+        findsNothing,
+      );
+      expect(
+        find.descendant(of: cancelledRow, matching: find.byType(TextButton)),
+        findsNothing,
+      );
+      expect(find.textContaining('Cancelled by'), findsNothing);
+      expect(tester.takeException(), isNull);
+
+      await tester.tap(find.text('All'));
       await tester.pumpAndSettle();
       expect(find.text('Payout received'), findsOneWidget);
-      expect(tester.takeException(), isNull);
     }
   });
 
@@ -233,7 +281,8 @@ void main() {
     await tester.tap(find.text('Try again'));
     await tester.pumpAndSettle();
 
-    expect(find.text('No activity yet.'), findsOneWidget);
+    expect(find.text('No activity yet'), findsOneWidget);
+    expect(find.text('Payout activity will appear here.'), findsOneWidget);
     expect(attempts, 2);
     expect(tester.takeException(), isNull);
   });

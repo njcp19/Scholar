@@ -18,7 +18,7 @@ class ActivityLogScreen extends StatefulWidget {
 class _ActivityLogScreenState extends State<ActivityLogScreen> {
   static const _recordLimit = 200;
   static const _allFilter = 'all';
-  static const _payoutsFilter = 'payouts';
+  static const _cancelledFilter = 'cancelled';
 
   List<AllowanceClaim> _claims = [];
   bool _loading = true;
@@ -47,7 +47,7 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
       if (!mounted) return;
       setState(() {
         _claims = [];
-        _error = '$error';
+        _error = 'Could not load activity. Please try again.';
         _loading = false;
       });
     }
@@ -99,18 +99,18 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
     return events;
   }
 
-  Map<String, _ActivityDay> _groupEvents(List<_ActivityEvent> events) {
-    final groups = <String, _ActivityDay>{};
+  Map<String, _ActivityMonth> _groupEvents(List<_ActivityEvent> events) {
+    final groups = <String, _ActivityMonth>{};
     for (final event in events) {
       final date = event.timestamp;
       final key =
-          date == null ? 'unavailable' : DateFormat('yyyy-MM-dd').format(date);
+          date == null ? 'unavailable' : DateFormat('yyyy-MM').format(date);
       groups.putIfAbsent(
         key,
-        () => _ActivityDay(
+        () => _ActivityMonth(
           label: date == null
               ? 'DATE UNAVAILABLE'
-              : DateFormat('MMM d, yyyy').format(date).toUpperCase(),
+              : DateFormat('MMMM yyyy').format(date).toUpperCase(),
           events: [],
         ),
       );
@@ -121,94 +121,112 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.colors;
-    final events = _events;
+    final allEvents = _events;
+    final events = _selectedFilter == _cancelledFilter
+        ? allEvents
+            .where((event) => event.kind == _ActivityKind.cancelled)
+            .toList()
+        : allEvents;
     final groups = _groupEvents(events);
-    final hasVoidedRecords = _claims.any((claim) => claim.isVoided);
 
     return Scaffold(
-      backgroundColor: colors.background,
+      backgroundColor: context.colors.background,
       appBar: AppBar(
         automaticallyImplyLeading: false,
-        backgroundColor: colors.background,
+        backgroundColor: context.colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
         centerTitle: true,
-        leadingWidth: 62,
+        leadingWidth: 64,
         leading: Padding(
-          padding: const EdgeInsets.only(left: 14),
+          padding: const EdgeInsets.only(left: 20),
           child: Material(
-            color: colors.surface,
-            shape: CircleBorder(side: BorderSide(color: colors.borderSoft)),
+            color: context.colors.surface,
+            shape: CircleBorder(
+              side: BorderSide(color: context.colors.border),
+            ),
             child: IconButton(
               onPressed: () => Navigator.maybePop(context),
               tooltip: 'Back',
-              constraints: const BoxConstraints.tightFor(width: 42, height: 42),
+              constraints: const BoxConstraints.tightFor(width: 44, height: 44),
               padding: EdgeInsets.zero,
-              icon: Icon(AppIcons.back, color: colors.textPrimary, size: 21),
+              icon: Icon(
+                AppIcons.back,
+                color: context.colors.textPrimary,
+                size: 21,
+              ),
             ),
           ),
         ),
+        actions: const [SizedBox(width: 64)],
         title: Text(
           'Activity Log',
           style: TextStyle(
-            color: colors.textPrimary,
+            color: context.colors.textPrimary,
             fontSize: 18,
-            fontWeight: FontWeight.w800,
+            fontWeight: FontWeight.w700,
           ),
         ),
       ),
       body: Column(
         children: [
-          const SizedBox(height: 8),
-          FilterChipsRow(
-            items: const [
-              FilterChipItem(value: _allFilter, label: 'All', count: 0),
-              FilterChipItem(
-                value: _payoutsFilter,
-                label: 'Payouts',
-                count: 0,
-              ),
-            ],
-            selectedValue: _selectedFilter,
-            onSelected: (value) => setState(() => _selectedFilter = value),
-            showCount: false,
-          ),
           Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 0),
-            child: InfoBanner(
-              icon: AppIcons.info,
-              message:
-                  'Read-only. This list is built from existing payout records.',
-              backgroundColor: colors.brandTint,
-              iconColor: colors.brand,
-              textColor: colors.brand,
-              borderRadius: 18,
-              fontSize: 13,
-              padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.fromLTRB(20, 14, 20, 0),
+            child: Row(
+              children: [
+                _filterChip(_allFilter, 'All'),
+                const SizedBox(width: 8),
+                _filterChip(_cancelledFilter, 'Cancelled'),
+              ],
             ),
           ),
-          if (hasVoidedRecords)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-              child: Text(
-                'Cancelled entries show the available payout-record date; the cancellation time is not stored.',
-                style: TextStyle(
-                  color: colors.textBody,
-                  fontSize: 11.5,
-                ),
-              ),
-            ),
           Expanded(
             child: _loading
                 ? _loadingContent(context)
                 : _error != null
                     ? _errorContent()
                     : events.isEmpty
-                        ? _emptyContent()
+                        ? _emptyContent(
+                            caption: _selectedFilter == _cancelledFilter
+                                ? 'No cancelled payouts.'
+                                : 'Payout activity will appear here.',
+                          )
                         : _activityContent(groups),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _filterChip(String value, String label) {
+    final selected = _selectedFilter == value;
+    return Material(
+      color: selected ? context.colors.brand : context.colors.surface,
+      borderRadius: BorderRadius.circular(20),
+      child: InkWell(
+        onTap: () => setState(() => _selectedFilter = value),
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          height: 40,
+          padding: const EdgeInsets.symmetric(horizontal: 18),
+          decoration: BoxDecoration(
+            borderRadius: BorderRadius.circular(20),
+            border: Border.all(
+              color: selected ? context.colors.brand : context.colors.border,
+            ),
+          ),
+          alignment: Alignment.center,
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected
+                  ? context.colors.onPrimary
+                  : context.colors.textPrimary,
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w600,
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -284,53 +302,103 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
     );
   }
 
-  Widget _emptyContent() {
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-      children: const [
-        EmptyState(
-          icon: AppIcons.receipt,
-          message: 'No activity yet.',
+  Widget _emptyContent({required String caption}) {
+    return Center(
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: context.colors.brandTint,
+                shape: BoxShape.circle,
+              ),
+              alignment: Alignment.center,
+              child: Icon(
+                AppIcons.receipt,
+                color: context.colors.brand,
+                size: 28,
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'No activity yet',
+              style: TextStyle(
+                color: context.colors.textPrimary,
+                fontSize: 20,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 6),
+            Text(
+              caption,
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                color: context.colors.textBody,
+                fontSize: 14,
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _activityContent(Map<String, _ActivityDay> groups) {
-    final colors = context.colors;
+  Widget _activityContent(Map<String, _ActivityMonth> groups) {
+    final cancelledOnly = _selectedFilter == _cancelledFilter;
     return ListView(
-      padding: const EdgeInsets.fromLTRB(20, 8, 20, 24),
+      padding: const EdgeInsets.only(bottom: 24),
       children: [
         if (_claims.length == _recordLimit)
           Padding(
-            padding: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.fromLTRB(20, 10, 20, 0),
             child: Text(
               'Showing the latest 200 records.',
               style: TextStyle(
-                color: colors.textBody,
-                fontSize: 11.5,
+                color: context.colors.textBody,
+                fontSize: 12,
               ),
             ),
           ),
-        for (final day in groups.values) ...[
+        for (final month in groups.values) ...[
           Padding(
-            padding: const EdgeInsets.only(top: 14, bottom: 8),
+            padding: const EdgeInsets.fromLTRB(20, 12, 20, 8),
             child: Text(
-              day.label,
+              '${month.label} - ${month.events.length} '
+              '${cancelledOnly ? 'CANCELLED' : month.events.length == 1 ? 'ACTIVITY' : 'ACTIVITIES'}',
               style: TextStyle(
-                color: colors.textBody,
-                fontSize: 11.5,
+                color: context.colors.textBody,
+                fontSize: 12,
                 fontWeight: FontWeight.w700,
-                letterSpacing: 1.2,
+                letterSpacing: .72,
               ),
             ),
           ),
-          Divider(height: 1, thickness: 1, color: colors.borderSoft),
-          for (var index = 0; index < day.events.length; index++) ...[
-            _eventRow(context, day.events[index]),
-            if (index < day.events.length - 1)
-              Divider(height: 1, thickness: 1, color: colors.borderSoft),
-          ],
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: AppCard(
+              radius: 22,
+              shadow: false,
+              backgroundColor: context.colors.surface,
+              borderColor: context.colors.border,
+              padding: const EdgeInsets.symmetric(
+                horizontal: 16,
+                vertical: 4,
+              ),
+              child: Column(
+                children: [
+                  for (var index = 0; index < month.events.length; index++) ...[
+                    if (index > 0)
+                      Divider(height: 1, color: context.colors.borderSoft),
+                    _eventRow(context, month.events[index]),
+                  ],
+                ],
+              ),
+            ),
+          ),
         ],
       ],
     );
@@ -339,11 +407,19 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
   Widget _eventRow(BuildContext context, _ActivityEvent event) {
     final colors = context.colors;
     final details = event.details;
-    final time = event.showTime && event.timestamp != null
-        ? DateFormat('h:mm a').format(event.timestamp!)
-        : null;
+    final payoutDate = event.timestamp == null
+        ? null
+        : '${event.kind == _ActivityKind.received ? 'Received' : 'Payout date'}: '
+            '${DateFormat('MMM d, h:mm a').format(event.timestamp!)}';
+    final isCancelled = event.kind == _ActivityKind.cancelled;
+    final statusColor =
+        isCancelled ? colors.errorBannerText : details.foregroundColor(colors);
+    final statusBackground =
+        isCancelled ? colors.dangerBg : details.backgroundColor(colors);
 
     return Padding(
+      key:
+          isCancelled ? ValueKey('activity-cancelled-${event.claim.id}') : null,
       padding: const EdgeInsets.symmetric(vertical: 14),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -352,13 +428,13 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: details.backgroundColor(colors),
+              color: statusBackground,
               borderRadius: BorderRadius.circular(14),
             ),
             alignment: Alignment.center,
             child: Icon(
-              details.icon,
-              color: details.foregroundColor(colors),
+              isCancelled ? AppIcons.cancel : details.icon,
+              color: statusColor,
               size: 20,
             ),
           ),
@@ -372,35 +448,67 @@ class _ActivityLogScreenState extends State<ActivityLogScreen> {
                   children: [
                     Expanded(
                       child: Text(
-                        details.title,
+                        event.claim.scholarName,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
                         style: TextStyle(
                           color: colors.textPrimary,
-                          fontSize: 14.5,
+                          fontSize: 14,
                           fontWeight: FontWeight.w700,
                         ),
                       ),
                     ),
-                    if (time != null) ...[
-                      const SizedBox(width: 8),
-                      Text(
-                        time,
-                        textAlign: TextAlign.right,
-                        style: TextStyle(
-                          color: colors.textBody,
-                          fontSize: 11.5,
+                    const SizedBox(width: 8),
+                    SizedBox(
+                      width: 108,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerRight,
+                        child: Text(
+                          'PHP ${fmtPhp(event.claim.amount)}',
+                          maxLines: 1,
+                          softWrap: false,
+                          style: TextStyle(
+                            color: isCancelled
+                                ? colors.textDisabled
+                                : colors.textPrimary,
+                            fontSize: 14,
+                            fontWeight: FontWeight.w700,
+                            decoration: isCancelled
+                                ? TextDecoration.lineThrough
+                                : TextDecoration.none,
+                          ),
                         ),
                       ),
-                    ],
+                    ),
                   ],
                 ),
-                const SizedBox(height: 4),
-                Text(
-                  details.subtitle(event.claim),
-                  style: TextStyle(
-                    color: colors.textBody,
-                    fontSize: 12,
+                if (payoutDate != null) ...[
+                  const SizedBox(height: 2),
+                  Text(
+                    payoutDate,
+                    style: TextStyle(
+                      color: colors.textBody,
+                      fontSize: 12,
+                    ),
                   ),
+                ],
+                const SizedBox(height: 6),
+                StatusChip(
+                  isCancelled ? 'Cancelled' : details.title,
+                  color: statusColor,
+                  bg: statusBackground,
                 ),
+                if (event.kind == _ActivityKind.received) ...[
+                  const SizedBox(height: 6),
+                  Text(
+                    details.subtitle(event.claim),
+                    style: TextStyle(
+                      color: colors.textBody,
+                      fontSize: 12,
+                    ),
+                  ),
+                ],
               ],
             ),
           ),
@@ -423,8 +531,6 @@ class _ActivityEvent {
   final _ActivityKind kind;
   final DateTime? timestamp;
 
-  bool get showTime => kind != _ActivityKind.cancelled;
-
   _ActivityDetails get details => switch (kind) {
         _ActivityKind.issued => const _ActivityDetails(
             title: 'Payout issued',
@@ -439,12 +545,12 @@ class _ActivityEvent {
         _ActivityKind.cancelled => const _ActivityDetails(
             title: 'Payout cancelled',
             icon: AppIcons.cancel,
-            colorKind: _ActivityColorKind.warning,
+            colorKind: _ActivityColorKind.danger,
           ),
       };
 }
 
-enum _ActivityColorKind { brand, success, warning }
+enum _ActivityColorKind { brand, success, danger }
 
 class _ActivityDetails {
   const _ActivityDetails({
@@ -462,25 +568,25 @@ class _ActivityDetails {
           '${claim.batchTitle} · ${claim.scholarName}',
         _ActivityColorKind.success =>
           '${claim.scholarName} · confirmed with device biometrics',
-        _ActivityColorKind.warning =>
+        _ActivityColorKind.danger =>
           '${claim.scholarName} · ${claim.batchTitle}',
       };
 
   Color backgroundColor(AppColors colors) => switch (colorKind) {
         _ActivityColorKind.brand => colors.brandTint,
         _ActivityColorKind.success => colors.successBg,
-        _ActivityColorKind.warning => colors.warningBg,
+        _ActivityColorKind.danger => colors.dangerBg,
       };
 
   Color foregroundColor(AppColors colors) => switch (colorKind) {
         _ActivityColorKind.brand => colors.brand,
         _ActivityColorKind.success => colors.successText,
-        _ActivityColorKind.warning => colors.warningText,
+        _ActivityColorKind.danger => colors.errorBannerText,
       };
 }
 
-class _ActivityDay {
-  const _ActivityDay({required this.label, required this.events});
+class _ActivityMonth {
+  const _ActivityMonth({required this.label, required this.events});
 
   final String label;
   final List<_ActivityEvent> events;

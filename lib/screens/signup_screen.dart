@@ -991,7 +991,7 @@ class _SignupScreenState extends State<SignupScreen> {
       isScrollControlled: true,
       useSafeArea: true,
       backgroundColor: Colors.transparent,
-      barrierColor: const Color(0x80121F33),
+      barrierColor: context.colors.dialogBarrier.withValues(alpha: .5),
       builder: (_) => _ScholarshipPickerSheet(
         programs: _scholarshipPrograms,
         selectedName: _scholarshipName.text,
@@ -1408,7 +1408,7 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
       onTap: openDetails,
       child: ExcludeSemantics(
         child: Material(
-          color: selected ? const Color(0xFFE8F0FB) : context.colors.surface,
+          color: selected ? context.colors.brandTint : context.colors.surface,
           borderRadius: BorderRadius.circular(18),
           child: InkWell(
             borderRadius: BorderRadius.circular(18),
@@ -1419,9 +1419,8 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(18),
                 border: Border.all(
-                  color: selected
-                      ? const Color(0xFF1E5AA8)
-                      : const Color(0xFFD5DCE7),
+                  color:
+                      selected ? context.colors.brand : context.colors.border,
                   width: selected ? 1.5 : 1,
                 ),
               ),
@@ -1432,21 +1431,20 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
                     height: 24,
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
-                      color: selected
-                          ? const Color(0xFF1E5AA8)
-                          : Colors.transparent,
+                      color:
+                          selected ? context.colors.brand : Colors.transparent,
                       border: selected
                           ? null
                           : Border.all(
-                              color: const Color(0xFFB8C3D4),
+                              color: context.colors.border,
                               width: 2,
                             ),
                     ),
                     alignment: Alignment.center,
                     child: selected
-                        ? const Icon(
+                        ? Icon(
                             AppIcons.check,
-                            color: Colors.white,
+                            color: context.colors.onPrimary,
                             size: 14,
                           )
                         : null,
@@ -1459,8 +1457,8 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
                       overflow: TextOverflow.ellipsis,
                       style: TextStyle(
                         color: selected
-                            ? const Color(0xFF174A8C)
-                            : const Color(0xFF1B2433),
+                            ? context.colors.brandTintText
+                            : context.colors.textPrimary,
                         fontSize: 15,
                         fontWeight:
                             selected ? FontWeight.w700 : FontWeight.w600,
@@ -1490,10 +1488,10 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
           borderRadius: const BorderRadius.vertical(
             top: Radius.circular(28),
           ),
-          boxShadow: const [
+          boxShadow: [
             BoxShadow(
-              color: Color(0x2E121F33),
-              offset: Offset(0, -8),
+              color: colors.dialogShadow,
+              offset: const Offset(0, -8),
               blurRadius: 30,
             ),
           ],
@@ -1511,7 +1509,7 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
                     width: 44,
                     height: 5,
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD5DCE7),
+                      color: colors.sheetHandle,
                       borderRadius: BorderRadius.circular(3),
                     ),
                   ),
@@ -1552,11 +1550,11 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
                 ),
                 if (!hasSelection) ...[
                   const SizedBox(height: 12),
-                  const Text(
+                  Text(
                     'Select one to continue.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF5B6678),
+                      color: colors.textBody,
                       fontSize: 12,
                     ),
                   ),
@@ -1568,12 +1566,12 @@ class _ScholarshipPickerSheetState extends State<_ScholarshipPickerSheet> {
                   onPressed: () => Navigator.pop(context, _selectedName),
                   minHeight: 56,
                   borderRadius: 18,
-                  backgroundColor: hasSelection
-                      ? const Color(0xFF1E5AA8)
-                      : const Color(0xFFC9D3E3),
-                  foregroundColor: Colors.white,
-                  disabledBackgroundColor: const Color(0xFFC9D3E3),
-                  disabledForegroundColor: Colors.white,
+                  backgroundColor:
+                      hasSelection ? colors.primary : colors.borderSoft,
+                  foregroundColor:
+                      hasSelection ? colors.onPrimary : colors.textBody,
+                  disabledBackgroundColor: colors.borderSoft,
+                  disabledForegroundColor: colors.textBody,
                 ),
               ],
             ),

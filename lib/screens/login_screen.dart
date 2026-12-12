@@ -663,7 +663,7 @@ class _LoginHero extends StatelessWidget {
                       style: TextStyle(
                         fontSize: 14,
                         height: 1.5,
-                        color: colors.onHeader.withValues(alpha: .82),
+                        color: colors.onHeader,
                       ),
                     ),
                   ],

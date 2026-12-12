@@ -31,6 +31,24 @@ void main() {
     );
   });
 
+  test('system theme mode clears the saved per-account override', () async {
+    SharedPreferences.setMockInitialValues({
+      'theme_last_uid': 'theme-user',
+      'theme_mode_theme-user': 'dark',
+    });
+    final state = AppState();
+    addTearDown(state.dispose);
+
+    await state.loadThemeMode();
+    expect(state.themeMode, ThemeMode.dark);
+
+    await state.setThemeMode(ThemeMode.system);
+
+    final preferences = await SharedPreferences.getInstance();
+    expect(preferences.getString('theme_mode_theme-user'), isNull);
+    expect(state.themeMode, ThemeMode.system);
+  });
+
   testWidgets('scholar Profile opens linked accounts only', (tester) async {
     final state = AppState()
       ..user = AppUser(
@@ -103,7 +121,15 @@ void main() {
     );
     expect(find.text('Biometric confirmation'), findsOneWidget);
     expect(find.text('Biometric login'), findsOneWidget);
-    expect(find.text('Dark mode'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
+    expect(
+      tester
+          .widget<SegmentedButton<ThemeMode>>(
+            find.byType(SegmentedButton<ThemeMode>),
+          )
+          .selected,
+      {ThemeMode.system},
+    );
     expect(find.text('Change password'), findsNothing);
     expect(find.text('Log out'), findsOneWidget);
   });
@@ -136,7 +162,7 @@ void main() {
     expect(find.text('Linked accounts'), findsNothing);
     expect(find.text('Biometric confirmation'), findsOneWidget);
     expect(find.text('Biometric login'), findsOneWidget);
-    expect(find.text('Dark mode'), findsOneWidget);
+    expect(find.text('Appearance'), findsOneWidget);
     expect(find.text('Change password'), findsNothing);
     expect(find.text('Log out'), findsOneWidget);
   });

@@ -129,8 +129,7 @@ class AuthHeroScaffold extends StatelessWidget {
                                             subtitle,
                                             textAlign: TextAlign.center,
                                             style: TextStyle(
-                                              color: colors.onHeader
-                                                  .withValues(alpha: .9),
+                                              color: colors.onHeader,
                                               fontSize: 15,
                                               height: 1.4,
                                             ),

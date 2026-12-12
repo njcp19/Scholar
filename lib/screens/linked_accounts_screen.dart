@@ -930,7 +930,7 @@ class _AddAccountSheetState extends State<_AddAccountSheet> {
             backgroundColor:
                 _isValid ? colors.brand : colors.brand.withValues(alpha: .45),
             disabledBackgroundColor: colors.brand.withValues(alpha: .45),
-            foregroundColor: colors.onHeader,
+            foregroundColor: colors.onPrimary,
             disabledForegroundColor: colors.onHeader,
             minHeight: 56,
             borderRadius: 20,

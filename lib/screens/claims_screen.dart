@@ -334,7 +334,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
             maxLines: 2,
             overflow: TextOverflow.ellipsis,
             style: TextStyle(
-              color: context.colors.tabTitleText,
+              color: context.colors.onGold,
               fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
@@ -357,7 +357,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                     Text(
                       'PHP',
                       style: TextStyle(
-                        color: context.colors.tabTitleText,
+                        color: context.colors.onGold,
                         fontSize: 13,
                         fontWeight: FontWeight.w600,
                       ),
@@ -366,7 +366,7 @@ class _ClaimsScreenState extends State<ClaimsScreen> {
                     Text(
                       amount,
                       style: TextStyle(
-                        color: context.colors.tabTitleText,
+                        color: context.colors.onGold,
                         fontSize: 26,
                         fontWeight: FontWeight.w700,
                       ),

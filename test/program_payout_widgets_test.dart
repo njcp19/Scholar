@@ -15,6 +15,61 @@ import 'package:scholar_wallet/theme/app_theme.dart';
 import 'package:scholar_wallet/widgets/widgets.dart';
 
 void main() {
+  testWidgets('info banners wrap long copy without truncating by default',
+      (tester) async {
+    final message = List.filled(30, 'Allowance is waiting for scan').join(' ');
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Scaffold(
+          body: Center(
+            child: SizedBox(
+              width: 280,
+              child: InfoBanner(icon: Icons.info_outline, message: message),
+            ),
+          ),
+        ),
+      ),
+    );
+
+    final banner = tester.widget<InfoBanner>(find.byType(InfoBanner));
+    expect(banner.maxLines, isNull);
+    expect(banner.overflow, TextOverflow.clip);
+    expect(tester.getSize(find.byType(InfoBanner)).height, greaterThan(80));
+  });
+
+  testWidgets('info snackbars wrap long allowance notices without truncating',
+      (tester) async {
+    final message = 'You have 1 Allowance(s) waiting: PHP 2,000.00. '
+        '${List.filled(20, 'Scan the QR from the admin to receive it.').join(' ')}';
+
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: Builder(
+          builder: (context) => Scaffold(
+            body: TextButton(
+              onPressed: () => showAppSnackBar(
+                context,
+                message,
+                type: AppSnackBarType.info,
+              ),
+              child: const Text('Show notice'),
+            ),
+          ),
+        ),
+      ),
+    );
+    await tester.tap(find.text('Show notice'));
+    await tester.pumpAndSettle();
+
+    final notice = tester.widget<Text>(find.text(message));
+    expect(notice.maxLines, isNull);
+    expect(notice.overflow, isNull);
+    expect(tester.getSize(find.byType(SnackBar)).height, greaterThan(56));
+  });
+
   test('event QR reuses the established claim v1 payload envelope', () {
     final claim = AllowanceClaim(
       id: 'batch-1',

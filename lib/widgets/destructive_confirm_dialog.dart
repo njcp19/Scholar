@@ -64,13 +64,10 @@ class DestructiveConfirmDialog extends StatelessWidget {
     Key? confirmButtonKey,
   }) {
     final colors = context.colors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     return showDialog<bool>(
       context: context,
       barrierDismissible: true,
-      barrierColor: isDark
-          ? colors.modalScrim.withValues(alpha: .6)
-          : AppColors.light.dialogBarrier.withValues(alpha: 140 / 255),
+      barrierColor: colors.dialogBarrier.withValues(alpha: 140 / 255),
       builder: (_) => _PayoutCancellationDialog(
         title: title,
         message: message,

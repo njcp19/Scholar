@@ -1269,7 +1269,7 @@ class ListRowCard extends StatelessWidget {
 class InfoBanner extends StatelessWidget {
   final IconData icon;
   final String message;
-  final int maxLines;
+  final int? maxLines;
   final Color? backgroundColor;
   final Color? borderColor;
   final Color? iconColor;
@@ -1288,7 +1288,7 @@ class InfoBanner extends StatelessWidget {
     super.key,
     required this.icon,
     required this.message,
-    this.maxLines = 2,
+    this.maxLines,
     this.backgroundColor,
     this.borderColor,
     this.iconColor,
@@ -1300,7 +1300,7 @@ class InfoBanner extends StatelessWidget {
     this.fontSize = 13,
     this.textWeight,
     this.leadingSpacing,
-    this.overflow = TextOverflow.ellipsis,
+    this.overflow = TextOverflow.clip,
     this.textHeight,
   });
 
@@ -1914,11 +1914,11 @@ class ConfirmationDialogShell extends StatelessWidget {
             decoration: BoxDecoration(
               color: context.colors.surface,
               borderRadius: BorderRadius.circular(28),
-              boxShadow: const [
+              boxShadow: [
                 BoxShadow(
-                  color: Color(0x40121F33),
+                  color: context.colors.dialogShadow,
                   blurRadius: 40,
-                  offset: Offset(0, 16),
+                  offset: const Offset(0, 16),
                 ),
               ],
             ),
@@ -4613,7 +4613,7 @@ class ClaimQrPanel extends StatelessWidget {
               style: TextStyle(
                   fontSize: 10,
                   letterSpacing: .5,
-                  color: colors.textHint,
+                  color: colors.qrModule,
                   fontFamily: 'monospace'),
             ),
           ],
@@ -4661,27 +4661,25 @@ void showAppSnackBar(
     ..hideCurrentSnackBar()
     ..showSnackBar(
       SnackBar(
-        content: SizedBox(
-          height: 56,
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.center,
-            children: [
-              Icon(icon, size: 20, color: foregroundColor),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(
-                  message,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: TextStyle(
-                    color: foregroundColor,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600,
-                  ),
+        content: Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Padding(
+              padding: const EdgeInsets.only(top: 2),
+              child: Icon(icon, size: 20, color: foregroundColor),
+            ),
+            const SizedBox(width: 10),
+            Expanded(
+              child: Text(
+                message,
+                style: TextStyle(
+                  color: foregroundColor,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
-            ],
-          ),
+            ),
+          ],
         ),
         backgroundColor: backgroundColor,
         behavior: SnackBarBehavior.floating,
@@ -4722,10 +4720,11 @@ void showMsg(
 void confirmLogout(BuildContext context) {
   final navigator = Navigator.of(context);
   final state = context.read<AppState>();
+  final colors = context.colors;
 
   showDialog<void>(
     context: context,
-    barrierColor: const Color(0x80121F33),
+    barrierColor: colors.dialogBarrier.withValues(alpha: .5),
     animationStyle: ConfirmDialog._dangerAnimationStyle(context),
     barrierDismissible: false,
     builder: (dialogContext) {
@@ -4743,14 +4742,14 @@ void confirmLogout(BuildContext context) {
                   Container(
                     width: 56,
                     height: 56,
-                    decoration: const BoxDecoration(
-                      color: Color(0xFFFDE8E6),
+                    decoration: BoxDecoration(
+                      color: colors.dangerBg,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
-                    child: const Icon(
+                    child: Icon(
                       AppIcons.logout,
-                      color: Color(0xFFA32117),
+                      color: colors.dangerText,
                       size: 26,
                     ),
                   ),
@@ -4765,11 +4764,11 @@ void confirmLogout(BuildContext context) {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  const Text(
+                  Text(
                     'Are you sure you want to log out of Scholar Wallet? You can log back in anytime.',
                     textAlign: TextAlign.center,
                     style: TextStyle(
-                      color: Color(0xFF4A5568),
+                      color: colors.textBody,
                       fontSize: 14,
                       height: 1.5,
                     ),
@@ -4779,9 +4778,9 @@ void confirmLogout(BuildContext context) {
                     Text(
                       errorMessage!,
                       textAlign: TextAlign.center,
-                      style: const TextStyle(
+                      style: TextStyle(
                         fontSize: 13,
-                        color: Color(0xFFA32117),
+                        color: colors.errorBannerText,
                       ),
                     ),
                   ],
@@ -4796,10 +4795,8 @@ void confirmLogout(BuildContext context) {
                                 ? null
                                 : () => Navigator.of(dialogContext).pop(),
                             style: OutlinedButton.styleFrom(
-                              foregroundColor: const Color(0xFF1E5AA8),
-                              side: const BorderSide(
-                                color: Color(0xFFC9D3E3),
-                              ),
+                              foregroundColor: colors.primary,
+                              side: BorderSide(color: colors.border),
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(16),
                               ),
@@ -4841,8 +4838,8 @@ void confirmLogout(BuildContext context) {
                                     }
                                   },
                             style: ElevatedButton.styleFrom(
-                              backgroundColor: const Color(0xFFB42318),
-                              foregroundColor: Colors.white,
+                              backgroundColor: colors.dangerButtonFill,
+                              foregroundColor: colors.dangerActionText,
                               elevation: 0,
                               shadowColor: Colors.transparent,
                               shape: RoundedRectangleBorder(
@@ -4854,12 +4851,12 @@ void confirmLogout(BuildContext context) {
                               ),
                             ),
                             child: isBusy
-                                ? const SizedBox(
+                                ? SizedBox(
                                     width: 18,
                                     height: 18,
                                     child: CircularProgressIndicator(
                                       strokeWidth: 2,
-                                      color: Colors.white,
+                                      color: colors.dangerActionText,
                                     ),
                                   )
                                 : const Text('Log out'),

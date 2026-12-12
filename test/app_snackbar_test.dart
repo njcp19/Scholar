@@ -30,7 +30,7 @@ void main() {
 
     showAppSnackBar(
       context,
-      'A long notification message that must stay within two lines on a narrow screen.',
+      'A long notification message that should wrap completely on a narrow screen.',
       type: AppSnackBarType.error,
     );
     await tester.pump();
@@ -38,14 +38,14 @@ void main() {
 
     final errorSnackBarFinder = find.ancestor(
       of: find.text(
-        'A long notification message that must stay within two lines on a narrow screen.',
+        'A long notification message that should wrap completely on a narrow screen.',
       ),
       matching: find.byType(SnackBar),
     );
     final snackBar = tester.widget<SnackBar>(errorSnackBarFinder);
     final message = tester.widget<Text>(
       find.text(
-        'A long notification message that must stay within two lines on a narrow screen.',
+        'A long notification message that should wrap completely on a narrow screen.',
       ),
     );
     final errorSurfaceFinder = find.descendant(
@@ -60,9 +60,10 @@ void main() {
     expect(snackBar.duration, const Duration(seconds: 4));
     expect(snackBar.margin, const EdgeInsets.fromLTRB(16, 0, 16, 16));
     expect(snackBar.backgroundColor, const Color(0xFFFDECEC));
-    expect((snackBar.content as SizedBox).height, 56);
+    expect(snackBar.content, isA<Row>());
     expect(errorSnackBarSize.height, greaterThan(56));
-    expect(message.maxLines, 2);
+    expect(message.maxLines, isNull);
+    expect(message.overflow, isNull);
     expect(message.style?.color, const Color(0xFFA52A2A));
     expect(message.style?.fontSize, 14);
     expect(message.style?.fontWeight, FontWeight.w600);
@@ -105,7 +106,10 @@ void main() {
     expect(infoSnackBar.backgroundColor, const Color(0xFFEAF2FE));
     expect(infoMessage.style?.color, const Color(0xFF1E5AA8));
     expect(infoSnackBar.margin, snackBar.margin);
-    expect(tester.getSize(infoSurfaceFinder), errorSnackBarSize);
+    expect(
+      tester.getSize(infoSurfaceFinder).height,
+      lessThan(errorSnackBarSize.height),
+    );
     expect(infoMessage.style?.fontSize, message.style?.fontSize);
     expect(infoMessage.style?.fontWeight, message.style?.fontWeight);
     expect(tester.widget<Icon>(find.byType(Icon)).size, 20);
@@ -130,7 +134,7 @@ void main() {
     expect(successSnackBar.action, isNotNull);
     expect(successMessage.style?.color, const Color(0xFF08734D));
     expect(successSnackBar.margin, snackBar.margin);
-    expect((successSnackBar.content as SizedBox).height, 56);
+    expect(successSnackBar.content, isA<Row>());
     expect(successMessage.style?.fontSize, message.style?.fontSize);
     expect(successMessage.style?.fontWeight, message.style?.fontWeight);
     expect(tester.widget<Icon>(find.byType(Icon)).size, 20);

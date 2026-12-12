@@ -137,6 +137,14 @@ class _TitleAppState extends ChangeNotifier implements AppState {
   bool fingerprintRegistered = false;
 
   @override
+  ThemeMode themeMode = ThemeMode.system;
+
+  @override
+  Future<void> setThemeMode(ThemeMode mode) async {
+    themeMode = mode;
+  }
+
+  @override
   dynamic noSuchMethod(Invocation invocation) => super.noSuchMethod(invocation);
 }
 

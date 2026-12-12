@@ -35,7 +35,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
   ) {
     return showDialog<bool>(
       context: context,
-      barrierColor: const Color(0x80121F33),
+      barrierColor: context.colors.dialogBarrier.withValues(alpha: .5),
       builder: (_) => _ConfirmPasswordDialog(onConfirm: onConfirm),
     );
   }
@@ -100,7 +100,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
     final isAdmin = user?.role == UserRole.admin;
     final isVerifiedScholar =
         user?.verificationStatus == VerificationStatus.approved;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
     final roleRows = isAdmin
         ? <Widget>[
             ProfileRow(
@@ -208,19 +207,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
                     ),
                     showDivider: true,
                   ),
-                  ProfileRow(
-                    icon: AppIcons.moon,
-                    iconBackground: context.colors.borderSoft,
-                    iconForeground: context.colors.textBody,
-                    label: 'Dark mode',
-                    trailing: Switch(
-                      value: isDark,
-                      activeTrackColor: context.colors.brand,
-                      activeThumbColor: context.colors.onPrimary,
-                      onChanged: (enabled) => state.setThemeMode(
-                        enabled ? ThemeMode.dark : ThemeMode.light,
-                      ),
-                    ),
+                  _ThemeModeSetting(
+                    themeMode: state.themeMode,
+                    onChanged: state.setThemeMode,
                   ),
                 ],
               ),
@@ -312,6 +301,7 @@ class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return ConfirmationDialogShell(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -319,33 +309,33 @@ class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(
-              color: Color(0xFFE8F0FB),
+            decoration: BoxDecoration(
+              color: colors.brandTint,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const Icon(
+            child: Icon(
               AppIcons.lock,
-              color: Color(0xFF1E5AA8),
+              color: colors.brandTintText,
               size: 26,
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Confirm your password',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF202B3C),
+              color: colors.textPrimary,
               fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          Text(
             'For your security, enter your password to continue.',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF4A5568),
+              color: colors.textBody,
               fontSize: 14,
               height: 1.5,
             ),
@@ -362,33 +352,30 @@ class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
               textInputAction: TextInputAction.done,
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) => _confirm(),
-              style: const TextStyle(
-                color: Color(0xFF202B3C),
+              style: TextStyle(
+                color: colors.textPrimary,
                 fontSize: 15,
               ),
               decoration: InputDecoration(
                 hintText: 'Enter your password',
-                hintStyle: const TextStyle(
-                  color: Color(0xFF7F8FA8),
+                hintStyle: TextStyle(
+                  color: colors.hint,
                   fontSize: 15,
                 ),
                 contentPadding: const EdgeInsets.symmetric(horizontal: 14),
                 filled: true,
-                fillColor: Colors.white,
+                fillColor: colors.surface,
                 enabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                  borderSide: BorderSide(color: colors.border),
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(
-                    color: Color(0xFF1E5AA8),
-                    width: 1.5,
-                  ),
+                  borderSide: BorderSide(color: colors.brand, width: 1.5),
                 ),
                 disabledBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(14),
-                  borderSide: const BorderSide(color: Color(0xFFD5DCE7)),
+                  borderSide: BorderSide(color: colors.border),
                 ),
                 suffixIcon: IconButton(
                   onPressed: _checking
@@ -399,7 +386,7 @@ class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
                   tooltip: _obscurePassword ? 'Show password' : 'Hide password',
                   icon: Icon(
                     _obscurePassword ? AppIcons.eye : AppIcons.eyeOff,
-                    color: const Color(0xFF5B6678),
+                    color: colors.textBody,
                     size: 20,
                   ),
                 ),
@@ -416,8 +403,8 @@ class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
                 _error ?? '',
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
-                style: const TextStyle(
-                  color: Color(0xFFA32117),
+                style: TextStyle(
+                  color: colors.errorBannerText,
                   fontSize: 12,
                 ),
               ),
@@ -433,8 +420,8 @@ class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
                     onPressed:
                         _checking ? null : () => Navigator.pop(context, false),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF1E5AA8),
-                      side: const BorderSide(color: Color(0xFFC9D3E3)),
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.border),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -455,8 +442,8 @@ class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
                     onPressed:
                         _controller.text.isEmpty || _checking ? null : _confirm,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFF1E5AA8),
-                      foregroundColor: Colors.white,
+                      backgroundColor: colors.primary,
+                      foregroundColor: colors.onPrimary,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -466,12 +453,12 @@ class _ConfirmPasswordDialogState extends State<_ConfirmPasswordDialog> {
                       ),
                     ),
                     child: _checking
-                        ? const SizedBox(
+                        ? SizedBox(
                             width: 18,
                             height: 18,
                             child: CircularProgressIndicator(
                               strokeWidth: 2,
-                              color: Colors.white,
+                              color: colors.onPrimary,
                             ),
                           )
                         : const Text('Confirm'),
@@ -750,6 +737,75 @@ class ProfileRow extends StatelessWidget {
             child: ColoredBox(color: context.colors.borderSoft),
           ),
       ],
+    );
+  }
+}
+
+class _ThemeModeSetting extends StatelessWidget {
+  final ThemeMode themeMode;
+  final ValueChanged<ThemeMode> onChanged;
+
+  const _ThemeModeSetting({
+    required this.themeMode,
+    required this.onChanged,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.colors;
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 12),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 36,
+                height: 36,
+                decoration: BoxDecoration(
+                  color: colors.borderSoft,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                alignment: Alignment.center,
+                child: Icon(AppIcons.moon, color: colors.textBody, size: 20),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Appearance',
+                      style: TextStyle(
+                        color: colors.textPrimary,
+                        fontSize: 14,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 2),
+                    Text(
+                      'Follow your phone or choose a theme',
+                      style: TextStyle(color: colors.textBody, fontSize: 12),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          SegmentedButton<ThemeMode>(
+            showSelectedIcon: false,
+            segments: const [
+              ButtonSegment(value: ThemeMode.system, label: Text('System')),
+              ButtonSegment(value: ThemeMode.light, label: Text('Light')),
+              ButtonSegment(value: ThemeMode.dark, label: Text('Dark')),
+            ],
+            selected: {themeMode},
+            onSelectionChanged: (selection) => onChanged(selection.first),
+          ),
+        ],
+      ),
     );
   }
 }

@@ -188,7 +188,7 @@ class _VerificationScreenState extends State<VerificationScreen> {
                       style: FilledButton.styleFrom(
                         minimumSize: const Size(64, 52),
                         backgroundColor: context.colors.brand,
-                        foregroundColor: context.colors.onHeader,
+                        foregroundColor: context.colors.onPrimary,
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(18),
                         ),
@@ -630,12 +630,12 @@ class _VerificationScreenState extends State<VerificationScreen> {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          const Text(
+                          Text(
                             'You can use your wallet once the administrator '
                             'approves it. We will notify you.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
-                              color: Color(0xFF4A5568),
+                              color: context.colors.textBody,
                               fontSize: 14,
                               height: 1.5,
                             ),
@@ -922,8 +922,8 @@ class _VerificationScreenState extends State<VerificationScreen> {
                       Text(
                         body,
                         textAlign: TextAlign.center,
-                        style: const TextStyle(
-                          color: Color(0xFF4A5568),
+                        style: TextStyle(
+                          color: context.colors.textBody,
                           fontSize: 14,
                           height: 1.5,
                         ),

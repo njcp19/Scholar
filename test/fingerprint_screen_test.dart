@@ -108,14 +108,14 @@ void main() {
 
     final titleFinder = find.text('Device biometrics enabled');
     final title = tester.widget<Text>(titleFinder);
-    expect(title.style?.color, Colors.white);
+    expect(title.style?.color, AppColors.light.successText);
     expect(title.style?.fontSize, 20);
     expect(title.style?.fontWeight, FontWeight.w700);
     final dateFinder = find.textContaining('Enabled ');
     expect(dateFinder, findsOneWidget);
     expect(
       tester.widget<Text>(dateFinder).style?.color,
-      Colors.white,
+      AppColors.light.successText,
     );
 
     for (final step in [
@@ -158,7 +158,7 @@ void main() {
     expect(footer.softWrap, isTrue);
     expect(footer.style?.fontSize, 12);
     expect(footer.style?.height, 1.5);
-    expect(footer.style?.color, const Color(0xFF174A8C));
+    expect(footer.style?.color, AppColors.light.brandTintText);
     expect(tester.getSize(footerFinder).height, greaterThan(18));
     final listRect = tester.getRect(find.byType(ListView));
     expect(tester.getRect(availableCard.first).bottom,

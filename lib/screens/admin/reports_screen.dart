@@ -256,10 +256,10 @@ class _ReportsScreenState extends State<ReportsScreen> {
           ],
           _summaryCard(),
           const SizedBox(height: 16),
-          const Text(
+          Text(
             'BATCHES',
             style: TextStyle(
-              color: Color(0xFF5B6678),
+              color: context.colors.textBody,
               fontFamily: 'InterTitle',
               fontSize: 12,
               fontWeight: FontWeight.w700,
@@ -287,8 +287,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
       radius: 22,
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
@@ -297,12 +297,12 @@ class _ReportsScreenState extends State<ReportsScreen> {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                const Text(
+                Text(
                   'TOTAL DISBURSED',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: TextStyle(
-                    color: Color(0xFF5B6678),
+                    color: context.colors.textBody,
                     fontSize: 11,
                     fontWeight: FontWeight.w700,
                     letterSpacing: .66,
@@ -313,8 +313,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   countLabel,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    color: Color(0xFF5B6678),
+                  style: TextStyle(
+                    color: context.colors.textBody,
                     fontSize: 12,
                   ),
                 ),
@@ -335,11 +335,11 @@ class _ReportsScreenState extends State<ReportsScreen> {
                   maxLines: 1,
                   softWrap: false,
                   textAlign: TextAlign.right,
-                  style: const TextStyle(
-                    color: Color(0xFF202B3C),
+                  style: TextStyle(
+                    color: context.colors.textPrimary,
                     fontSize: 22,
                     fontWeight: FontWeight.w700,
-                    fontFeatures: [FontFeature.tabularFigures()],
+                    fontFeatures: const [FontFeature.tabularFigures()],
                   ),
                 ),
               ),
@@ -359,17 +359,17 @@ class _ReportsScreenState extends State<ReportsScreen> {
       radius: 22,
       padding: const EdgeInsets.symmetric(vertical: 2, horizontal: 16),
       shadow: false,
-      backgroundColor: Colors.white,
-      borderColor: const Color(0xFFE3E8EF),
+      backgroundColor: context.colors.surface,
+      borderColor: context.colors.border,
       child: Column(
         children: [
           for (var index = 0; index < visibleBatches.length; index++) ...[
             _batchCard(visibleBatches[index]),
             if (index < visibleBatches.length - 1)
-              const Divider(
+              Divider(
                 height: 1,
                 thickness: 1,
-                color: Color(0xFFEEF1F6),
+                color: context.colors.borderSoft,
               ),
           ],
         ],
@@ -398,8 +398,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       batch.title ?? '',
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: const TextStyle(
-                        color: Color(0xFF202B3C),
+                      style: TextStyle(
+                        color: context.colors.textPrimary,
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                       ),
@@ -419,11 +419,13 @@ class _ReportsScreenState extends State<ReportsScreen> {
                           maxLines: 1,
                           softWrap: false,
                           textAlign: TextAlign.right,
-                          style: const TextStyle(
-                            color: Color(0xFF202B3C),
+                          style: TextStyle(
+                            color: context.colors.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            fontFeatures: [FontFeature.tabularFigures()],
+                            fontFeatures: const [
+                              FontFeature.tabularFigures(),
+                            ],
                           ),
                         ),
                       ),
@@ -436,8 +438,8 @@ class _ReportsScreenState extends State<ReportsScreen> {
             const SizedBox(height: 3),
             Text(
               details,
-              style: const TextStyle(
-                color: Color(0xFF5B6678),
+              style: TextStyle(
+                color: context.colors.textBody,
                 fontSize: 12,
                 height: 1.4,
               ),

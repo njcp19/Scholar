@@ -28,14 +28,6 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
 
   static const _goldStart = Color(0xFFEFC45F);
   static const _goldEnd = Color(0xFFDDA33B);
-  static const _goldText = Color(0xFF2B1D00);
-  static const _greenStart = Color(0xFF0F7B4F);
-  static const _greenEnd = Color(0xFF13A06A);
-  static const _blue = Color(0xFF1E5AA8);
-  static const _muted = Color(0xFF5B6678);
-  static const _bodyText = Color(0xFF4A5568);
-  static const _border = Color(0xFFE3E8EF);
-
   @override
   void initState() {
     super.initState();
@@ -91,9 +83,10 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
 
   Future<void> _remove() async {
     final isAdmin = context.read<AppState>().user?.role == UserRole.admin;
+    final colors = context.colors;
     final ok = await showDialog<bool>(
       context: context,
-      barrierColor: const Color(0x80121F33),
+      barrierColor: colors.dialogBarrier.withValues(alpha: .5),
       builder: (context) => _RemoveBiometricsDialog(
         message: isAdmin
             ? 'You will need to set it up again before you can confirm payouts.'
@@ -125,6 +118,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
   }
 
   Widget _hero({required bool registered, required DateTime? enrolledAt}) {
+    final colors = context.colors;
     final message = registered
         ? enrolledAt == null
             ? 'Enabled on this device'
@@ -133,18 +127,18 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
             ? 'Needed to confirm payouts and cancellations.'
             : 'Needed to confirm each allowance you receive.';
 
-    final titleColor = registered ? Colors.white : _goldText;
     return Container(
       width: double.infinity,
       decoration: BoxDecoration(
+        color: registered ? colors.successBg : null,
         borderRadius: BorderRadius.circular(28),
-        gradient: LinearGradient(
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-          colors: registered
-              ? const [_greenStart, _greenEnd]
-              : const [_goldStart, _goldEnd],
-        ),
+        gradient: registered
+            ? null
+            : const LinearGradient(
+                begin: Alignment.topLeft,
+                end: Alignment.bottomRight,
+                colors: [_goldStart, _goldEnd],
+              ),
       ),
       padding: const EdgeInsets.fromLTRB(20, 20, 20, 22),
       child: Column(
@@ -153,21 +147,21 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
             width: 72,
             height: 72,
             decoration: BoxDecoration(
-              color: Colors.white.withValues(alpha: registered ? .25 : .45),
+              color: colors.surface.withValues(alpha: .45),
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
             child: Container(
               width: 56,
               height: 56,
-              decoration: const BoxDecoration(
-                color: Colors.white,
+              decoration: BoxDecoration(
+                color: colors.surface,
                 shape: BoxShape.circle,
               ),
               alignment: Alignment.center,
               child: Icon(
                 registered ? AppIcons.check : AppIcons.fingerprint,
-                color: registered ? _greenStart : _goldText,
+                color: registered ? colors.successText : colors.onGold,
                 size: 30,
               ),
             ),
@@ -179,7 +173,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                 : 'Set up device biometrics',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: titleColor,
+              color: registered ? colors.successText : colors.onGold,
               fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
@@ -189,7 +183,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
             message,
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: registered ? Colors.white : _goldText,
+              color: registered ? colors.successText : colors.onGold,
               fontSize: 14,
               height: 1.45,
             ),
@@ -200,6 +194,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
   }
 
   Widget _stepsCard({required bool registered, required bool isAdmin}) {
+    final colors = context.colors;
     final stepTwoTitle = isAdmin ? 'Issue or cancel a payout' : 'Scan the QR';
     final stepTwoBody = isAdmin
         ? 'Biometrics are asked before each action.'
@@ -222,15 +217,15 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
 
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: _border),
+        color: colors.surface,
+        border: Border.all(color: colors.border),
         borderRadius: BorderRadius.circular(22),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 2, vertical: 2),
       child: Column(
         children: [
           for (var index = 0; index < steps.length; index++) ...[
-            if (index > 0) const Divider(height: 1, color: Color(0xFFEEF1F6)),
+            if (index > 0) Divider(height: 1, color: colors.borderSoft),
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
               child: Row(
@@ -241,15 +236,17 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                     height: 32,
                     decoration: BoxDecoration(
                       color: index == 0 && !registered
-                          ? _blue
-                          : const Color(0xFFE8F0FB),
+                          ? colors.brand
+                          : colors.brandTint,
                       shape: BoxShape.circle,
                     ),
                     alignment: Alignment.center,
                     child: Text(
                       '${index + 1}',
                       style: TextStyle(
-                        color: index == 0 && !registered ? Colors.white : _blue,
+                        color: index == 0 && !registered
+                            ? colors.onPrimary
+                            : colors.brandTintText,
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
                       ),
@@ -262,8 +259,8 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                       children: [
                         Text(
                           index == 1 ? stepTwoTitle : steps[index].title,
-                          style: const TextStyle(
-                            color: Color(0xFF202B3C),
+                          style: TextStyle(
+                            color: colors.textPrimary,
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
                           ),
@@ -271,8 +268,8 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                         const SizedBox(height: 3),
                         Text(
                           index == 1 ? stepTwoBody : steps[index].subtitle,
-                          style: const TextStyle(
-                            color: _bodyText,
+                          style: TextStyle(
+                            color: colors.textBody,
                             fontSize: 13,
                             height: 1.45,
                           ),
@@ -290,27 +287,26 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
   }
 
   Widget _supportRow() {
+    final colors = context.colors;
     final hasBiometrics = !_probing && _supported && _available.isNotEmpty;
     final label = _available.contains('Fingerprint')
         ? 'Fingerprint'
         : 'Device biometrics';
-    final background =
-        hasBiometrics ? const Color(0xFFE3F6EC) : const Color(0xFFFFF1D0);
-    final foreground =
-        hasBiometrics ? const Color(0xFF0F6B45) : const Color(0xFF7A4E00);
+    final background = hasBiometrics ? colors.successBg : colors.warningBg;
+    final foreground = hasBiometrics ? colors.successText : colors.warningText;
     return Container(
       decoration: BoxDecoration(
-        color: Colors.white,
-        border: Border.all(color: _border),
+        color: colors.surface,
+        border: Border.all(color: colors.border),
         borderRadius: BorderRadius.circular(18),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
       child: Row(
         children: [
-          const Expanded(
+          Expanded(
             child: Text(
               'Supported on this phone',
-              style: TextStyle(color: _muted, fontSize: 13),
+              style: TextStyle(color: colors.textBody, fontSize: 13),
             ),
           ),
           Container(
@@ -348,23 +344,24 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
   }
 
   Widget _privacyNote() {
+    final colors = context.colors;
     return Container(
       decoration: BoxDecoration(
-        color: const Color(0xFFE8F0FB),
+        color: colors.brandTint,
         borderRadius: BorderRadius.circular(16),
       ),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-      child: const Row(
+      child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(AppIcons.lock, color: Color(0xFF174A8C), size: 18),
-          SizedBox(width: 10),
+          Icon(AppIcons.lock, color: colors.brandTintText, size: 18),
+          const SizedBox(width: 10),
           Expanded(
             child: Text(
               'Scholar Wallet never captures or stores your biometric data. Your phone does the check.',
               softWrap: true,
               style: TextStyle(
-                color: Color(0xFF174A8C),
+                color: colors.brandTintText,
                 fontSize: 12,
                 height: 1.5,
               ),
@@ -380,6 +377,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
   }
 
   Widget _bottomActions({required bool registered, required bool canRegister}) {
+    final colors = context.colors;
     final buttonShape = RoundedRectangleBorder(
       borderRadius: BorderRadius.circular(18),
     );
@@ -401,21 +399,21 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                           ? _register
                           : _showSetupGuidance,
                   icon: _busy
-                      ? const SizedBox(
+                      ? SizedBox(
                           width: 22,
                           height: 22,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: Colors.white,
+                            color: colors.onPrimary,
                           ),
                         )
                       : const Icon(AppIcons.fingerprint, size: 22),
                   label: const Text('Set up now'),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: _blue,
-                    foregroundColor: Colors.white,
-                    disabledBackgroundColor: _blue,
-                    disabledForegroundColor: Colors.white,
+                    backgroundColor: colors.primary,
+                    foregroundColor: colors.onPrimary,
+                    disabledBackgroundColor: colors.primary,
+                    disabledForegroundColor: colors.onPrimary,
                     textStyle: const TextStyle(
                       fontSize: 16,
                       fontWeight: FontWeight.w700,
@@ -433,9 +431,9 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                   icon: const Icon(AppIcons.fingerprint, size: 20),
                   label: const Text('Enable again'),
                   style: OutlinedButton.styleFrom(
-                    backgroundColor: Colors.white,
-                    foregroundColor: _blue,
-                    side: const BorderSide(color: Color(0xFFC9D3E3)),
+                    backgroundColor: colors.surface,
+                    foregroundColor: colors.primary,
+                    side: BorderSide(color: colors.border),
                     textStyle: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -452,7 +450,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                 child: TextButton(
                   onPressed: _busy ? null : _remove,
                   style: TextButton.styleFrom(
-                    foregroundColor: const Color(0xFFA32117),
+                    foregroundColor: colors.dangerText,
                     textStyle: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -469,7 +467,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
                 child: TextButton(
                   onPressed: _busy ? null : () => Navigator.maybePop(context),
                   style: TextButton.styleFrom(
-                    foregroundColor: _muted,
+                    foregroundColor: colors.textBody,
                     textStyle: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.w600,
@@ -622,14 +620,7 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
         leadingWidth: 64,
         leading: _roundBackButton(),
         centerTitle: true,
-        title: const Text(
-          'Device biometrics',
-          style: TextStyle(
-            color: Color(0xFF202B3C),
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
+        title: const Text('Device biometrics'),
         backgroundColor: context.colors.background,
         surfaceTintColor: Colors.transparent,
         elevation: 0,
@@ -643,10 +634,10 @@ class _FingerprintScreenState extends State<FingerprintScreen> {
           children: [
             _hero(registered: registered, enrolledAt: enrolledAt),
             const SizedBox(height: 18),
-            const Text(
+            Text(
               'HOW IT WORKS',
               style: TextStyle(
-                color: _muted,
+                color: context.colors.textBody,
                 fontSize: 12,
                 fontWeight: FontWeight.w700,
                 letterSpacing: 0.96,
@@ -688,6 +679,7 @@ class _RemoveBiometricsDialog extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final colors = context.colors;
     return ConfirmationDialogShell(
       child: Column(
         mainAxisSize: MainAxisSize.min,
@@ -695,23 +687,23 @@ class _RemoveBiometricsDialog extends StatelessWidget {
           Container(
             width: 56,
             height: 56,
-            decoration: const BoxDecoration(
-              color: Color(0xFFFDE8E6),
+            decoration: BoxDecoration(
+              color: colors.dangerBg,
               shape: BoxShape.circle,
             ),
             alignment: Alignment.center,
-            child: const Icon(
+            child: Icon(
               AppIcons.warning,
-              color: Color(0xFFA32117),
+              color: colors.dangerText,
               size: 26,
             ),
           ),
           const SizedBox(height: 14),
-          const Text(
+          Text(
             'Remove device biometrics?',
             textAlign: TextAlign.center,
             style: TextStyle(
-              color: Color(0xFF202B3C),
+              color: colors.textPrimary,
               fontSize: 20,
               fontWeight: FontWeight.w700,
             ),
@@ -720,8 +712,8 @@ class _RemoveBiometricsDialog extends StatelessWidget {
           Text(
             message,
             textAlign: TextAlign.center,
-            style: const TextStyle(
-              color: Color(0xFF4A5568),
+            style: TextStyle(
+              color: colors.textBody,
               fontSize: 14,
               height: 1.5,
             ),
@@ -735,8 +727,8 @@ class _RemoveBiometricsDialog extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: () => Navigator.pop(context, false),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: const Color(0xFF1E5AA8),
-                      side: const BorderSide(color: Color(0xFFC9D3E3)),
+                      foregroundColor: colors.primary,
+                      side: BorderSide(color: colors.border),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
@@ -756,8 +748,8 @@ class _RemoveBiometricsDialog extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: () => Navigator.pop(context, true),
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: const Color(0xFFB42318),
-                      foregroundColor: Colors.white,
+                      backgroundColor: colors.dangerButtonFill,
+                      foregroundColor: colors.dangerActionText,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(16),
                       ),
